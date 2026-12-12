@@ -1,0 +1,47 @@
+@import 'tailwindcss' source(none);
+@import './tokens.css';
+@import './dock.css';
+
+@source '../views';
+@source '../../app/Livewire';
+@source '../../app/View/Components';
+
+/* Dark mode follows a `.dark` class on <html>, which the appearance switch sets. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Desktop app: text is not selectable except where it is useful to copy. */
+    body {
+        user-select: none;
+        cursor: default;
+    }
+
+    input,
+    textarea,
+    pre,
+    code,
+    .selectable {
+        user-select: text;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@utility app-drag {
+    -webkit-app-region: drag;
+}
+
+@utility app-no-drag {
+    -webkit-app-region: no-drag;
+}
+
+@utility scrollbar-thin {
+    scrollbar-width: thin;
+}

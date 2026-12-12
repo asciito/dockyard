@@ -1,0 +1,79 @@
+services:
+  app:
+    # serversideup/php plus the intl, gd and imagick extensions. Add more to the
+    # RUN line, then rebuild with `dockyard compose up -d --build`.
+    build: &php
+      context: .
+      dockerfile_inline: |
+        FROM {{ php_image }}
+        USER root
+        RUN install-php-extensions intl gd imagick
+        USER www-data
+    volumes:
+      - .:/var/www/html
+    environment:
+      NGINX_WEBROOT: {{ webroot }}
+      SSL_MODE: "off"
+    expose:
+      - "8080"
+    labels:
+      dockyard.service: "true"
+      dockyard.port: "8080"
+  # Queue worker: runs the jobs the app dispatches (QUEUE_CONNECTION in .env).
+  # queue:listen reloads your code on every job. It builds the same image as the
+  # app and joins the shared network to reach the add-ons, as the app does.
+  queue:
+    build: *php
+    command: {{ queue_command }}
+    stop_signal: SIGTERM
+    # The health check of the image asks nginx, which does not run here.
+    healthcheck:
+      disable: true
+    volumes:
+      - .:/var/www/html
+    networks:
+      - default
+      - dockyard
+  # Scheduler: runs the tasks of routes/console.php every minute.
+  scheduler:
+    build: *php
+    command: php artisan schedule:work
+    stop_signal: SIGTERM
+    healthcheck:
+      disable: true
+    volumes:
+      - .:/var/www/html
+    networks:
+      - default
+      - dockyard
+  # Vite dev server with hot reload. laravel-vite-plugin writes public/hot with
+  # its URL and removes it when the server stops: http://localhost:{{ vite_port }} or,
+  # with HTTPS, https://<domain>:{{ vite_port }} with the site's certificate (the
+  # dockyard.vite label; Dockyard adds it in its override). LARAVEL_SAIL makes the
+  # plugin listen on every interface of the container and use VITE_PORT.
+  # To serve built assets instead, remove this service and run `npm run build`.
+  vite:
+    image: {{ node_image }}
+    working_dir: /var/www/html
+    command: {{ vite_command }}
+    init: true
+    environment:
+      LARAVEL_SAIL: "1"
+      VITE_PORT: "{{ vite_port }}"
+    volumes:
+      - .:/var/www/html
+      # node_modules lives in a volume: native binaries differ from macOS, and
+      # the volume keeps it between restarts.
+      - node_modules:/var/www/html/node_modules
+    ports:
+      - "127.0.0.1:{{ vite_port }}:{{ vite_port }}"
+    labels:
+      dockyard.vite: "true"
+
+volumes:
+  node_modules:
+
+networks:
+  dockyard:
+    name: {{ network }}
+    external: true

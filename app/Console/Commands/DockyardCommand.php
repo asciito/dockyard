@@ -1,0 +1,276 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Console\Commands\Concerns\HoldsOperations;
+use App\Console\Commands\Concerns\ResolvesProjects;
+use App\Console\Commands\Concerns\WritesOutput;
+use App\Console\Summary;
+use App\Dockyard\Database\DockyardDatabase;
+use App\Dockyard\Exceptions\DockyardException;
+use App\Dockyard\Host\Host;
+use App\Dockyard\Operations\OperationKey;
+use App\Dockyard\Operations\Operations;
+use App\Dockyard\Support\Message;
+use App\Dockyard\Support\TerminalMode;
+use App\Dockyard\Support\Warnings;
+use Illuminate\Console\Command;
+use PDOException;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
+
+/**
+ * The base of every `dockyard:*` command. It takes the operation's lock when
+ * the app spawned the command, brings the registry up to date, finds the
+ * project or add-on the command acts on and turns failures into a message.
+ * A command receives what it uses as parameters of handle(); this class
+ * resolves only what its own steps need.
+ *
+ * This class declares and reads the shared parameters and runs the steps
+ * (execute(), perform()); its concerns hold the locks (HoldsOperations),
+ * find what the command acts on (ResolvesProjects) and write the output
+ * (WritesOutput).
+ */
+abstract class DockyardCommand extends Command
+{
+    use HoldsOperations;
+    use ResolvesProjects;
+    use WritesOutput;
+
+    /**
+     * The parameters many commands share, declared here once and added
+     * after the command's own signature: `{slug?}` (the project, else the
+     * one in the working folder), `--cwd=` (the folder the `dockyard`
+     * script ran in) and `--operation=` (the app's operation).
+     *
+     * @var list<'slug'|'cwd'|'operation'>
+     */
+    protected array $sharedParameters = [];
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $definition = $this->getDefinition();
+
+        if (in_array('slug', $this->sharedParameters, true)) {
+            $definition->addArgument(new InputArgument('slug', InputArgument::OPTIONAL, 'Project slug (defaults to the project in the current folder)'));
+        }
+
+        if (in_array('cwd', $this->sharedParameters, true)) {
+            $definition->addOption(new InputOption('cwd', null, InputOption::VALUE_OPTIONAL, 'Internal: the folder the dockyard command ran in'));
+        }
+
+        if (in_array('operation', $this->sharedParameters, true)) {
+            $definition->addOption(new InputOption('operation', null, InputOption::VALUE_OPTIONAL, 'Internal: report progress to the app'));
+        }
+    }
+
+    /**
+     * Run the command holding its operation's lock, when the app spawned it
+     * for one, and with the registry ready.
+     */
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $lock = $this->claimOperation();
+
+        if ($lock === false) {
+            $this->diagnostics()->error(Operations::busy()->english());
+
+            return self::FAILURE;
+        }
+
+        try {
+            return $this->executeWithRegistry($input, $output);
+        } finally {
+            $lock?->release();
+            $this->releaseHeldLocks();
+        }
+    }
+
+    /**
+     * Bring the registry database up to date before the command runs: the
+     * CLI may run before the app ever did, or after an update. A
+     * database that cannot be read stops the command and sends the user to
+     * the app, which offers the way out; a command that works without the
+     * registry (needsRegistry()) runs anyway.
+     */
+    private function executeWithRegistry(InputInterface $input, OutputInterface $output): int
+    {
+        $failure = $this->prepareRegistry();
+
+        if ($failure !== null && $this->needsRegistry()) {
+            $this->diagnostics()->error($failure->english());
+            $this->finishOperation(false, $failure);
+
+            return self::FAILURE;
+        }
+
+        return parent::execute($input, $output);
+    }
+
+    /**
+     * Whether the command cannot run without the registry database. The
+     * supervisor and the teardown run anyway: the app has to be able to
+     * quit, and the router to stop, whatever happened to the database.
+     */
+    protected function needsRegistry(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Why the registry database cannot be used, or null once it is up to date:
+     * also when SQLite refuses to update it, for example while another
+     * process keeps it locked.
+     */
+    private function prepareRegistry(): ?Message
+    {
+        $database = $this->laravel->make(DockyardDatabase::class);
+        $problem = $database->problem();
+
+        if ($problem !== null) {
+            return $database->unreadable($problem)->reason;
+        }
+
+        try {
+            $database->ensureMigrated();
+        } catch (DockyardException $e) {
+            return $e->reason;
+        } catch (PDOException $e) {
+            return DockyardException::commandFailed('Could not update the Dockyard database', DockyardDatabase::reason($e))->reason;
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether there is someone to ask: the command may ask (no
+     * `--no-interaction`) and its input is a terminal. With the input
+     * piped, Laravel Prompts answers every question with its default
+     * without showing it.
+     */
+    protected function hasTerminal(): bool
+    {
+        return $this->input->isInteractive() && $this->laravel->make(Host::class)->stdinIsTerminal();
+    }
+
+    /**
+     * Attached, unless `--no-tty` or the CLI does not run in a terminal (a
+     * pipe or a script).
+     */
+    protected function terminalMode(): TerminalMode
+    {
+        if ($this->optionIfDefined('no-tty')) {
+            return TerminalMode::Piped;
+        }
+
+        return stream_isatty(STDIN) && stream_isatty(STDOUT) ? TerminalMode::Attached : TerminalMode::Piped;
+    }
+
+    /**
+     * Run $callback and translate failures into a clean message. What it
+     * returns is its summary: a Summary is printed as the command's last
+     * line, a string or a Message is not (the command told its result in
+     * its own words), and with nothing returned the summary is $label.
+     * Warnings the domain left along the way are shown after it. When the
+     * command was spawned by the app (`--operation=`), report the outcome
+     * to the operation state file as well.
+     *
+     * @param  callable(): (Summary|Message|string|null|void)  $callback
+     */
+    protected function perform(string $label, callable $callback): int
+    {
+        $operation = $this->operationOption();
+
+        if ($operation !== null && OperationKey::tryParse($operation) === null) {
+            $this->diagnostics()->error("[{$operation}] is not a valid operation key.");
+
+            return self::FAILURE;
+        }
+
+        try {
+            $result = $callback();
+
+            if ($result instanceof Summary) {
+                $this->components->info($result->message()->english().'.');
+            }
+
+            $warnings = $this->laravel->make(Warnings::class)->pull();
+
+            foreach ($warnings as $warning) {
+                $this->diagnostics()->warn($warning->english());
+            }
+
+            // The result of a success is for the CLI and the log; the interface tells its own.
+            $this->finishOperation(true, $this->summaryOf($result, $label), $warnings);
+
+            return self::SUCCESS;
+        } catch (Throwable $e) {
+            $this->showFailure($e);
+            // What Dockyard did not expect is told in its own words; the error itself is in the log.
+            $this->finishOperation(false, $e instanceof DockyardException ? $e->reason : new Message('Dockyard ran into an unexpected problem', detail: $e->getMessage()));
+
+            return self::FAILURE;
+        }
+    }
+
+    /**
+     * The summary of a success: what the work returned, else $label.
+     */
+    private function summaryOf(mixed $result, string $label): Message
+    {
+        return match (true) {
+            $result instanceof Summary => $result->message(),
+            $result instanceof Message => $result,
+            is_string($result) => Message::raw($result),
+            default => Message::raw($label),
+        };
+    }
+
+    /**
+     * Run the action the `action` argument names, as perform() runs it:
+     * $actions gives the label and the work of each action, by name, and
+     * `list|ls` answers to both. An unknown action fails with the names
+     * it knows, the aliases left out.
+     *
+     * @param  array<string, array{string, callable(): mixed}>  $actions
+     */
+    protected function dispatchAction(array $actions): int
+    {
+        $action = (string) $this->argumentIfDefined('action');
+
+        foreach ($actions as $names => [$label, $work]) {
+            if (in_array($action, explode('|', $names), true)) {
+                return $this->perform($label, $work);
+            }
+        }
+
+        $known = array_map(fn (string $names) => explode('|', $names)[0], array_keys($actions));
+        $last = array_pop($known);
+        $names = $known === [] ? (string) $last : new Message(':actions or :last', ['actions' => implode(', ', $known), 'last' => (string) $last]);
+
+        return $this->perform('Unknown action', fn () => throw new DockyardException('Unknown action. Use :actions.', ['actions' => $names]));
+    }
+
+    /**
+     * The option $name of the commands whose signature has it, or null. The
+     * steps of this base class serve every command, each with its own
+     * signature, so they never assume one.
+     */
+    private function optionIfDefined(string $name): mixed
+    {
+        return $this->hasOption($name) ? $this->input->getOption($name) : null;
+    }
+
+    /**
+     * Like optionIfDefined(), for an argument.
+     */
+    private function argumentIfDefined(string $name): mixed
+    {
+        return $this->hasArgument($name) ? $this->input->getArgument($name) : null;
+    }
+}

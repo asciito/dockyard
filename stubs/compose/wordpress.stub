@@ -1,0 +1,21 @@
+services:
+  app:
+    image: {{ image }}
+    volumes:
+      - .:/var/www/html
+    environment:
+      # Create a MySQL or MariaDB add-on and copy its credentials here.
+      WORDPRESS_DB_HOST: mysql
+      WORDPRESS_DB_NAME: dockyard
+      WORDPRESS_DB_USER: dockyard
+      WORDPRESS_DB_PASSWORD: change-me
+    expose:
+      - "80"
+    labels:
+      dockyard.service: "true"
+      dockyard.port: "80"
+
+networks:
+  dockyard:
+    name: {{ network }}
+    external: true

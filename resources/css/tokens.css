@@ -1,0 +1,185 @@
+/*
+ * Dockyard design tokens.
+ *
+ * Source of truth: the "Dockyard" design system in Claude Design. docs/diseno/fundamentos.md
+ * mirrors it token by token; change all three in the same commit.
+ *
+ * Token names match the design system. Tailwind reads them through its theme namespaces:
+ * colours as --color-<name> (bg-canvas, text-muted, border-subtle), type styles as
+ * --text-<name>, sizes as --spacing-<name> (h-control-md). A colour and a type style must
+ * never share a name: Tailwind would read text-<name> as the colour.
+ */
+
+@theme {
+    /* Type: the system fonts, no font files. */
+    --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+
+    /* Type styles: text-<name> sets size, line height and weight together. */
+    --text-display: 24px;
+    --text-display--line-height: 32px;
+    --text-display--font-weight: 600;
+    --text-display--letter-spacing: -0.01em;
+    --text-title: 16px;
+    --text-title--line-height: 24px;
+    --text-title--font-weight: 600;
+    --text-heading: 14px;
+    --text-heading--line-height: 20px;
+    --text-heading--font-weight: 500;
+    --text-body: 14px;
+    --text-body--line-height: 20px;
+    --text-body--font-weight: 400;
+    --text-small: 13px;
+    --text-small--line-height: 18px;
+    --text-small--font-weight: 400;
+    --text-caption: 12px;
+    --text-caption--line-height: 16px;
+    --text-caption--font-weight: 400;
+    --text-micro: 11px;
+    --text-micro--line-height: 14px;
+    --text-micro--font-weight: 600;
+    --text-code: 12px;
+    --text-code--line-height: 20px;
+    --text-code--font-weight: 400;
+    --text-code-inline: 13px;
+    --text-code-inline--line-height: 20px;
+    --text-code-inline--font-weight: 400;
+
+    /* Spacing: a 4px scale; step N is N x 4px (p-4 = 16px). Allowed steps: space-* in fundamentos.md. */
+    --spacing: 4px;
+
+    /* Sizes of controls, icons, marks and windows (h-control-md, size-icon-sm). */
+    --spacing-control-xs: 24px;
+    --spacing-control-sm: 32px;
+    --spacing-control-md: 40px;
+    --spacing-icon-micro: 16px;
+    --spacing-icon-sm: 20px;
+    --spacing-icon-md: 24px;
+    --spacing-dot-sm: 6px;
+    --spacing-dot-md: 8px;
+    --spacing-dot-lg: 10px;
+    --spacing-monogram-sm: 28px;
+    --spacing-monogram-md: 36px;
+    --spacing-monogram-lg: 48px;
+    --spacing-menu-row: 24px;
+    --spacing-menu-width: 300px;
+    --spacing-panel-sm: 448px;
+    --spacing-panel-md: 576px;
+    --spacing-window-min-width: 960px;
+    --spacing-window-min-height: 640px;
+    --spacing-sidebar-width: 240px;
+    --spacing-sidebar-collapsed-width: 56px;
+    --spacing-content-max-width: 1152px;
+    --spacing-tooltip-max-width: 280px;
+
+    /* Aspect ratios (aspect-thumbnail). */
+    --aspect-thumbnail: 16 / 10;
+
+    /* Radii. */
+    --radius-sm: 4px;
+    --radius-menu: 5px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius-full: 9999px;
+
+    /* Easing curves. */
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+    /* Colours, light theme. The dark theme overrides them below. */
+    --color-canvas: oklch(0.985 0 0);
+    --color-surface: #ffffff;
+    --color-surface-raised: #ffffff;
+    --color-surface-sunken: oklch(0.967 0.001 286.375);
+    --color-hover: oklch(0.94 0.004 286.32);
+    --color-backdrop: rgb(0 0 0 / 0.4);
+    --color-subtle: oklch(0.92 0.004 286.32);
+    --color-strong: oklch(0.65 0.015 286);
+    --color-ink: oklch(0.21 0.006 285.885);
+    --color-muted: oklch(0.52 0.016 285.938);
+    --color-faint: oklch(0.705 0.015 286.067);
+    --color-accent: oklch(0.54 0.21 265);
+    --color-accent-hover: oklch(0.47 0.2 265);
+    --color-accent-ink: oklch(0.54 0.21 265);
+    --color-accent-soft: oklch(0.97 0.02 265);
+    --color-on-accent: #ffffff;
+    --color-focus: oklch(0.54 0.21 265);
+    --color-neutral: oklch(0.6 0.016 286);
+    --color-busy: var(--color-accent);
+    --color-success: oklch(0.627 0.194 149.214);
+    --color-success-ink: oklch(0.51 0.15 150.069);
+    --color-success-soft: oklch(0.982 0.018 155.826);
+    --color-warning: oklch(0.666 0.179 58.318);
+    --color-warning-ink: oklch(0.555 0.163 48.998);
+    --color-warning-soft: oklch(0.987 0.022 95.277);
+    --color-danger: oklch(0.577 0.245 27.325);
+    --color-danger-hover: oklch(0.505 0.213 27.518);
+    --color-danger-ink: oklch(0.505 0.213 27.518);
+    --color-danger-soft: oklch(0.971 0.013 17.38);
+    --color-on-danger: #ffffff;
+    --color-info: oklch(0.588 0.158 241.966);
+    --color-info-ink: oklch(0.5 0.134 242.749);
+    --color-info-soft: oklch(0.977 0.013 236.62);
+}
+
+/*
+ * Shadows change with the theme, but Tailwind copies a shadow's value into its utility.
+ * Reading them through a variable keeps shadow-xs, shadow-md and shadow-lg themeable.
+ */
+@theme inline {
+    --shadow-xs: var(--themed-shadow-xs);
+    --shadow-md: var(--themed-shadow-md);
+    --shadow-lg: var(--themed-shadow-lg);
+}
+
+/* Values without a Tailwind namespace: use them as duration-(--duration-fast), z-(--z-popover). */
+:root {
+    --themed-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --themed-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --themed-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --duration-fast: 120ms;
+    --duration-base: 200ms;
+    --duration-slow: 300ms;
+    --z-sticky: 10;
+    --z-header: 20;
+    --z-sidebar: 30;
+    --z-titlebar: 35;
+    --z-popover: 60;
+    --opacity-disabled: 0.5;
+}
+
+@layer theme {
+    .dark {
+        --color-canvas: oklch(0.21 0.006 285.885);
+        --color-surface: oklch(0.245 0.006 286);
+        --color-surface-raised: oklch(0.274 0.006 286.033);
+        --color-surface-sunken: oklch(0.185 0.005 286);
+        --color-hover: oklch(0.3 0.007 286);
+        --color-backdrop: rgb(0 0 0 / 0.6);
+        --color-subtle: oklch(0.32 0.008 286);
+        --color-strong: oklch(0.58 0.015 286);
+        --color-ink: oklch(0.967 0.001 286.375);
+        --color-muted: oklch(0.705 0.015 286.067);
+        --color-faint: oklch(0.552 0.016 285.938);
+        --color-accent-ink: oklch(0.72 0.14 265);
+        --color-accent-soft: oklch(0.3 0.08 265);
+        --color-focus: oklch(0.72 0.14 265);
+        --color-neutral: oklch(0.58 0.015 286);
+        --color-busy: var(--color-accent-ink);
+        --color-success: oklch(0.723 0.219 149.579);
+        --color-success-ink: oklch(0.792 0.209 151.711);
+        --color-success-soft: oklch(0.28 0.05 150);
+        --color-warning: oklch(0.769 0.188 70.08);
+        --color-warning-ink: oklch(0.828 0.189 84.429);
+        --color-warning-soft: oklch(0.29 0.05 70);
+        --color-danger-ink: oklch(0.704 0.191 22.216);
+        --color-danger-soft: oklch(0.29 0.06 25);
+        --color-info: oklch(0.685 0.169 237.323);
+        --color-info-ink: oklch(0.746 0.16 232.661);
+        --color-info-soft: oklch(0.29 0.05 240);
+        --themed-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+        --themed-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+        --themed-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
+    }
+}

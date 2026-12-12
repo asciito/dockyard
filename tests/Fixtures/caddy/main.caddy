@@ -1,0 +1,20 @@
+# Managed by Dockyard. Changes are overwritten.
+{
+	admin localhost:2019
+	auto_https disable_redirects
+}
+
+import /etc/caddy/sites/*.caddy
+
+# Any host without a site of its own.
+http:// {
+	error "No project is registered for this host" 404
+
+	handle_errors {
+		header X-Dockyard-Error {err.status_code}
+		root * /etc/caddy/errors
+		rewrite * /not-registered.html
+		templates
+		file_server
+	}
+}

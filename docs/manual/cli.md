@@ -1,0 +1,163 @@
+# El comando `dockyard`
+
+Cómo instalar y usar `dockyard`, el comando que hace desde la terminal lo mismo que la app: registrar [proyectos](../glosario.md#proyecto), iniciarlos y detenerlos, entrar en sus contenedores, administrar [complementos](../glosario.md#complemento) y cambiar los ajustes. Sirve a quien prefiere la terminal o quiere usar Dockyard en sus scripts.
+
+El comando y la app comparten el estado: los dos leen y escriben el [home de Dockyard](../glosario.md#home-de-dockyard), así que lo que haces en uno se ve en el otro. Funciona con la app abierta o cerrada. Su salida está siempre en inglés, elijas el idioma que elijas en la app.
+
+## Instalar el comando
+
+1. Abre **Ajustes**. En la tarjeta [«Entorno»](ajustes.md#entorno), busca la fila «Comando dockyard».
+2. Pulsa «Instalar…». Dockyard lo instala en `/usr/local/bin/dockyard`.
+3. Si esa carpeta no es tuya, macOS te pide la contraseña de administrador. La pide macOS, no Dockyard.
+
+Comprueba que funciona:
+
+```bash
+dockyard help
+```
+
+El comando apunta a la app desde la que lo instalaste. Si mueves la app, la actualizas o instalas otra copia, la fila «Comando dockyard» te avisa y ofrece «Reinstalar…». Si la app ya no está donde estaba, el comando falla con «The Dockyard app this command was installed from is no longer there». En los dos casos, reinstálalo desde Ajustes. `dockyard doctor` también lo avisa, sin darlo por error: Dockyard funciona sin el comando.
+
+Para quitarlo, ver [Desinstalar](instalacion.md#desinstalar).
+
+## Sobre qué proyecto actúa
+
+La mayoría de las órdenes actúan sobre el proyecto de la carpeta en la que estás. No hace falta estar en su raíz: vale cualquier subcarpeta. Si hay proyectos uno dentro de otro, gana el más profundo.
+
+| Órdenes | Proyecto |
+|---|---|
+| `link`, `check` | La carpeta actual (con `link`, también la que indiques) |
+| `up`, `down`, `restart`, `rename`, `update`, `service`, `unlink`, `secure`, `unsecure`, `apply`, `cancel`, `autostart`, `snapshot` | El [slug](../glosario.md#slug) que indiques o, si no indicas ninguno, el de la carpeta actual |
+| `exec`, `artisan`, `shell`, `compose`, `ps`, `logs` | Solo el de la carpeta actual: no aceptan slug |
+| `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `trust`, `untrust`, `config`, `doctor` | Ninguno |
+
+Dockyard nunca busca un proyecto por el nombre de la carpeta: una carpeta que se llama igual que un proyecto pero no es la suya no cuenta. Fuera de un proyecto registrado, la orden falla y te pide `dockyard link`.
+
+**En una carpeta con compose que no está registrada**, `up`, `restart`, `exec`, `artisan`, `shell`, `compose`, `ps` y `logs` te preguntan si registrarla con su compose y, si dices que sí, siguen. Solo lo preguntan en una terminal interactiva y sin slug. Las demás órdenes no lo ofrecen.
+
+Cómo funciona por dentro: [arquitectura/cli.md](../arquitectura/cli.md).
+
+## Órdenes
+
+<!-- commands:start -->
+| Comando | Qué hace |
+|---|---|
+| `dockyard link {path?} --name= --service= --port= --https --no-https --force --all` | Registra la carpeta actual, o la que indiques, como proyecto; con `--all`, registra de una vez las subcarpetas que tienen compose propio. |
+| `dockyard check {path?} --name=` | Revisa la carpeta actual como lo haría `link` (stack, compose y nombre) sin registrar nada. |
+| `dockyard list --json` | Lista los proyectos registrados y su estado. |
+| `dockyard up {slug?}` | Inicia el proyecto y, si hace falta, el [router](../glosario.md#router). |
+| `dockyard down {slug?}` | Detiene el proyecto y borra sus contenedores; los volúmenes con nombre se conservan. |
+| `dockyard restart {slug?}` | Detiene el proyecto y lo vuelve a iniciar. |
+| `dockyard rename {name} {slug?}` | Cambia el nombre del proyecto y, con él, su slug y su dominio. |
+| `dockyard update {slug?} --name= --service= --port=` | Cambia el nombre que se muestra, el servicio web o su puerto, sin tocar el dominio. |
+| `dockyard service {action=list} {service?} {slug?} --web --host= --port= --vite --no-vite --publish= --unpublish= --json` | Muestra cómo enruta Dockyard cada servicio del proyecto y lo cambia (`set`) o lo devuelve a lo que dice el compose (`reset`), sin tocar tu compose. |
+| `dockyard unlink {slug?} --keep-running --force` | Quita el proyecto de Dockyard y lo detiene; su carpeta no se toca. |
+| `dockyard secure {slug?} --off --regenerate` | Activa HTTPS en el proyecto, lo desactiva (`--off`) o le emite un certificado nuevo (`--regenerate`). |
+| `dockyard apply {slug?}` | Valida las [directivas personalizadas](../glosario.md#directivas-personalizadas) de Caddy del proyecto y las aplica solo si Caddy las acepta. |
+| `dockyard cancel {slug?} --addon=` | Cancela la [operación](../glosario.md#operacion) en curso de un proyecto o de un complemento; lo que ya hizo no se deshace. |
+| `dockyard autostart {slug?} --addon= --off` | Marca un proyecto, o un complemento, para que se [inicie al abrir Dockyard](../glosario.md#iniciar-al-abrir); `--off` lo desmarca. |
+| `dockyard snapshot {slug?} --all --stale` | Captura la [miniatura](../glosario.md#miniatura) del sitio, solo si responde. |
+| `dockyard exec {cmd?*} --service= --user= --no-tty` | Ejecuta un comando, o abre una shell, en un contenedor del proyecto de la carpeta actual. |
+| `dockyard artisan {args?*} --service= --user= --no-tty` | Ejecuta `php artisan` en el contenedor web de un proyecto Laravel, en la raíz del proyecto. |
+| `dockyard compose {args?*} --no-tty` | Ejecuta cualquier orden de `docker compose` sobre el proyecto de la carpeta actual, con la configuración que añade Dockyard. |
+| `dockyard router {action=status}` | Muestra el estado del router o lo inicia (`up`), lo detiene (`down`), lo recarga (`reload`) o vuelve a escribir su configuración (`sync`). |
+| `dockyard addon {action=list} {addon?} --name= --tag= --port= --start --purge --force --json` | Lista, muestra, crea, inicia, detiene o reinicia complementos, reinicia sus datos o los elimina. |
+| `dockyard teardown` | Detiene todos los proyectos, los complementos y el router ([teardown](../glosario.md#teardown)). |
+| `dockyard volumes {action=list} {volume?*} --all --force --json` | Lista los [volúmenes sin dueño](../glosario.md#volumen-sin-dueno) o los borra con sus datos. |
+| `dockyard ca {action=create} --no-trust --force` | Crea la [CA local](../glosario.md#ca-local) y pide a macOS y a Firefox que confíen en ella; también `trust`, `untrust`, `rotate` y `remove`. |
+| `dockyard config {action=list} {key?} {value?} --json` | Muestra o cambia los ajustes: `list`, `get <clave>` o `set <clave> <valor>`. |
+| `dockyard doctor --json` | Comprueba si tu Mac tiene lo que necesita Dockyard, sin cambiar nada. |
+<!-- commands:end -->
+
+Entre llaves van los argumentos: con `?`, opcional; con `*`, admite varios; con `=`, su valor por defecto. Las opciones con `=` llevan un valor (`--name=shop`).
+
+`dockyard help` lista todas las órdenes. Los argumentos y las opciones de una, con su explicación, salen con `dockyard help <orden>` o `dockyard <orden> --help`. Para `exec`, `artisan` y `compose` usa `dockyard help <orden>`: lo que va detrás de esas órdenes pasa al contenedor.
+
+Qué hace cada orden en detalle está en la página de su tema:
+
+- Registrar, nombre, servicios y puertos: [proyectos](proyectos.md).
+- HTTPS y la CA local: [HTTPS y dominios](https-y-dominios.md).
+- Directivas de Caddy (`apply`): [personalización](personalizacion.md#directivas-de-caddy).
+- Complementos (`addon`): [complementos](complementos.md).
+- Volúmenes sin dueño (`volumes`): [datos y respaldo](datos-y-respaldo.md#volúmenes-sin-dueño).
+- Ajustes (`config`): [ajustes](ajustes.md).
+- Comprobaciones (`doctor`): [primer uso](primer-uso.md#las-comprobaciones).
+
+### Entrar en los contenedores
+
+```bash
+dockyard shell             # una shell en el servicio web
+dockyard shell db          # una shell en el servicio db
+dockyard exec ls -la       # un comando en el servicio web
+dockyard exec -s db mysql  # un comando en otro servicio
+dockyard artisan migrate   # php artisan migrate
+dockyard logs -f           # los logs de los contenedores, en vivo
+```
+
+`exec` y `artisan` leen sus opciones antes del comando: `-s`/`--service` y `-u`/`--user`. Todo lo que va detrás pasa al contenedor tal cual: `dockyard exec ls -la` pasa `-la` a `ls`. Desde una subcarpeta del proyecto, `exec` y `shell` trabajan en la carpeta equivalente del contenedor, si está montada en él; `artisan`, siempre en la raíz del proyecto. El contenedor tiene que estar en marcha.
+
+## Alias
+
+| Orden | Alias |
+|---|---|
+| `link` | `register` |
+| `unlink` | `forget` |
+| `rename` | `mv` |
+| `service` | `services` |
+| `up` | `start` |
+| `down` | `stop` |
+| `snapshot` | `thumb` |
+| `list` | `ls`, `status` |
+| `addon` | `addons` |
+| `exec` | `x` |
+| `artisan` | `art` |
+| `compose` | `dc` |
+| `help` | `-h`, `--help`, o `dockyard` a secas |
+
+Y estos atajos, que no son órdenes propias:
+
+| Atajo | Equivale a |
+|---|---|
+| `dockyard unsecure` | `dockyard secure --off` |
+| `dockyard trust`, `dockyard untrust` | `dockyard ca trust`, `dockyard ca untrust` |
+| `dockyard shell [servicio]` (`sh`) | `dockyard exec` sin comando: abre una shell en ese servicio o en el web |
+| `dockyard ps`, `dockyard logs` | `dockyard compose ps`, `dockyard compose logs` |
+
+Las acciones de `dockyard addon` tienen también los suyos: `ls` (`list`), `add` (`create`), `start` (`up`), `stop` (`down`) y `rm` (`remove`). Los de `dockyard volumes` son `ls` y `rm`, `dockyard service` acepta `ls` y `dockyard config` acepta `ls`.
+
+## Lo que borra pregunta antes
+
+Estas órdenes borran datos que no se recuperan, así que te dicen qué se pierde y preguntan, con «no» como respuesta por defecto:
+
+- `unlink` de un proyecto con [compose generado](../glosario.md#compose-generado): borra también sus volúmenes e imágenes. Con `--keep-running` no borra nada ni pregunta.
+- `addon reset` y `addon remove --purge`.
+- `volumes remove`.
+- `ca rotate` y `ca remove`.
+
+Si contestas que no, no hacen nada. `--force` no pregunta. En un script, sin terminal interactiva, fallan sin hacer nada salvo que pases `--force`.
+
+## Con la app abierta
+
+- **Lo que haces en la terminal se ve en la app al momento**, y al revés. Preferencias se rellena con lo que cambies con `dockyard config`, salvo que estés editando el formulario.
+- **Una cosa a la vez.** Si la app está trabajando en un proyecto, un complemento, el router, la autoridad certificadora, las miniaturas o los volúmenes sin dueño (iniciándolos, por ejemplo), o lo está deteniendo todo, una orden que los cambia termina con «Dockyard is already working on…» y no hace nada. Espera a que acabe; si es un proyecto o un complemento, también puedes cancelarla con `dockyard cancel` (`--addon=<nombre>`).
+- **El comando no inicia Docker.** Si Docker no responde, `up` falla sin lanzar nada. Con la [máquina de Dockyard](../glosario.md#maquina-administrada), el error te dice que está detenida y que se inicia abriendo Dockyard. Con la app cerrada y Docker en marcha, el comando funciona igual. La máquina solo se administra desde la app (ver [Docker](docker.md)).
+
+## Salida y `--json`
+
+Estas órdenes aceptan `--json` para usarlas en scripts:
+
+| Orden | Con `--json` |
+|---|---|
+| `list` | Los proyectos y su estado |
+| `addon list`, `addon show` | Los complementos, o la conexión y las credenciales de uno |
+| `service` (`list`) | Los servicios del proyecto y cómo se enrutan |
+| `volumes` (`list`) | Los volúmenes sin dueño |
+| `config list`, `config get` | Los ajustes, o uno |
+| `doctor` | Las comprobaciones y su resultado |
+
+- **Solo JSON en la salida.** Con `--json`, la salida estándar lleva solo el JSON; los avisos y los errores van a la salida de errores, para que un script pueda leerla tal cual.
+- **Código de salida.** 0 si todo fue bien; 1 si falló, con un mensaje `ERROR` que dice el motivo. Las opciones se comprueban antes de hacer nada: una combinación inválida (por ejemplo `secure --off --regenerate`, `link --all` con `--https` y `--no-https`, un puerto fuera de rango o una orden sin nada que cambiar) falla enseguida, aunque la app esté trabajando en lo mismo, y sin tocar nada. Una acción desconocida falla y lista las que existen. `doctor` sale con 1 si alguna comprobación falla; los avisos no cuentan. `exec`, `artisan` y `compose` salen con el código del comando que ejecutan.
+- **Estados.** `list` y `addon list` dicen `running`, `partial`, `stopped` o, si Docker no responde, `unknown`.
+- **Pasos lentos.** Mientras Docker o Caddy trabajan, una zona muestra qué está pasando y sus últimas líneas, y al terminar se resume en una línea. Si algo falla, se imprime todo lo que escribió.
+- **Colores.** Solo en una terminal. `NO_COLOR` los quita y `FORCE_COLOR` los fuerza. Por una tubería, el texto sale sin códigos de color.
+- **Otra carpeta de datos.** Si defines `DOCKYARD_HOME` en la terminal, el comando usa esa carpeta en lugar de la de la app (ver [datos y respaldo](datos-y-respaldo.md)).

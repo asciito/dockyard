@@ -1,0 +1,85 @@
+#!/bin/sh
+#
+# Checks a commit message against CONTRIBUTING.md#commits:
+#   type(scope): subject   (Conventional Commits, at most 72 characters,
+#                           no final period)
+#   optional body          (blank line after the subject, at most 5 lines
+#                           of 72 columns)
+#   no AI attribution      (no Co-Authored-By from an AI, no "Generated with")
+#
+# Merge, revert, fixup and squash messages written by git are accepted.
+# Enable with: composer hooks
+
+message_file="$1"
+
+# Drop comment lines and everything below the scissors line of `git commit -v`.
+message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$message_file")
+
+fail() {
+    printf 'commit-msg: %s\n' "$1" >&2
+    echo "See CONTRIBUTING.md#commits. Rejected message:" >&2
+    printf '%s\n' "$message" | sed 's/^/    /' >&2
+    exit 1
+}
+
+if printf '%s\n' "$message" | grep -Eiq '^co-authored-by:.*(claude|anthropic|openai|chatgpt|gpt-|copilot|gemini|cursor|codex)'; then
+    fail 'AI attribution is not allowed (Co-Authored-By from an AI).'
+fi
+
+if printf '%s\n' "$message" | grep -Eiq '^[[:space:]]*([-*+][[:space:]]+)?generated with|🤖'; then
+    fail 'AI attribution is not allowed ("Generated with ...").'
+fi
+
+subject=$(printf '%s\n' "$message" | sed -n '1p')
+
+case "$subject" in
+    "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*)
+        exit 0
+        ;;
+esac
+
+if [ -z "$subject" ]; then
+    fail 'the message is empty.'
+fi
+
+types='feat|fix|refactor|perf|test|docs|style|build|ci|chore'
+
+if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9-]+\))?!?: [^ ]"; then
+    fail "the subject must look like 'type(scope): subject', with type one of: $(echo "$types" | tr '|' ' ')."
+fi
+
+subject_length=$(printf '%s' "$subject" | wc -m | tr -d ' ')
+if [ "$subject_length" -gt 72 ]; then
+    fail "the subject has $subject_length characters; the limit is 72."
+fi
+
+case "$subject" in
+    *.)
+        fail 'the subject must not end with a period.'
+        ;;
+esac
+
+second_line=$(printf '%s\n' "$message" | sed -n '2p')
+if [ -n "$second_line" ]; then
+    fail 'leave a blank line between the subject and the body.'
+fi
+
+body=$(printf '%s\n' "$message" | sed '1,2d')
+
+body_lines=$(printf '%s\n' "$body" | grep -c '[^[:space:]]')
+if [ "$body_lines" -gt 5 ]; then
+    fail "the body has $body_lines lines; the limit is 5."
+fi
+
+long_line=$(printf '%s\n' "$body" | while IFS= read -r line; do
+    length=$(printf '%s' "$line" | wc -m | tr -d ' ')
+    if [ "$length" -gt 72 ]; then
+        printf '%s\n' "$line"
+        break
+    fi
+done)
+if [ -n "$long_line" ]; then
+    fail "a body line is longer than 72 columns: $long_line"
+fi
+
+exit 0

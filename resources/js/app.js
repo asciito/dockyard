@@ -1,0 +1,16 @@
+import './dock/button';
+import './dock/checkbox';
+import './dock/code';
+import './dock/copy';
+import './dock/field';
+import './dock/live-log';
+import './dock/menu';
+import './dock/menubar-notice';
+import './dock/modal';
+import './dock/page-header';
+import './dock/requests';
+import './dock/shell';
+import './dock/table';
+import './dock/tabs';
+import './dock/toast';
+import './dock/tooltip';

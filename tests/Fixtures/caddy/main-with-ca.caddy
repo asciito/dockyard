@@ -1,0 +1,38 @@
+# Managed by Dockyard. Changes are overwritten.
+{
+	admin localhost:2019
+	auto_https disable_redirects
+	storage file_system /data/ca-cd1b5069963d
+	skip_install_trust
+	pki {
+		ca local {
+			name "Dockyard Local CA"
+			root {
+				cert /certs/ca/rootCA.pem
+				key /certs/ca/rootCA-key.pem
+			}
+			intermediate {
+				cert /certs/ca/rootCA.pem
+				key /certs/ca/rootCA-key.pem
+			}
+		}
+	}
+}
+
+import /etc/caddy/sites/*.caddy
+
+# Any host without a site of its own.
+http://, https://localhost, https://*.localhost, https://*.*.localhost {
+	tls internal {
+		on_demand
+	}
+	error "No project is registered for this host" 404
+
+	handle_errors {
+		header X-Dockyard-Error {err.status_code}
+		root * /etc/caddy/errors
+		rewrite * /not-registered.html
+		templates
+		file_server
+	}
+}

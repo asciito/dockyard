@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Livewire\Projects\Show;
+
+use App\Dockyard\Dockyard;
+use App\Dockyard\Operations\OperationKey;
+use App\Dockyard\Operations\OperationLabel;
+use App\Dockyard\Operations\Operations;
+use App\Dockyard\Operations\OperationState;
+use App\Models\Project;
+use App\View\Components\Dock\State;
+use App\View\LocalTime;
+use App\View\PathMask;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * The General tab: the containers, where Caddy routes the project, its
+ * thumbnail, HTTPS, starting it when Dockyard opens, the folder, the domain
+ * and the removal.
+ */
+class Overview extends Tab
+{
+    public string $name = '';
+
+    public ?string $upstreamService = null;
+
+    public ?int $upstreamPort = null;
+
+    public bool $confirmingRemove = false;
+
+    /**
+     * Remove the project from the registry and leave its containers running
+     * (`dockyard unlink --keep-running`).
+     */
+    public bool $keepRunning = false;
+
+    public function mount(): void
+    {
+        $project = $this->project();
+
+        $this->fill([
+            'name' => $project->name,
+            'upstreamService' => $project->webService?->name,
+            'upstreamPort' => $project->webService?->port,
+        ]);
+    }
+
+    /**
+     * Save the name, web service and port in the background: checking the
+     * service asks Docker, and publishing reloads Caddy.
+     */
+    public function save(): void
+    {
+        $this->validate([
+            'name' => ['required', 'string', 'max:'.Project::MAX_NAME_LENGTH],
+            'upstreamService' => ['required', 'string'],
+            'upstreamPort' => ['required', 'integer', 'min:1', 'max:65535'],
+        ], [], ['name' => __('name'), 'upstreamService' => __('service'), 'upstreamPort' => __('port')]);
+
+        $this->operateOnProject(OperationLabel::SavingConfiguration, [
+            'dockyard:update',
+            "--name={$this->name}",
+            "--service={$this->upstreamService}",
+            "--port={$this->upstreamPort}",
+            '--',
+            $this->slug,
+        ]);
+    }
+
+    /**
+     * Suggest the port the chosen service declares (its `dockyard.port`
+     * label, a common web port or its first port), when it declares one.
+     */
+    public function updatedUpstreamService(?string $value, Dockyard $dockyard): void
+    {
+        $this->attempt(function () use ($value, $dockyard) {
+            $port = $dockyard->inspect($this->project())->declaredPort((string) $value);
+
+            if ($port !== null) {
+                $this->upstreamPort = $port;
+            }
+        });
+    }
+
+    public function toggleHttps(): void
+    {
+        if ($this->project()->https) {
+            $this->operateOnProject(OperationLabel::TurningHttpsOff, ['dockyard:secure', '--off', '--', $this->slug]);
+
+            return;
+        }
+
+        $this->operateOnProject(OperationLabel::IssuingCertificate, ['dockyard:secure', '--', $this->slug]);
+    }
+
+    /**
+     * Mark or unmark the project to start when Dockyard opens. It only
+     * writes the registry, so it runs in the request.
+     */
+    public function toggleStartOnLaunch(Dockyard $dockyard): void
+    {
+        $this->attempt(fn () => $dockyard->startOnLaunch($this->slug, ! $this->project()->start_on_launch));
+        $this->forgetProject();
+    }
+
+    public function regenerateCertificate(): void
+    {
+        $this->operateOnProject(OperationLabel::RegeneratingCertificate, ['dockyard:secure', '--regenerate', '--', $this->slug]);
+    }
+
+    public function captureThumbnail(): void
+    {
+        $this->operate(OperationKey::thumbnail($this->slug), OperationLabel::CapturingThumbnail, ['dockyard:snapshot', '--', $this->slug]);
+    }
+
+    /**
+     * Remove the project in the background: stopping its containers can take
+     * a while. The page goes back to the list once it is gone
+     * (Show::hydrate()).
+     */
+    public function remove(): void
+    {
+        $command = ['dockyard:unlink'];
+
+        if ($this->keepRunning) {
+            $command[] = '--keep-running';
+        }
+
+        $this->confirmingRemove = false;
+        $this->keepRunning = false;
+        $this->operateOnProject(OperationLabel::Removing, [...$command, '--', $this->slug]);
+    }
+
+    public function revealProject(): void
+    {
+        $this->attempt(fn () => $this->reveal($this->project()->path));
+    }
+
+    public function openInEditor(Dockyard $dockyard): void
+    {
+        $this->attempt(fn () => $dockyard->openInEditor($this->project()->path));
+    }
+
+    public function openTerminal(Dockyard $dockyard): void
+    {
+        $this->attempt(fn () => $dockyard->openTerminal($this->project()->path));
+    }
+
+    public function render(Dockyard $dockyard, Operations $operations, LocalTime $localTime): View
+    {
+        $project = $this->project();
+        $report = $dockyard->inspect($project);
+        $thumbnail = $dockyard->thumbnail($project);
+        $capture = $operations->state(OperationKey::thumbnail($this->slug));
+        $certificate = $dockyard->certificate($project);
+        $expiresAt = $certificate['expires_at'] ?? null;
+
+        return view('livewire.projects.show.overview', [
+            'project' => $project,
+            'containers' => $this->containers($dockyard->status($project)->containers),
+            'services' => array_keys($report->services),
+            'route' => $this->route($project->domain(), $project->webService ? $report->upstreamHost($project->slug, $project->webService->name) : null, $project->webService?->port),
+            'url' => $dockyard->url($project),
+            'thumbnail' => $thumbnail,
+            'previewDescription' => $this->previewDescription($thumbnail, $dockyard->thumbnailInterval()),
+            'capturing' => $capture->running,
+            'captureError' => $this->captureError($capture),
+            'certificate' => $certificate,
+            'certificateExpiry' => $expiresAt !== null ? $localTime->date($expiresAt) : null,
+            'dockerAvailable' => $dockyard->isDockerAvailable(),
+            'composeFile' => $report->file ? basename($report->file) : '—',
+            'path' => PathMask::mask($project->path),
+            'generated' => $dockyard->isGenerated($project),
+            'evidence' => implode(', ', $dockyard->stack($project)->evidence) ?: '—',
+            'poll' => $this->poll(),
+        ]);
+    }
+
+    /**
+     * The containers as the table shows them: running or stopped, with the
+     * word that says it next to the dot.
+     *
+     * @param  list<array{id: string, service: ?string, state: string, status: string, image: string}>  $containers
+     * @return list<array{id: string, service: ?string, image: string, status: string, dot: string, word: string}>
+     */
+    private function containers(array $containers): array
+    {
+        return array_map(function (array $container): array {
+            $state = $container['state'] === 'running' ? State::Running : State::Stopped;
+
+            return [
+                'id' => $container['id'],
+                'service' => $container['service'],
+                'image' => $container['image'],
+                'status' => $container['status'],
+                'dot' => $state->value,
+                'word' => $state->word(),
+            ];
+        }, $containers);
+    }
+
+    /**
+     * The route Caddy publishes: `shop.localhost → shop:80`, or that the
+     * domain has no web service to reach.
+     */
+    private function route(string $domain, ?string $upstreamHost, ?int $port): string
+    {
+        if ($upstreamHost === null) {
+            return __(':domain has no web service', ['domain' => $domain]);
+        }
+
+        return "{$domain} → {$upstreamHost}:{$port}";
+    }
+
+    /**
+     * When the thumbnail was taken and how often it is renewed.
+     *
+     * @param  array{path: string, updated_at: int}|null  $thumbnail
+     */
+    private function previewDescription(?array $thumbnail, int $interval): string
+    {
+        if ($thumbnail === null) {
+            return __('It is captured when the site answers.');
+        }
+
+        $captured = Carbon::createFromTimestamp($thumbnail['updated_at'])->diffForHumans();
+
+        if ($interval > 0) {
+            return __('Captured :time · renewed every :minutes min while it answers', ['time' => $captured, 'minutes' => $interval]);
+        }
+
+        return __('Captured :time', ['time' => $captured]);
+    }
+
+    /**
+     * Why the last capture failed, shortened, or null if it did not.
+     */
+    private function captureError(OperationState $capture): ?string
+    {
+        if (! $capture->failed()) {
+            return null;
+        }
+
+        return Str::limit(PathMask::mask($capture->message?->localized() ?? __('The capture failed.')), 160);
+    }
+}

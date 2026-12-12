@@ -1,0 +1,106 @@
+name: Release
+
+# A tag v<version> builds the app and attaches it to a draft release of that
+# tag, where the updater looks for it (config/nativephp.php). Run by hand, it
+# builds the app and keeps it for a day as a workflow artifact, to try the
+# build without releasing anything.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  build:
+    name: Build for macOS on Apple silicon
+    # The app only runs on Apple silicon with macOS 15 or later.
+    runs-on: macos-15
+    # Only this job publishes: it attaches the installers to the release.
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # Only runs artisan and Composer: the app bundles its own PHP (composer php:fetch).
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          extensions: pcntl, posix, openssl, pdo_sqlite, sockets, zip
+          # PCOV only because composer.json requires it for development.
+          coverage: pcov
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      # With dev dependencies: bundle:check needs them. The build installs its own copy without them.
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare the environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+
+      - name: Read the app version
+        id: version
+        run: echo "version=$(grep '^NATIVEPHP_APP_VERSION=' .env | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Check that the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          if [ "$GITHUB_REF_NAME" != "v${{ steps.version.outputs.version }}" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match NATIVEPHP_APP_VERSION=${{ steps.version.outputs.version }} in .env.example."
+            exit 1
+          fi
+
+      # Builds the interface and the app, then runs bundle:check.
+      - name: Build the app
+        run: composer native:build
+
+      - name: Attach the installers to a draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd nativephp/electron/dist
+          version="${{ steps.version.outputs.version }}"
+          files=(
+            "Dockyard-$version-arm64.dmg"
+            "Dockyard-$version-arm64.dmg.blockmap"
+            "Dockyard-$version-arm64.zip"
+            "Dockyard-$version-arm64.zip.blockmap"
+          )
+
+          # What the updater reads. Only built while the updater is on (off until the app is signed).
+          if [ -f latest-mac.yml ]; then
+            files+=(latest-mac.yml)
+          fi
+
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft --title "Dockyard $version" --generate-notes
+          fi
+
+      - name: Keep the installers for a day
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dockyard-${{ steps.version.outputs.version }}-arm64
+          path: |
+            nativephp/electron/dist/*.dmg
+            nativephp/electron/dist/*.zip
+            nativephp/electron/dist/*.blockmap
+          retention-days: 1
+          if-no-files-found: error

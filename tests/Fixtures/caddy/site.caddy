@@ -1,0 +1,17 @@
+# Managed by Dockyard. Project: shop
+# Path: /projects/shop
+http://shop.localhost, http://*.shop.localhost {
+	vars dockyard_project "shop"
+	vars dockyard_upstream "shop:80"
+	reverse_proxy shop:80 {
+		lb_try_duration 5s
+	}
+
+	handle_errors {
+		header X-Dockyard-Error {err.status_code}
+		root * /etc/caddy/errors
+		rewrite * /error.html
+		templates
+		file_server
+	}
+}

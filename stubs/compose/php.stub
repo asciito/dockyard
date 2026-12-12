@@ -1,0 +1,53 @@
+services:
+  app:
+    # serversideup/php plus the intl, gd and imagick extensions. Add more to the
+    # RUN line, then rebuild with `dockyard compose up -d --build`.
+    build: &php
+      context: .
+      dockerfile_inline: |
+        FROM {{ php_image }}
+        USER root
+        RUN install-php-extensions intl gd imagick
+        USER www-data
+    volumes:
+      - .:/var/www/html
+    environment:
+      NGINX_WEBROOT: {{ webroot }}
+      SSL_MODE: "off"
+    expose:
+      - "8080"
+    labels:
+      dockyard.service: "true"
+      dockyard.port: "8080"
+  # Queue worker: runs the jobs the app dispatches (QUEUE_CONNECTION in .env).
+  # queue:listen reloads your code on every job. It builds the same image as the
+  # app and joins the shared network to reach the add-ons, as the app does.
+  queue:
+    build: *php
+    command: {{ queue_command }}
+    stop_signal: SIGTERM
+    # The health check of the image asks nginx, which does not run here.
+    healthcheck:
+      disable: true
+    volumes:
+      - .:/var/www/html
+    networks:
+      - default
+      - dockyard
+  # Scheduler: runs the tasks of routes/console.php every minute.
+  scheduler:
+    build: *php
+    command: php artisan schedule:work
+    stop_signal: SIGTERM
+    healthcheck:
+      disable: true
+    volumes:
+      - .:/var/www/html
+    networks:
+      - default
+      - dockyard
+
+networks:
+  dockyard:
+    name: {{ network }}
+    external: true

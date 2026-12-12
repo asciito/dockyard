@@ -1,0 +1,170 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "asciito/dockyard",
+    "type": "project",
+    "description": "Desktop app that serves local Docker projects behind Caddy with trusted HTTPS.",
+    "keywords": [
+        "docker",
+        "caddy",
+        "https",
+        "local-development",
+        "nativephp",
+        "laravel"
+    ],
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "ext-pcntl": "*",
+        "ext-posix": "*",
+        "laravel/framework": "^13.17",
+        "livewire/livewire": "^4.4",
+        "nativephp/desktop": "^2.5",
+        "phiki/phiki": "^2.2",
+        "symfony/yaml": "^8.1"
+    },
+    "require-dev": {
+        "ext-pcov": "*",
+        "larastan/larastan": "^3.15",
+        "laravel/boost": "^2.10",
+        "laravel/pao": "^1.0.6",
+        "laravel/pint": "^1.27",
+        "laravel/tinker": "^3.0",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^5.3",
+        "pestphp/pest-plugin-browser": "^5.2",
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-livewire": "^5.0",
+        "pestphp/pest-plugin-phpstan": "^5.3",
+        "phpunit/phpunit": "^13.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "setup": [
+            "@pcov",
+            "composer install",
+            "@hooks",
+            "@php:fetch",
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
+            "@php artisan key:generate",
+            "@php artisan migrate --force",
+            "npm install --ignore-scripts",
+            "npm run build"
+        ],
+        "pcov": [
+            "@php -r \"exit(extension_loaded('pcov') ? 0 : 1);\" || { command -v pie > /dev/null || { echo 'PCOV is installed with PIE. Install it first: brew install pie'; exit 1; }; pie install pecl/pcov; }"
+        ],
+        "php:fetch": [
+            "mkdir -p bin/mac/arm64",
+            "curl -fsSL -o bin/mac/arm64/php-8.5.zip.download https://github.com/coyotito-mx/php-bin/releases/download/desktop-php-8.5.13/php-8.5.zip",
+            "echo '9308bee8ed4c5fba07df2d26995f883e3a10b9c64df207825bc07e883a18c5d6  bin/mac/arm64/php-8.5.zip.download' | shasum -a 256 -c -",
+            "mv bin/mac/arm64/php-8.5.zip.download bin/mac/arm64/php-8.5.zip"
+        ],
+        "test": [
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php vendor/bin/pest --parallel"
+        ],
+        "ci": [
+            "@lint",
+            "@analyse",
+            "@php artisan config:clear --ansi",
+            "@php vendor/bin/pest --parallel --exclude-testsuite=Browser"
+        ],
+        "test:coverage": [
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php vendor/bin/pest --parallel --coverage"
+        ],
+        "test:tia": [
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php vendor/bin/pest --parallel --tia"
+        ],
+        "docs:screenshots": [
+            "Composer\\Config::disableProcessTimeout",
+            "npm run build",
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php vendor/bin/pest tests/Screenshots --parallel"
+        ],
+        "test:arch": [
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php vendor/bin/pest tests/Feature/ArchitectureTest.php"
+        ],
+        "analyse": [
+            "@php vendor/bin/phpstan analyse --memory-limit=1G"
+        ],
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
+            "@php artisan native:install --no-interaction --quiet",
+            "[ ! -f boost.json ] || php artisan boost:update --ansi"
+        ],
+        "pre-package-uninstall": [
+            "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "native:dev": [
+            "Composer\\Config::disableProcessTimeout",
+            "npx concurrently -k -c \"#93c5fd,#c4b5fd\" \"php artisan native:run --no-interaction\" \"npm run dev\" --names=app,vite"
+        ],
+        "native:build": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan native:build mac arm64 --no-interaction",
+            "@bundle:check"
+        ],
+        "bundle:check": [
+            "@php artisan bundle:check"
+        ],
+        "lint": [
+            "@php vendor/bin/pint --test",
+            "npm run lint"
+        ],
+        "format": [
+            "@php vendor/bin/pint",
+            "npm run format"
+        ],
+        "hooks": [
+            "git config core.hooksPath .githooks"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        },
+        "platform-check": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "pcov": "Install the PCOV coverage extension with PIE if it is not loaded.",
+        "php:fetch": "Download the PHP the desktop app bundles (with posix and pcntl) and check its SHA-256.",
+        "native:build": "Build the desktop app for macOS on Apple silicon only, then check the bundle.",
+        "bundle:check": "Check that the last desktop build holds only what the app needs.",
+        "test": "Run the whole suite in parallel.",
+        "ci": "What the CI runs: lint, static analysis and the suite without the browser tests, which never run in CI.",
+        "test:coverage": "Run the whole suite in parallel with a coverage report (needs PCOV).",
+        "test:tia": "Run only the tests affected by local changes (needs PCOV for the first run).",
+        "test:arch": "Run only the architecture rules.",
+        "docs:screenshots": "Retake the annotated screenshots of the docs, in Spanish and English (one screen: -- --filter=<name>).",
+        "analyse": "Run PHPStan (Larastan, level 5) against the baseline in phpstan-baseline.neon."
+    }
+}

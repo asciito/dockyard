@@ -1,0 +1,2 @@
+# Caddy (Go) templates, not plain HTML: Prettier would rewrite the template actions.
+resources/router/errors/

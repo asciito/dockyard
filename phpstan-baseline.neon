@@ -1,0 +1,19 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Property Illuminate\\View\\Component\:\:\$attributes \(Illuminate\\View\\ComponentAttributeBag\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: app/View/Components/Dock/Radio/Group.php
+
+		-
+			message: '#^Property Illuminate\\View\\Component\:\:\$attributes \(Illuminate\\View\\ComponentAttributeBag\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: app/View/Components/Dock/Tab/Group.php
+
+		-
+			message: '#^Offset string on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: tests/Feature/ViewsTest.php
