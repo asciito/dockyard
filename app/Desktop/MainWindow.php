@@ -43,7 +43,6 @@ class MainWindow
             ->height(800)
             ->minWidth(960)
             ->minHeight(640)
-            ->titleBarHiddenInset()
             ->rememberState();
 
         Cache::forever(self::OPEN_KEY, true);

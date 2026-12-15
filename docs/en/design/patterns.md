@@ -8,8 +8,8 @@ The sample texts follow the glossary's vocabulary ([project](../glossary.md#proy
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ ● ● ●   [«] shop                                            │
-├───────────────┬─────────────────────────────────────────────┤
+│ ● ● ●                  shop · Dockyard                      │
+├──────────────(‹)────────────────────────────────────────────┤
 │ ◆ Dockyard    │ Projects › shop                             │
 │ ▣ Projects    │ [SH] shop  ● Running   [Restart|…]          │
 │ ◫ Add-ons     │      https://shop.localhost · Laravel 12    │
@@ -25,9 +25,8 @@ The sample texts follow the glossary's vocabulary ([project](../glossary.md#proy
 - `app-shell` with `sidebar` on the left and the view in `<main>`. The window opens at 1240×800 and is designed for the minimum, 960×640.
 - Every view starts with a `page-header`: the only `h1`, its actions and, if it has them, its tabs. In a project's detail the header is fixed (`sticky`), with the `lg` monogram, the state and the site's reachability.
 - The content goes in cards (`card`) with `space-6` between them. From `lg` up, the detail uses two columns: two thirds for the main content and one third for the [thumbnail](../glossary.md#miniatura) and the facts.
-- The system title bar is hidden (`titleBarHiddenInset`). Instead, the window bar spans the full width and is always visible: the macOS buttons (with `space-20` on the left), the sidebar button and the view's title. The sidebar and the content start below it, so the macOS buttons never land on the collapsed sidebar.
-- Only the window bar drags the window (and the `cover` `modal`, which covers it whole). Nothing that scrolls or is `sticky` is a drag area: [Electron](../glossary.md#electron) keeps the area where it was until the window lays out again, and it would swallow the clicks of what passes underneath. No control sits inside a drag area without `app-no-drag`.
-- From `lg` up, the window bar's button collapses the sidebar to its icons or expands it. Below `lg`, the sidebar is hidden and the button opens it over the content, below the window bar and down to the bottom.
+- The window has the system title bar, with the macOS buttons and the view's title (“shop · Dockyard”). macOS draws it and drags it: the page has no drag areas (`-webkit-app-region`), which [Electron](../glossary.md#electron) keeps where they were until the window lays out again, and they would swallow the clicks of what passes underneath.
+- The sidebar collapses and opens with its floating button, a circle with a chevron that never scrolls away ([`sidebar`](components.md#sidebar)). From `lg` up it sits on the sidebar's edge and collapses it to its icons or expands it. Below `lg` the sidebar is hidden, the button stays in the top left corner of the window and opens it over the content, down to the bottom; open, the button sits on its edge and closes it.
 - The [router](../glossary.md#router)'s state lives at the bottom of the sidebar: a card with an `lg` `state-dot` (with a brief ripple when it turns on), “Router” and its detail, and an icon button to start or stop it. Collapsed, only the dot with a tooltip.
 - Closing the window stops nothing: Dockyard stays in the menu bar.
 
@@ -236,7 +235,7 @@ If it fails:
 │     [Continue without Docker]  [View log]  [Retry]          │
 ```
 
-- **Where:** over the whole window, window bar included, with a `canvas` background: a `modal` `variant="cover"`, which never closes with Escape. Its top strip drags the window; the macOS buttons stay on top, because the system draws them. In the [menu bar panel](#menu-bar-panel) there is no overlay: the header says the step instead of “Docker is not responding”.
+- **Where:** over the whole content of the window, below the system title bar, with a `canvas` background: a `modal` `variant="cover"`, which never closes with Escape. The window still moves from the title bar. In the [menu bar panel](#menu-bar-panel) there is no overlay: the header says the step instead of “Docker is not responding”.
 - **When it appears:** when the window opens, if `launch` is in one of its runtime steps (waiting for everything to finish stopping, waking Docker or waiting for it to answer) and Docker does not answer yet. **Docker rules, not the step:** if Docker already answers, it does not appear, even if the published step has fallen behind.
 - **Content:** centered and `panel-sm` wide. The `loading` `outline` icon in `accent`, a `heading` “Starting Dockyard” and, below it, the current step in `muted` `text`:
 
@@ -262,7 +261,7 @@ The screen that appears the first time Dockyard opens ([assistant](../glossary.m
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ ● ● ●   window bar, empty                                            │
+│ ● ● ●   Dockyard                                                     │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
 │   STEP 2 OF 4          Which Docker does Dockyard use?      (h1)     │
@@ -476,7 +475,7 @@ If the [registry database](../glossary.md#base-del-registro) cannot be read, no 
 
 ```
 ┌──────────────────────────────────────────────┐
-│ ● ● ●   window bar, empty                    │
+│ ● ● ●   Dockyard                             │
 ├──────────────────────────────────────────────┤
 │              ⛁ (circle-stack)                │
 │    The Dockyard database cannot be read      │
@@ -510,7 +509,7 @@ If a page cannot be shown (it does not exist, it fails while it is read or it is
 
 ```
 ┌──────────────────────────────────────────────┐
-│ ● ● ●   window bar, empty                    │
+│ ● ● ●   Dockyard                             │
 ├──────────────────────────────────────────────┤
 │           ⚠ (exclamation-triangle)           │
 │       Dockyard could not show this page      │

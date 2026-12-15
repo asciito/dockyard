@@ -6,7 +6,7 @@ Views use **only** these tokens, through the Tailwind utilities they generate (t
 
 ## Principles
 
-1. **Native first.** System font, desktop density, integrated title bar and the system appearance.
+1. **Native first.** System font, desktop density, system title bar and the system appearance.
 2. **Status is understood at a glance and never by color alone.** Every status carries a word; its marks have their own shape or text.
 3. **Calm.** Cool neutrals and a single blue accent, reserved for the main action and for status.
 4. **Accessible by default.** AA contrast in both themes, keyboard, visible focus and respect for “Reduce motion”.
@@ -247,10 +247,10 @@ Changing figures (ports, counters, times) use `tabular-nums`.
 | `space-4` | 16px | Padding of code blocks and notices; between the fields of a form. |
 | `space-5` | 20px | Padding of compact cards. |
 | `space-6` | 24px | Padding of cards and modals; between cards. |
-| `space-8` | 32px | Padding of the main view on wide screens; between sections. |
-| `space-10` | 40px | Height of the window bar (leaves room for the macOS buttons). |
+| `space-8` | 32px | Padding of the main view on wide screens; between sections; takes the floating button of the closed sidebar to the window's edge. |
+| `space-10` | 40px | No fixed use. |
 | `space-12` | 48px | Spacing of empty states. |
-| `space-20` | 80px | Left margin of the window bar, which leaves room for the macOS buttons. |
+| `space-20` | 80px | Room at the bottom of the assistant, above its fixed action bar. |
 
 ### Densities
 
@@ -338,8 +338,7 @@ In dark, elevation shows mostly through the surface (`surface-raised` lighter th
 |---|---|---|
 | `z-sticky` | 10 | Sticky headers inside a panel. |
 | `z-header` | 20 | Sticky header of the view. |
-| `z-sidebar` | 30 | Sidebar when it opens over the content (below lg). |
-| `z-titlebar` | 35 | Window bar: always visible, above the sidebar opened over the content and its backdrop. |
+| `z-sidebar` | 30 | The sidebar and its floating button: above the view's sticky header and, below lg, opened over the content. |
 | `z-popover` | 60 | Dropdown menus and tooltips, also inside a modal. |
 
 ## Opacity

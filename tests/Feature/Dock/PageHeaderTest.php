@@ -26,6 +26,7 @@ test('a page header holds the only h1, with its breadcrumbs, state, description 
         ->and($header->textContent)->toContain('https://shop.localhost')
         ->and($header->querySelector('button')->textContent)->toBe('Reiniciar')
         ->and($header->classList->contains('app-drag'))->toBeFalse()
+        ->and($header->classList->contains('max-lg:with-sidebar:ps-12'))->toBeTrue()
         ->and($header->classList->contains('pb-4'))->toBeTrue()
         ->and($header->classList->contains('sticky'))->toBeFalse()
         ->and($header->hasAttribute('x-data'))->toBeFalse();
@@ -39,7 +40,7 @@ test('a sticky page header holds its tabs and marks itself once it is stuck', fu
         BLADE)->querySelector('header');
 
     expect($header->classList->contains('sticky'))->toBeTrue()
-        ->and($header->classList->contains('top-10'))->toBeTrue()
+        ->and($header->classList->contains('top-0'))->toBeTrue()
         ->and($header->classList->contains('z-(--z-header)'))->toBeTrue()
         ->and($header->classList->contains('data-stuck:bg-canvas'))->toBeTrue()
         ->and($header->classList->contains('data-stuck:border-subtle'))->toBeTrue()

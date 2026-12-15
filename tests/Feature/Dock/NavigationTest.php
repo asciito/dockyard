@@ -128,8 +128,8 @@ test('two tabs with the same name in a group fail', function () {
 
 test('breadcrumbs are a named navigation whose last step is the current page', function () {
     $document = renderDock(<<<'BLADE'
-        <dock:breadcrumbs class="app-drag">
-            <dock:breadcrumbs.item href="/projects" wire:navigate class="app-no-drag">Proyectos</dock:breadcrumbs.item>
+        <dock:breadcrumbs class="mb-2">
+            <dock:breadcrumbs.item href="/projects" wire:navigate class="shrink-0">Proyectos</dock:breadcrumbs.item>
             <dock:breadcrumbs.item>shop</dock:breadcrumbs.item>
         </dock:breadcrumbs>
         BLADE);
@@ -140,12 +140,12 @@ test('breadcrumbs are a named navigation whose last step is the current page', f
     $current = $items->item(1)->querySelector('[aria-current]');
 
     expect($nav->getAttribute('aria-label'))->toBe('Ruta')
-        ->and($nav->classList->contains('app-drag'))->toBeTrue()
+        ->and($nav->classList->contains('mb-2'))->toBeTrue()
         ->and($items->length)->toBe(2)
-        ->and($items->item(0)->classList->contains('app-no-drag'))->toBeTrue()
+        ->and($items->item(0)->classList->contains('shrink-0'))->toBeTrue()
         ->and($link->getAttribute('href'))->toBe('/projects')
         ->and($link->hasAttribute('wire:navigate'))->toBeTrue()
-        ->and($link->classList->contains('app-no-drag'))->toBeFalse()
+        ->and($link->classList->contains('shrink-0'))->toBeFalse()
         ->and(trim($link->textContent))->toBe('Proyectos')
         ->and($current->getAttribute('aria-current'))->toBe('page')
         ->and(trim($current->textContent))->toBe('shop');

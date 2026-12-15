@@ -1,8 +1,8 @@
 {{--
     The top of the sidebar: the small logo and «Dockyard», linking to `href`. The whale is
     centred on the column of the navigation icons and the name starts where their text does.
-    Folded, only the logo is left. The buttons that fold the sidebar are in the window bar
-    (app-shell).
+    Folded, only the logo is left. The buttons that fold the sidebar float on its edge
+    (dock/sidebar.blade.php).
 --}}
 @props([
     'href' => null,
