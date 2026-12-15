@@ -108,6 +108,7 @@ dockyard tool                # las del proyecto y las del catálogo
 ```
 
 - **El nombre es el del servicio.** Si coincide con uno del catálogo (`composer`, `node`, `npm`, `npx`), gana el del proyecto.
+- **El perfil `tools` es de Dockyard.** Todo servicio con ese perfil se trata como herramienta: no lo uses para otra cosa. Y no lo actives por defecto (`COMPOSE_PROFILES=tools` en el `.env` del proyecto): `dockyard up` iniciaría entonces las herramientas como servicios.
 - **Dónde.** En el compose del proyecto, en `compose.dockyard.yml` para compartirla con el equipo, o en tu [override personalizado](#override-personalizado) si es solo tuya.
 - **Lo defines tú:** la imagen (con versión exacta), los montajes y la carpeta de trabajo. Dockyard no detecta versiones ni monta la carpeta por ti, a diferencia de las del catálogo.
 - **El usuario.** Corre con tu usuario, salvo que el servicio tenga `user:`.

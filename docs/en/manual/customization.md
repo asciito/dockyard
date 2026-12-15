@@ -108,6 +108,7 @@ dockyard tool                # the project's and the catalog's
 ```
 
 - **The name is the service's.** If it matches a catalog tool (`composer`, `node`, `npm`, `npx`), the project's wins.
+- **The `tools` profile is Dockyard's.** Every service with that profile is treated as a tool: don't use it for anything else. And don't turn it on by default (`COMPOSE_PROFILES=tools` in the project's `.env`): `dockyard up` would then start the tools as services.
 - **Where.** In the project's compose file, in `compose.dockyard.yml` to share it with the team, or in your [custom override](#custom-override) if it is only yours.
 - **You define it:** the image (with an exact version), the mounts and the working folder. Unlike the catalog's, Dockyard doesn't detect versions or mount the folder for you.
 - **The user.** It runs as your user, unless the service has `user:`.
