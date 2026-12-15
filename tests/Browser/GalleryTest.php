@@ -205,7 +205,7 @@ it('keeps the floating button of the sidebar in view while the page scrolls', fu
 
     $page->assertScript('window.scrollY > 0', true)
         ->assertVisible($button)
-        ->assertScript(topOf($button), 12);
+        ->assertScript(topOf($button), 16);
 })->with([
     'below lg' => [960, '[data-dock-sidebar-open-button]'],
     'from lg' => [1240, '[data-dock-sidebar-collapse]'],

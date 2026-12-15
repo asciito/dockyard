@@ -247,8 +247,8 @@ Escala de 4 px. Las vistas usan solo estos pasos; en Tailwind, el paso `space-N`
 | `space-4` | 16px | Relleno de bloques de código y de avisos; entre campos de un formulario. |
 | `space-5` | 20px | Relleno de las tarjetas compactas. |
 | `space-6` | 24px | Relleno de tarjetas y modales; entre tarjetas. |
-| `space-8` | 32px | Relleno de la vista principal en pantallas anchas; entre secciones. |
-| `space-10` | 40px | Lleva el botón flotante de la barra lateral cerrada al borde de la ventana. |
+| `space-8` | 32px | Relleno de la vista principal en pantallas anchas; entre secciones; lleva el botón flotante de la barra lateral cerrada al borde de la ventana. |
+| `space-10` | 40px | Sin uso fijo. |
 | `space-12` | 48px | Separación de los estados vacíos. |
 | `space-20` | 80px | Hueco al pie del asistente, sobre su barra de acciones fija. |
 

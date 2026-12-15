@@ -247,8 +247,8 @@ Changing figures (ports, counters, times) use `tabular-nums`.
 | `space-4` | 16px | Padding of code blocks and notices; between the fields of a form. |
 | `space-5` | 20px | Padding of compact cards. |
 | `space-6` | 24px | Padding of cards and modals; between cards. |
-| `space-8` | 32px | Padding of the main view on wide screens; between sections. |
-| `space-10` | 40px | Takes the floating button of the closed sidebar to the window's edge. |
+| `space-8` | 32px | Padding of the main view on wide screens; between sections; takes the floating button of the closed sidebar to the window's edge. |
+| `space-10` | 40px | No fixed use. |
 | `space-12` | 48px | Spacing of empty states. |
 | `space-20` | 80px | Room at the bottom of the assistant, above its fixed action bar. |
 

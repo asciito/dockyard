@@ -17,7 +17,7 @@
 @php
     $collapsible = filter_var($collapsible, FILTER_VALIDATE_BOOLEAN);
 
-    $floatingButton = 'absolute top-3 z-(--z-sidebar) flex size-control-sm items-center justify-center rounded-full border border-subtle bg-surface-raised text-muted shadow-md transition-colors duration-(--duration-fast) hover:bg-hover hover:text-ink focus-visible:focus-ring motion-reduce:transition-none';
+    $floatingButton = 'absolute top-4 z-(--z-sidebar) flex size-control-xs items-center justify-center rounded-full border border-subtle bg-surface-raised text-muted shadow-md transition-colors duration-(--duration-fast) hover:bg-hover hover:text-ink focus-visible:focus-ring motion-reduce:transition-none';
 
     $buttons = [
         [
@@ -26,7 +26,7 @@
             'expanded' => 'false',
             'click' => 'openSidebar()',
             'marker' => 'data-dock-sidebar-open-button',
-            'class' => '-end-10 max-lg:visible lg:hidden group-data-open/sidebar:hidden',
+            'class' => '-end-8 max-lg:visible lg:hidden group-data-open/sidebar:hidden',
         ],
         [
             'label' => __('Close sidebar'),
@@ -34,7 +34,7 @@
             'expanded' => 'true',
             'click' => 'closeSidebar()',
             'marker' => 'data-dock-sidebar-close-button',
-            'class' => '-end-4 lg:hidden not-group-data-open/sidebar:hidden',
+            'class' => '-end-3 lg:hidden not-group-data-open/sidebar:hidden',
         ],
         [
             'label' => __('Collapse sidebar'),
@@ -42,7 +42,7 @@
             'expanded' => 'true',
             'click' => 'collapseSidebar()',
             'marker' => 'data-dock-sidebar-collapse',
-            'class' => '-end-4 max-lg:hidden lg:not-sidebar-collapsible:hidden lg:sidebar-collapsed:hidden',
+            'class' => '-end-3 max-lg:hidden lg:not-sidebar-collapsible:hidden lg:sidebar-collapsed:hidden',
         ],
         [
             'label' => __('Expand sidebar'),
@@ -50,7 +50,7 @@
             'expanded' => 'false',
             'click' => 'expandSidebar()',
             'marker' => 'data-dock-sidebar-expand',
-            'class' => '-end-4 max-lg:hidden lg:not-sidebar-collapsed:hidden',
+            'class' => '-end-3 max-lg:hidden lg:not-sidebar-collapsed:hidden',
         ],
     ];
 @endphp

@@ -71,14 +71,14 @@ test('below lg a floating button opens the sidebar and another on its edge close
         ->and($open->classList->contains('lg:hidden'))->toBeTrue()
         ->and($open->classList->contains('group-data-open/sidebar:hidden'))->toBeTrue()
         ->and($open->classList->contains('max-lg:visible'))->toBeTrue()
-        ->and($open->classList->contains('-end-10'))->toBeTrue()
+        ->and($open->classList->contains('-end-8'))->toBeTrue()
         ->and($open->querySelector('[popover]')->textContent)->toBe('Abrir barra lateral')
         ->and($close->getAttribute('aria-label'))->toBe('Cerrar barra lateral')
         ->and($close->getAttribute('aria-expanded'))->toBe('true')
         ->and($close->getAttribute('x-on:click'))->toBe('closeSidebar()')
         ->and($close->classList->contains('lg:hidden'))->toBeTrue()
         ->and($close->classList->contains('not-group-data-open/sidebar:hidden'))->toBeTrue()
-        ->and($close->classList->contains('-end-4'))->toBeTrue();
+        ->and($close->classList->contains('-end-3'))->toBeTrue();
 });
 
 test('the floating buttons of the sidebar are round, raised and stay with it above the sticky header', function () {
@@ -94,8 +94,8 @@ test('the floating buttons of the sidebar are round, raised and stay with it abo
         expect($button->localName)->toBe('button')
             ->and($button->getAttribute('type'))->toBe('button')
             ->and($button->classList->contains('absolute'))->toBeTrue()
-            ->and($button->classList->contains('top-3'))->toBeTrue()
-            ->and($button->classList->contains('size-control-sm'))->toBeTrue()
+            ->and($button->classList->contains('top-4'))->toBeTrue()
+            ->and($button->classList->contains('size-control-xs'))->toBeTrue()
             ->and($button->classList->contains('rounded-full'))->toBeTrue()
             ->and($button->classList->contains('bg-surface-raised'))->toBeTrue()
             ->and($button->classList->contains('shadow-md'))->toBeTrue()
@@ -155,13 +155,13 @@ test('from lg the sidebar has a floating button to fold it and another to unfold
         ->and($collapse->getAttribute('x-on:click'))->toBe('collapseSidebar()')
         ->and($collapse->classList->contains('max-lg:hidden'))->toBeTrue()
         ->and($collapse->classList->contains('lg:sidebar-collapsed:hidden'))->toBeTrue()
-        ->and($collapse->classList->contains('-end-4'))->toBeTrue()
+        ->and($collapse->classList->contains('-end-3'))->toBeTrue()
         ->and($expand->getAttribute('aria-label'))->toBe('Desplegar barra lateral')
         ->and($expand->getAttribute('aria-expanded'))->toBe('false')
         ->and($expand->getAttribute('x-on:click'))->toBe('expandSidebar()')
         ->and($expand->classList->contains('max-lg:hidden'))->toBeTrue()
         ->and($expand->classList->contains('lg:not-sidebar-collapsed:hidden'))->toBeTrue()
-        ->and($expand->classList->contains('-end-4'))->toBeTrue();
+        ->and($expand->classList->contains('-end-3'))->toBeTrue();
 });
 
 test('a sidebar that is not collapsible hides the buttons that fold it', function () {
