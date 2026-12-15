@@ -1,6 +1,8 @@
 <?php
 
+use App\Dockyard\Dockyard;
 use App\Dockyard\Support\Paths;
+use App\Dockyard\Support\TerminalMode;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Process;
@@ -152,7 +154,7 @@ test('a tool the project defines runs with compose run, as this user unless its 
 
     $this->artisan('dockyard:tool', ['tool' => 'pint', 'args' => ['--test'], '--cwd' => $path])->assertExitCode(5);
 
-    $this->assertComposeRan('shop', ['--profile', 'tools', 'run', '--rm', '-T', ...$user, 'pint', '--test']);
+    $this->assertComposeRan('shop', ['--progress', 'quiet', '--profile', 'tools', 'run', '--rm', '-T', ...$user, 'pint', '--test']);
 })->with([
     'no user' => [[], ['--user', posix_getuid().':'.posix_getgid()]],
     'its own user' => [['user' => 'www-data'], []],
@@ -164,7 +166,7 @@ test("the project's tool wins over the catalog's of the same name", function () 
 
     $this->artisan('dockyard:tool', ['tool' => 'composer', 'args' => ['install'], '--cwd' => $path])->assertExitCode(5);
 
-    $this->assertComposeRan('shop', ['--profile', 'tools', 'run', '--rm', '-T', '--user', posix_getuid().':'.posix_getgid(), 'composer', 'install']);
+    $this->assertComposeRan('shop', ['--progress', 'quiet', '--profile', 'tools', 'run', '--rm', '-T', '--user', posix_getuid().':'.posix_getgid(), 'composer', 'install']);
     Process::assertDidntRun(fn (PendingProcess $p) => (((array) $p->command)[1] ?? null) === 'run');
 });
 
@@ -198,3 +200,72 @@ test('without a tool, it lists the project tools and the catalog', function () {
 
     Process::assertDidntRun(fn (PendingProcess $p) => in_array('run', (array) $p->command, true));
 });
+
+test('a missing image is pulled or built first, and the tool then runs without compose progress', function (array $service, string $step) {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: [
+        ...projectTools(['pint' => [...$service, 'profiles' => ['tools']]]),
+        "*'image' 'inspect'*" => Process::result(exitCode: 1),
+    ]);
+
+    $this->artisan('dockyard:tool', ['tool' => 'pint', '--cwd' => $path])->assertExitCode(5);
+
+    $this->assertComposeRan('shop', ['--profile', 'tools', $step, 'pint']);
+    $this->assertComposeRan('shop', ['--progress', 'quiet', '--profile', 'tools', 'run', '--rm', '-T', '--user', posix_getuid().':'.posix_getgid(), 'pint']);
+})->with([
+    'a service that builds it' => [['build' => ['context' => '.']], 'build'],
+    'a service with an image' => [['image' => 'composer:2'], 'pull'],
+]);
+
+test('an image already here is neither pulled nor built', function () {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools(['pint' => ['image' => 'php', 'profiles' => ['tools']]]));
+
+    $this->artisan('dockyard:tool', ['tool' => 'pint', '--cwd' => $path])->assertExitCode(5);
+
+    Process::assertDidntRun(fn (PendingProcess $p) => array_intersect(['build', 'pull'], (array) $p->command) !== []);
+});
+
+test('a tool whose image cannot be built fails before it runs', function () {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: [
+        "*'--profile' 'tools' 'build'*" => Process::result(errorOutput: 'failed to solve: Dockerfile not found', exitCode: 1),
+        ...projectTools(['pint' => ['build' => ['context' => '.'], 'profiles' => ['tools']]]),
+        "*'image' 'inspect'*" => Process::result(exitCode: 1),
+    ]);
+
+    $this->artisan('dockyard:tool', ['tool' => 'pint', '--cwd' => $path])
+        ->expectsOutputToContain('Could not build the image of pint')
+        ->assertFailed();
+
+    Process::assertDidntRun(fn (PendingProcess $p) => in_array('run', (array) $p->command, true));
+});
+
+test('a catalog tool pulls its image first when it is missing', function () {
+    $path = $this->projectFolder('fresh', ['a' => '']);
+    $this->fakeDocker(results: [
+        "*'image' 'inspect'*" => Process::result(exitCode: 1),
+        $this->dockerCommand("'run'*") => Process::result(),
+    ]);
+
+    $this->artisan('dockyard:tool', ['tool' => 'composer', '--cwd' => $path])->assertSuccessful();
+
+    Process::assertRan(fn (PendingProcess $p) => array_slice((array) $p->command, 1) === ['pull', 'serversideup/php:8.4.28-cli']);
+});
+
+test('before a tool starts, it tells what runs in the container and where', function (string $name, array $args, array $services, array $expected) {
+    $path = $this->linked('shop', files: ['composer.json' => '{"require":{"php":"^8.3"}}'])->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools($services));
+    $told = null;
+
+    app(Dockyard::class)->tool($name, $args, $path, TerminalMode::Piped, function (string $command, string $where) use (&$told) {
+        $told = [$command, $where];
+    });
+
+    expect($told)->toBe($expected);
+})->with([
+    'a catalog tool, with its image' => ['composer', ['install'], [], ['composer install', 'serversideup/php:8.3.37-cli']],
+    'a project tool: its entrypoint and the arguments' => ['pint', ['--test'], ['pint' => ['image' => 'php', 'profiles' => ['tools'], 'entrypoint' => ['vendor/bin/pint'], 'command' => ['--dirty']]], ['vendor/bin/pint --test', 'pint, shop']],
+    'a project tool without arguments: its command' => ['pint', [], ['pint' => ['image' => 'php', 'profiles' => ['tools'], 'entrypoint' => ['vendor/bin/pint'], 'command' => ['--dirty']]], ['vendor/bin/pint --dirty', 'pint, shop']],
+    'a project tool that leaves both to its image: its name' => ['cli', [], ['cli' => ['image' => 'php', 'profiles' => ['tools']]], ['cli', 'cli, shop']],
+]);

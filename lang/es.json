@@ -1163,5 +1163,8 @@
     "The folder :path does not exist.": "La carpeta :path no existe.",
     "There is no [:tool] tool. Available: :tools.": "No hay ninguna herramienta [:tool]. Disponibles: :tools.",
     "this project": "este proyecto",
-    "Could not read the tools of :name, so only the catalog is offered: :reason": "No se pudieron leer las herramientas de :name, así que solo se ofrece el catálogo: :reason"
+    "Could not read the tools of :name, so only the catalog is offered: :reason": "No se pudieron leer las herramientas de :name, así que solo se ofrece el catálogo: :reason",
+    "Could not build the image of :service": "No se pudo construir la imagen de :service",
+    "Could not pull the image of :service": "No se pudo descargar la imagen de :service",
+    "Could not pull the image :image": "No se pudo descargar la imagen :image"
 }

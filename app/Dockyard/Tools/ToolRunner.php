@@ -15,6 +15,7 @@ use App\Dockyard\Support\PinnedImages;
 use App\Dockyard\Support\TerminalMode;
 use App\Dockyard\Support\Warnings;
 use App\Models\Project;
+use Closure;
 
 /**
  * Runs a utility tool in a container that is removed when it ends
@@ -59,19 +60,40 @@ final class ToolRunner
      * Run the tool $name with $args in the folder $cwd, attached to the
      * terminal, and return its exit code: the project's tool of that name
      * when the folder is in a project that defines one, else the catalog's.
+     * An image that is not here yet is pulled or built first, as a step of
+     * its own: $preparing receives what happens ("Building the image of
+     * pint") and the work, which writes its progress to the output it is
+     * given, as `up` shows it. Just before the tool starts, $starting
+     * receives what runs in the container and where: the image, or the
+     * service and its project.
      *
      * @param  list<string>  $args
+     * @param  (Closure(string $command, string $where): void)|null  $starting
+     * @param  (Closure(string $status, Closure(callable(string): void): void $work): void)|null  $preparing
      *
-     * @throws DockyardException when the folder does not exist, there is no such tool or Docker does not answer
+     * @throws DockyardException when the folder does not exist, there is no such tool, Docker does not answer or the image cannot be pulled or built
      */
-    public function run(string $name, array $args, string $cwd, TerminalMode $terminal): int
+    public function run(string $name, array $args, string $cwd, TerminalMode $terminal, ?Closure $starting = null, ?Closure $preparing = null): int
     {
+        $preparing ??= fn (string $status, Closure $work) => $work(fn (string $chunk) => null);
+
         $cwd = $this->folder($cwd);
         $project = $this->locator->containing($cwd);
         $projectTools = $this->projectToolsOf($project);
 
         if ($project !== null && isset($projectTools[$name])) {
             $this->docker->ensureAvailable();
+            $step = $this->projectTools->pendingImage($projectTools[$name]);
+
+            if ($step !== null) {
+                $preparing(
+                    $step === 'build' ? "Building the image of {$name}" : "Pulling the image of {$name}",
+                    fn (callable $output) => $this->projectTools->prepareImage($project, $name, $step, $output),
+                );
+            }
+
+            $command = ProjectTools::commandLine($projectTools[$name], $args);
+            $starting?->__invoke($command !== [] ? implode(' ', $command) : $name, "{$name}, {$project->name}");
 
             return $this->projectTools->run($project, $name, $projectTools[$name], $args, $this->uid(), $terminal);
         }
@@ -81,7 +103,7 @@ final class ToolRunner
             'tools' => implode(', ', [...array_column(Tool::cases(), 'value'), ...array_keys($projectTools)]),
         ]);
 
-        return $this->runCatalog($tool, $args, $cwd, $project, $terminal);
+        return $this->runCatalog($tool, $args, $cwd, $project, $terminal, $starting, $preparing);
     }
 
     /**
@@ -117,7 +139,7 @@ final class ToolRunner
      * The tools of $project, none outside a project. When Compose cannot
      * read its files, a warning says so and the catalog is still there.
      *
-     * @return array<string, array{user: ?string}>
+     * @return array<string, array{user: ?string, image: string, builds: bool, entrypoint: list<string>, command: list<string>}>
      */
     private function projectToolsOf(?Project $project): array
     {
@@ -139,7 +161,7 @@ final class ToolRunner
      *
      * @param  list<string>  $args
      */
-    private function runCatalog(Tool $tool, array $args, string $cwd, ?Project $project, TerminalMode $terminal): int
+    private function runCatalog(Tool $tool, array $args, string $cwd, ?Project $project, TerminalMode $terminal, ?Closure $starting, Closure $preparing): int
     {
         $root = $project !== null ? FolderPath::normalize($project->path) : $cwd;
 
@@ -150,6 +172,14 @@ final class ToolRunner
         if (! is_dir($cache)) {
             mkdir($cache, 0700, true);
         }
+
+        $image = $this->image($tool, $root);
+
+        if (! $this->docker->imageExists($image)) {
+            $preparing("Pulling {$image}", fn (callable $output) => $this->docker->pull($image, $output));
+        }
+
+        $starting?->__invoke(implode(' ', [$tool->binary(), ...$args]), $image);
 
         return $this->docker->runAttached([
             'run', '--rm',
@@ -164,7 +194,7 @@ final class ToolRunner
             '--env', 'COMPOSER_HOME='.self::CACHE.'/composer',
             '--env', 'npm_config_cache='.self::CACHE.'/npm',
             ...$this->networks($project),
-            $this->image($tool, $root),
+            $image,
             $tool->binary(),
             ...$args,
         ], $cwd, $terminal);

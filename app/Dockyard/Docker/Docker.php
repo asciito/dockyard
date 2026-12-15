@@ -495,6 +495,27 @@ class Docker
         return $this->process->query(['network', 'inspect', $network], 15)->successful();
     }
 
+    /**
+     * Whether the image $image is on this Docker already, so running it
+     * pulls and builds nothing.
+     */
+    public function imageExists(string $image): bool
+    {
+        return $this->process->query(['image', 'inspect', '--format', '{{.Id}}', $image], 15)->successful();
+    }
+
+    /**
+     * Pull $image, writing docker's progress to $output.
+     *
+     * @param  (callable(string): void)|null  $output
+     *
+     * @throws DockyardException when it cannot be pulled
+     */
+    public function pull(string $image, ?callable $output = null): void
+    {
+        $this->runOrFail(['pull', $image], new Message('Could not pull the image :image', ['image' => $image]), timeout: 1800, output: $output);
+    }
+
     public function ensureNetwork(string $network): void
     {
         if (! $this->networkExists($network)) {

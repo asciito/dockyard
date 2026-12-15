@@ -4,6 +4,7 @@ namespace App\Dockyard\Concerns;
 
 use App\Dockyard\Support\TerminalMode;
 use App\Models\Project;
+use Closure;
 
 /**
  * Dockyard's API for commands and logs in a project's containers. Only
@@ -53,13 +54,18 @@ trait RunsContainerCommands
      * Run the utility tool $name in a container removed when it ends: the
      * project's own tool of that name when $cwd is in a project that
      * defines one, else the catalog's (composer, node, npm, npx), with the
-     * folder mounted, registered or not. Returns the tool's exit code.
+     * folder mounted, registered or not. An image that is not here yet is
+     * pulled or built first, through $preparing; just before the tool
+     * starts, $starting receives what runs in the container and where.
+     * Returns the tool's exit code.
      *
      * @param  list<string>  $args
+     * @param  (Closure(string $command, string $where): void)|null  $starting
+     * @param  (Closure(string $status, Closure(callable(string): void): void $work): void)|null  $preparing
      */
-    public function tool(string $name, array $args, string $cwd, TerminalMode $terminal = TerminalMode::Attached): int
+    public function tool(string $name, array $args, string $cwd, TerminalMode $terminal = TerminalMode::Attached, ?Closure $starting = null, ?Closure $preparing = null): int
     {
-        return $this->tools->run($name, $args, $cwd, $terminal);
+        return $this->tools->run($name, $args, $cwd, $terminal, $starting, $preparing);
     }
 
     /**

@@ -31,10 +31,11 @@ final class ProjectTools
     ) {}
 
     /**
-     * The project's tools, by service name, with the user each one runs as
-     * when its service sets one.
+     * The project's tools, by service name: the user each one runs as when
+     * its service sets one, its image (Compose names a built one after the
+     * Compose project and the service) and its entrypoint and command.
      *
-     * @return array<string, array{user: ?string}>
+     * @return array<string, array{user: ?string, image: string, builds: bool, entrypoint: list<string>, command: list<string>}>
      *
      * @throws DockyardException when Compose cannot read the project's files
      */
@@ -58,7 +59,14 @@ final class ProjectTools
         foreach (is_array($model) && is_array($model['services'] ?? null) ? $model['services'] : [] as $name => $service) {
             if (is_array($service) && in_array(self::PROFILE, (array) ($service['profiles'] ?? []), true)) {
                 $user = $service['user'] ?? null;
-                $tools[(string) $name] = ['user' => is_string($user) && $user !== '' ? $user : null];
+                $image = $service['image'] ?? null;
+                $tools[(string) $name] = [
+                    'user' => is_string($user) && $user !== '' ? $user : null,
+                    'image' => is_string($image) && $image !== '' ? $image : $project->composeProjectName().'-'.$name,
+                    'builds' => isset($service['build']),
+                    'entrypoint' => self::words($service['entrypoint'] ?? null),
+                    'command' => self::words($service['command'] ?? null),
+                ];
             }
         }
 
@@ -68,9 +76,78 @@ final class ProjectTools
     }
 
     /**
+     * An entrypoint or command of the model as a list of words: Compose
+     * gives a list, or a string for the shell form.
+     *
+     * @return list<string>
+     */
+    private static function words(mixed $value): array
+    {
+        if (is_string($value)) {
+            return $value === '' ? [] : [$value];
+        }
+
+        return is_array($value) ? array_values(array_map(strval(...), array_filter($value, is_scalar(...)))) : [];
+    }
+
+    /**
+     * What the tool runs in its container: its entrypoint, then $args, or
+     * its command when no arguments are given (as `compose run` does). Empty
+     * when the service leaves both to its image.
+     *
+     * @param  array{entrypoint: list<string>, command: list<string>}  $tool
+     * @param  list<string>  $args
+     * @return list<string>
+     */
+    public static function commandLine(array $tool, array $args): array
+    {
+        return [...$tool['entrypoint'], ...($args !== [] ? $args : $tool['command'])];
+    }
+
+    /**
+     * What the tool's image still needs before it runs: `build` when its
+     * service builds it, `pull` otherwise; null when it is here already.
+     *
+     * @param  array{image: string, builds: bool}  $tool
+     * @return 'build'|'pull'|null
+     */
+    public function pendingImage(array $tool): ?string
+    {
+        if ($this->docker->imageExists($tool['image'])) {
+            return null;
+        }
+
+        return $tool['builds'] ? 'build' : 'pull';
+    }
+
+    /**
+     * Build or pull the tool's image ($step, from pendingImage()), writing
+     * Compose's progress to $output.
+     *
+     * @param  'build'|'pull'  $step
+     * @param  (callable(string): void)|null  $output
+     *
+     * @throws DockyardException when Compose cannot build or pull it
+     */
+    public function prepareImage(Project $project, string $service, string $step, ?callable $output = null): void
+    {
+        $result = $this->docker->compose($project->composeProjectName(), $this->compose->composeFiles($project), ['--profile', self::PROFILE, $step, $service], $project->path, $output);
+
+        if ($result->failed()) {
+            $what = $step === 'build'
+                ? new Message('Could not build the image of :service', ['service' => $service])
+                : new Message('Could not pull the image of :service', ['service' => $service]);
+
+            throw DockyardException::commandFailed($what, $result);
+        }
+    }
+
+    /**
      * Run the tool $service of the project with $args, attached to the
      * terminal, and return its exit code. Without a `user:` in its service,
-     * it runs as $fallbackUser (this user's uid:gid).
+     * it runs as $fallbackUser (this user's uid:gid). Its image is ready
+     * (prepareImage()), so Compose's progress, a container created, is
+     * left out.
      *
      * @param  array{user: ?string}  $tool
      * @param  list<string>  $args
@@ -78,6 +155,7 @@ final class ProjectTools
     public function run(Project $project, string $service, array $tool, array $args, ?string $fallbackUser, TerminalMode $terminal): int
     {
         return $this->docker->composeAttached($project->composeProjectName(), $this->compose->composeFiles($project), [
+            '--progress', 'quiet',
             '--profile', self::PROFILE,
             'run', '--rm',
             ...$terminal->composeFlags(),

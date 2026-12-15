@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Dockyard\Dockyard;
 use App\Dockyard\Support\Warnings;
+use Closure;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
 
 /**
@@ -36,7 +38,7 @@ class ToolCommand extends DockyardCommand
                 return self::SUCCESS;
             }
 
-            $exitCode = $dockyard->tool((string) $name, $this->argument('args'), (string) $this->workingFolder(), $this->terminalMode());
+            $exitCode = $dockyard->tool((string) $name, $this->argument('args'), (string) $this->workingFolder(), $this->terminalMode(), $this->announce(...), $this->prepare(...));
             $this->showWarnings();
 
             return $exitCode;
@@ -46,6 +48,35 @@ class ToolCommand extends DockyardCommand
 
             return self::FAILURE;
         }
+    }
+
+    /**
+     * Pulling or building the tool's image, in the region `up` uses: the
+     * last lines while it works, folded to one line when it is done.
+     *
+     * @param  Closure(callable(string): void): void  $work
+     */
+    private function prepare(string $status, Closure $work): void
+    {
+        $this->streaming($status, $work);
+    }
+
+    /**
+     * One line before the tool's own output, on stderr and only in a
+     * terminal, so pipes and scripts get the tool's output alone:
+     * `TOOL  composer install  (serversideup/php:8.4.28-cli)`.
+     */
+    private function announce(string $command, string $where): void
+    {
+        if (! stream_isatty(STDERR)) {
+            return;
+        }
+
+        $this->output->getErrorStyle()->writeln(sprintf(
+            '  <fg=black;bg=cyan;options=bold> TOOL </> <options=bold>%s</>  <fg=gray>(%s)</>',
+            OutputFormatter::escape($command),
+            OutputFormatter::escape($where),
+        ));
     }
 
     /**
