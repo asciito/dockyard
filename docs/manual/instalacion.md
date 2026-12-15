@@ -13,7 +13,7 @@ No hace falta instalar nada antes: ni Homebrew, ni Docker, ni [mkcert](../glosar
 
 ## Descargar e instalar
 
-1. Descarga el [DMG](../glosario.md#dmg) de la última versión desde la [página de versiones del repositorio](https://github.com/asciito/dockyard/releases). Se llama `Dockyard-<versión>-arm64.dmg`; por ejemplo, `Dockyard-0.1.0-arm64.dmg`.
+1. Descarga el [DMG](../glosario.md#dmg) de la última versión desde la [página de versiones del repositorio](https://github.com/asciito/dockyard/releases). Se llama `Dockyard-<versión>-arm64.dmg`; por ejemplo, `Dockyard-0.2.0-arm64.dmg`.
 2. Ábrelo y arrastra **Dockyard** a la carpeta **Aplicaciones**.
 3. Quita la marca de cuarentena, como explica [Abrir una app sin firmar](#abrir-una-app-sin-firmar). Mientras la app no esté firmada, sin este paso macOS no la abre.
 4. Abre Dockyard desde Aplicaciones. La primera vez se abre el asistente: sigue [Primer uso](primer-uso.md).
@@ -22,7 +22,7 @@ Deja la app en Aplicaciones. El comando `dockyard` y la opción de abrir Dockyar
 
 ## Abrir una app sin firmar
 
-Dockyard 0.1.0 todavía no está firmado con un certificado de desarrollador de Apple ni pasó la [notarización](../glosario.md#notarizacion). macOS marca con la [cuarentena](../glosario.md#cuarentena) todo lo que descargas, y [Gatekeeper](../glosario.md#gatekeeper) revisa las apps con esa marca al abrirlas. Con una app sin firma, el aviso dice que la app «está dañada y no se puede abrir» y ofrece moverla a la Papelera. La app no está dañada: es lo que macOS dice de una app que no puede verificar.
+Dockyard todavía no está firmado con un certificado de desarrollador de Apple ni pasó la [notarización](../glosario.md#notarizacion). macOS marca con la [cuarentena](../glosario.md#cuarentena) todo lo que descargas, y [Gatekeeper](../glosario.md#gatekeeper) revisa las apps con esa marca al abrirlas. Con una app sin firma, el aviso dice que la app «está dañada y no se puede abrir» y ofrece moverla a la Papelera. La app no está dañada: es lo que macOS dice de una app que no puede verificar.
 
 En versiones anteriores de macOS, Control-clic → **Abrir** dejaba abrirla igualmente. macOS 15 quitó ese atajo. Lo que funciona es quitar la marca de cuarentena a la app, desde la Terminal:
 
