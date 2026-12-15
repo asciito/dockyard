@@ -208,7 +208,7 @@ docker compose -p … -f … --progress quiet --profile tools run --rm [banderas
 - **Banderas de terminal.** Las mismas que `exec` (`TerminalMode::composeFlags()`): `compose run` acepta `-T` e `--interactive=false` igual que `compose exec`.
 - **Sin detección.** La imagen, los montajes y la carpeta de trabajo son los del servicio.
 - **La imagen, antes.** Si no está en Docker (la del servicio o, si la construye, `<proyecto de Compose>-<servicio>`), `compose build` o `compose pull` la prepara primero, en la zona que se redibuja como `up`. Con la imagen lista, `run` lleva `--progress quiet`: el «Container … Created» de Compose no aporta nada.
-- **La línea de antes** muestra el `entrypoint` del servicio seguido de los argumentos o, sin argumentos, de su `command`, como hace `compose run`; si el servicio no define ninguno, el nombre de la herramienta.
+- **La línea de antes** muestra lo que decide `compose run`: el `entrypoint` del servicio seguido de los argumentos o, sin argumentos, de su `command`. Si el servicio no define ninguno de los dos, muestra el `CMD` de la imagen (`Docker::imageCommand()`), como `wp shell` en `wordpress:cli`. El `entrypoint` propio de la imagen no se muestra: suele ser un script envoltorio (`docker-entrypoint.sh`) que no dice qué se ejecuta.
 - **Si Compose no lee los archivos**, `dockyard tool` lo avisa (`Warnings`, en la salida de errores para no mezclarse con la de la herramienta) y sigue con el catálogo.
 - **`dockyard tool` sin nombre** lista las del proyecto y después las del catálogo que el proyecto no redefine.
 - Fuera de un proyecto no se pregunta a Compose: solo hay catálogo.

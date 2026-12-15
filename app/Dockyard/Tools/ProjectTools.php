@@ -91,16 +91,23 @@ final class ProjectTools
     }
 
     /**
-     * What the tool runs in its container: its entrypoint, then $args, or
-     * its command when no arguments are given (as `compose run` does). Empty
-     * when the service leaves both to its image.
+     * What the tool runs in its container, as `compose run` decides it: the
+     * service's entrypoint, then $args or, without arguments, the service's
+     * command, else the image's (when the service keeps the image's
+     * entrypoint, which Compose then leaves with its command). An image's
+     * own entrypoint is left out: it is usually a wrapper script
+     * (docker-entrypoint.sh) that says nothing of what runs.
      *
-     * @param  array{entrypoint: list<string>, command: list<string>}  $tool
+     * @param  array{image: string, entrypoint: list<string>, command: list<string>}  $tool
      * @param  list<string>  $args
      * @return list<string>
      */
-    public static function commandLine(array $tool, array $args): array
+    public function commandLine(array $tool, array $args): array
     {
+        if ($args === [] && $tool['command'] === [] && $tool['entrypoint'] === []) {
+            return $this->docker->imageCommand($tool['image']);
+        }
+
         return [...$tool['entrypoint'], ...($args !== [] ? $args : $tool['command'])];
     }
 

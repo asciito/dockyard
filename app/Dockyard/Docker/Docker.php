@@ -505,6 +505,20 @@ class Docker
     }
 
     /**
+     * The command (CMD) the image $image runs by default; empty when it has
+     * none or is not here.
+     *
+     * @return list<string>
+     */
+    public function imageCommand(string $image): array
+    {
+        $result = $this->process->query(['image', 'inspect', '--format', '{{json .Config.Cmd}}', $image], 15);
+        $command = $result->successful() ? json_decode(trim($result->output()), true) : null;
+
+        return is_array($command) ? array_values(array_map(strval(...), array_filter($command, is_scalar(...)))) : [];
+    }
+
+    /**
      * Pull $image, writing docker's progress to $output.
      *
      * @param  (callable(string): void)|null  $output

@@ -255,7 +255,10 @@ test('a catalog tool pulls its image first when it is missing', function () {
 
 test('before a tool starts, it tells what runs in the container and where', function (string $name, array $args, array $services, array $expected) {
     $path = $this->linked('shop', files: ['composer.json' => '{"require":{"php":"^8.3"}}'])->path;
-    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools($services));
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: [
+        "*'image' 'inspect' '--format' '{{json .Config.Cmd}}' 'wordpress:cli'" => Process::result('["wp","shell"]'),
+        ...projectTools($services),
+    ]);
     $told = null;
 
     app(Dockyard::class)->tool($name, $args, $path, TerminalMode::Piped, function (string $command, string $where) use (&$told) {
@@ -267,5 +270,6 @@ test('before a tool starts, it tells what runs in the container and where', func
     'a catalog tool, with its image' => ['composer', ['install'], [], ['composer install', 'serversideup/php:8.3.37-cli']],
     'a project tool: its entrypoint and the arguments' => ['pint', ['--test'], ['pint' => ['image' => 'php', 'profiles' => ['tools'], 'entrypoint' => ['vendor/bin/pint'], 'command' => ['--dirty']]], ['vendor/bin/pint --test', 'pint, shop']],
     'a project tool without arguments: its command' => ['pint', [], ['pint' => ['image' => 'php', 'profiles' => ['tools'], 'entrypoint' => ['vendor/bin/pint'], 'command' => ['--dirty']]], ['vendor/bin/pint --dirty', 'pint, shop']],
-    'a project tool that leaves both to its image: its name' => ['cli', [], ['cli' => ['image' => 'php', 'profiles' => ['tools']]], ['cli', 'cli, shop']],
+    "a project tool that leaves both to its image: the image's command" => ['cli', [], ['cli' => ['image' => 'wordpress:cli', 'profiles' => ['tools']]], ['wp shell', 'cli, shop']],
+    'a project tool given arguments, without its own entrypoint: the arguments' => ['cli', ['plugin', 'list'], ['cli' => ['image' => 'wordpress:cli', 'profiles' => ['tools']]], ['plugin list', 'cli, shop']],
 ]);

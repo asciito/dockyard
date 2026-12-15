@@ -92,7 +92,7 @@ final class ToolRunner
                 );
             }
 
-            $command = ProjectTools::commandLine($projectTools[$name], $args);
+            $command = $this->projectTools->commandLine($projectTools[$name], $args);
             $starting?->__invoke($command !== [] ? implode(' ', $command) : $name, "{$name}, {$project->name}");
 
             return $this->projectTools->run($project, $name, $projectTools[$name], $args, $this->uid(), $terminal);
