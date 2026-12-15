@@ -82,27 +82,39 @@ registerAlpineData('dockShell', function () {
         // focus back: it takes it once it shows again.
         closeSidebar() {
             this.sidebarOpen = false;
-            this.$nextTick(() => document.querySelector('[data-dock-sidebar-open-button]')?.focus());
+            this.$nextTick(() => focusOnceShown('[data-dock-sidebar-open-button]'));
         },
 
-        // x-trap may give the focus to the opening button before it hides: the closing one takes it.
+        // x-trap may give the focus to the opening button before it hides, and the drawer is still
+        // hidden in the first frame of its transition: the closing one takes it once it shows.
         openSidebar() {
             this.sidebarOpen = true;
-            this.$nextTick(() => document.querySelector('[data-dock-sidebar-close-button]')?.focus());
+            this.$nextTick(() => focusOnceShown('[data-dock-sidebar-close-button]'));
         },
 
         // The button that was pressed hides: the focus moves to the one that takes its place.
         collapseSidebar() {
             this.sidebarCollapsed = true;
-            this.$nextTick(() => document.querySelector('[data-dock-sidebar-expand]')?.focus());
+            this.$nextTick(() => focusOnceShown('[data-dock-sidebar-expand]'));
         },
 
         expandSidebar() {
             this.sidebarCollapsed = false;
-            this.$nextTick(() => document.querySelector('[data-dock-sidebar-collapse]')?.focus());
+            this.$nextTick(() => focusOnceShown('[data-dock-sidebar-collapse]'));
         },
     };
 });
+
+// focus() does nothing on an element that is still hidden, as the drawer is when its visibility
+// transition starts: it tries again each frame, for up to half a second (longer than the transition).
+function focusOnceShown(selector, framesLeft = 30) {
+    const element = document.querySelector(selector);
+    element?.focus();
+
+    if (element && document.activeElement !== element && framesLeft > 0) {
+        requestAnimationFrame(() => focusOnceShown(selector, framesLeft - 1));
+    }
+}
 
 function markCollapsed(collapsed) {
     document.documentElement.toggleAttribute('data-dock-sidebar-collapsed', collapsed);
