@@ -128,12 +128,30 @@
 }
 
 /*
- * Electron draws the drag zones regardless of what covers them: while the sidebar drawer is open,
- * the page's zones underneath (the page header) would swallow the clicks of its items. The window
- * bar stays above the drawer, so it still drags.
+ * Electron keeps the drag zones where they were laid out and draws them regardless of what covers
+ * them. Only what never moves drags the window: the window bar and the cover modal. A zone in
+ * content that scrolls would stay behind over the controls that scroll under it and swallow their
+ * clicks until the window lays out again (patrones.md#ventana-principal).
+ *
+ * An open modal sits in the top layer, over the window bar (and over a cover modal): while one is
+ * open, those zones stop dragging, or they would swallow the clicks of its controls.
  */
-[data-dock-sidebar-open] .app-drag:not([data-dock-sidebar] *, [data-dock-titlebar]) {
+:root:has([data-dock-modal][open]:not([data-variant='cover'])) .app-drag {
     -webkit-app-region: no-drag;
+}
+
+/*
+ * The page behind an open modal or the open sidebar drawer stays still: the wheel and the trackpad
+ * do not scroll it, and it keeps its place for when they close. A modal that scrolls does not
+ * hand the scroll over to the page at its ends.
+ */
+:root:has([data-dock-modal][open], [data-dock-sidebar-open]) {
+    overflow: hidden;
+}
+
+[data-dock-modal],
+[data-dock-modal-body] {
+    overscroll-behavior: contain;
 }
 
 /* Line numbers of a highlighted code block (App\View\Components\Dock\Code), as a gutter:
