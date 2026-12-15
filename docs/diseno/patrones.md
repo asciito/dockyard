@@ -8,8 +8,8 @@ Los textos de ejemplo siguen el vocabulario del glosario ([proyecto](../glosario
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ ● ● ●   [«] shop                                            │
-├───────────────┬─────────────────────────────────────────────┤
+│ ● ● ●                  shop · Dockyard                      │
+├──────────────(‹)────────────────────────────────────────────┤
 │ ◆ Dockyard    │ Proyectos › shop                            │
 │ ▣ Proyectos   │ [SH] shop  ● En ejecución   [Reiniciar|…]   │
 │ ◫ Complementos│      https://shop.localhost · Laravel 12    │
@@ -25,9 +25,8 @@ Los textos de ejemplo siguen el vocabulario del glosario ([proyecto](../glosario
 - `app-shell` con `sidebar` a la izquierda y la vista en `<main>`. La ventana abre a 1240×800 y se diseña para el mínimo, 960×640.
 - Cada vista empieza con un `page-header`: el único `h1`, sus acciones y, si tiene, sus pestañas. En el detalle de un proyecto la cabecera es fija (`sticky`), con el monograma `lg`, el estado y la accesibilidad del sitio.
 - El contenido va en tarjetas (`card`) con `space-6` entre ellas. A partir de `lg`, el detalle usa dos columnas: dos tercios para lo principal y un tercio para la [miniatura](../glosario.md#miniatura) y los datos.
-- La barra de título del sistema está oculta (`titleBarHiddenInset`). En su lugar, la barra de la ventana ocupa todo el ancho y siempre se ve: los botones de macOS (con `space-20` a la izquierda), el botón de la barra lateral y el título de la vista. La barra lateral y el contenido empiezan debajo, así que los botones de macOS nunca caen sobre la barra lateral plegada.
-- Solo la barra de la ventana arrastra la ventana (y el `modal` `cover`, que la tapa entera). Nada que desplace o sea `sticky` es zona de arrastre: [Electron](../glosario.md#electron) deja la zona donde estaba hasta que la ventana se vuelve a maquetar, y se quedaría con los clics de lo que pasa por debajo. Ningún control queda dentro de una zona de arrastre sin `app-no-drag`.
-- Desde `lg`, el botón de la barra de la ventana pliega la barra lateral a sus iconos o la despliega. Por debajo de `lg`, la barra lateral se oculta y el botón la abre sobre el contenido, debajo de la barra de la ventana y hasta el pie.
+- La ventana lleva la barra de título del sistema, con los botones de macOS y el título de la vista («shop · Dockyard»). macOS la dibuja y la arrastra: la página no tiene zonas de arrastre (`-webkit-app-region`), que [Electron](../glosario.md#electron) deja donde estaban hasta que la ventana se vuelve a maquetar y se quedarían con los clics de lo que pasa por debajo.
+- La barra lateral se pliega y se abre con su botón flotante, un círculo con un chevron que nunca se va con el desplazamiento ([`sidebar`](componentes.md#sidebar)). Desde `lg` va montado en el borde de la barra lateral y la pliega a sus iconos o la despliega. Por debajo de `lg` la barra lateral se oculta, el botón queda en la esquina superior izquierda de la ventana y la abre sobre el contenido, hasta el pie; abierta, el botón va en su borde y la cierra.
 - El estado del [router](../glosario.md#router) vive al pie de la barra lateral: tarjeta con `state-dot` `lg` (con una onda breve al activarse), «Router» y su detalle, y un botón de icono para iniciar o detener. Plegada, solo el punto con tooltip.
 - Cerrar la ventana no detiene nada: Dockyard sigue en la barra de menús.
 
@@ -236,7 +235,7 @@ Si falla:
 │      [Seguir sin Docker]  [Ver registro]  [Reintentar]      │
 ```
 
-- **Dónde:** sobre toda la ventana, barra de la ventana incluida, con fondo `canvas`: un `modal` `variant="cover"`, que nunca se cierra con Escape. Su franja superior arrastra la ventana; los botones de macOS siguen encima, porque los dibuja el sistema. En el [panel de la barra de menús](#panel-de-la-barra-de-menús) no hay capa: la cabecera dice el paso en lugar de «Docker no responde».
+- **Dónde:** sobre todo el contenido de la ventana, debajo de la barra de título del sistema, con fondo `canvas`: un `modal` `variant="cover"`, que nunca se cierra con Escape. La ventana se sigue moviendo desde la barra de título. En el [panel de la barra de menús](#panel-de-la-barra-de-menús) no hay capa: la cabecera dice el paso en lugar de «Docker no responde».
 - **Cuándo aparece:** al abrir la ventana, si `launch` está en uno de sus pasos de entorno (esperar a que termine de detenerse todo, despertar Docker o esperar a que responda) y Docker todavía no responde. **Manda Docker, no el paso:** si Docker ya responde, no aparece, aunque el paso publicado se haya quedado atrás.
 - **Contenido:** centrado y de ancho `panel-sm`. El icono `loading` `outline` en `accent`, un `heading` «Iniciando Dockyard» y, debajo, el paso actual en `text` `muted`:
 
@@ -262,7 +261,7 @@ La pantalla que aparece la primera vez que se abre Dockyard ([asistente](../glos
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ ● ● ●   barra de la ventana, vacía                                   │
+│ ● ● ●   Dockyard                                                     │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
 │   PASO 2 DE 4          ¿Qué Docker usa Dockyard?            (h1)     │
@@ -476,7 +475,7 @@ Si la [base del registro](../glosario.md#base-del-registro) no se puede leer, ni
 
 ```
 ┌──────────────────────────────────────────────┐
-│ ● ● ●   barra de la ventana, vacía           │
+│ ● ● ●   Dockyard                             │
 ├──────────────────────────────────────────────┤
 │              ⛁ (circle-stack)                │
 │    No se puede leer la base de Dockyard      │
@@ -510,7 +509,7 @@ Si una página no se puede mostrar (no existe, falla al leerla o se abre fuera d
 
 ```
 ┌──────────────────────────────────────────────┐
-│ ● ● ●   barra de la ventana, vacía           │
+│ ● ● ●   Dockyard                             │
 ├──────────────────────────────────────────────┤
 │           ⚠ (exclamation-triangle)           │
 │     Dockyard no pudo mostrar esta página     │

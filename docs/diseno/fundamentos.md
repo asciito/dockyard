@@ -6,7 +6,7 @@ Las vistas usan **solo** estos tokens, a través de las utilidades de Tailwind q
 
 ## Principios
 
-1. **Nativa primero.** Fuente del sistema, densidad de escritorio, barra de título integrada y la apariencia del sistema.
+1. **Nativa primero.** Fuente del sistema, densidad de escritorio, barra de título del sistema y la apariencia del sistema.
 2. **El estado se entiende de un vistazo y nunca solo por el color.** Cada estado lleva una palabra; sus marcas tienen forma o texto propio.
 3. **Calma.** Neutros fríos y un único acento azul, reservado a la acción principal y al estado.
 4. **Accesible por defecto.** Contraste AA en los dos temas, teclado, foco visible y respeto a «reducir movimiento».
@@ -248,9 +248,9 @@ Escala de 4 px. Las vistas usan solo estos pasos; en Tailwind, el paso `space-N`
 | `space-5` | 20px | Relleno de las tarjetas compactas. |
 | `space-6` | 24px | Relleno de tarjetas y modales; entre tarjetas. |
 | `space-8` | 32px | Relleno de la vista principal en pantallas anchas; entre secciones. |
-| `space-10` | 40px | Alto de la barra de la ventana (deja sitio a los botones de macOS). |
+| `space-10` | 40px | Lleva el botón flotante de la barra lateral cerrada al borde de la ventana. |
 | `space-12` | 48px | Separación de los estados vacíos. |
-| `space-20` | 80px | Margen izquierdo de la barra de la ventana, que deja sitio a los botones de macOS. |
+| `space-20` | 80px | Hueco al pie del asistente, sobre su barra de acciones fija. |
 
 ### Densidades
 
@@ -338,8 +338,7 @@ En oscuro la elevación se ve sobre todo por la superficie (`surface-raised` má
 |---|---|---|
 | `z-sticky` | 10 | Cabeceras fijas dentro de un panel. |
 | `z-header` | 20 | Cabecera fija de la vista. |
-| `z-sidebar` | 30 | Barra lateral cuando se despliega sobre el contenido (por debajo de lg). |
-| `z-titlebar` | 35 | Barra de la ventana: siempre visible, por encima de la barra lateral desplegada sobre el contenido y de su fondo. |
+| `z-sidebar` | 30 | Barra lateral y su botón flotante: por encima de la cabecera fija de la vista y, por debajo de lg, desplegada sobre el contenido. |
 | `z-popover` | 60 | Menús desplegables y tooltips, también dentro de un modal. |
 
 ## Opacidad
