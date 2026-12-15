@@ -267,3 +267,33 @@ test('a compose project brought down without its files reads no compose file of 
         && $process->path === '/var/empty'
         && ($process->environment['COMPOSE_FILE'] ?? null) === false);
 })->with(['one', 'several']);
+
+test("a one-off container (compose run, a project tool) is not part of its project's containers", function () {
+    $listing = implode("\n", [
+        json_encode(['ID' => 'c1', 'ComposeProject' => 'shop', 'ComposeService' => 'web', 'State' => 'running', 'OneOff' => 'False']),
+        json_encode(['ID' => 'c2', 'ComposeProject' => 'shop', 'ComposeService' => 'pint', 'State' => 'running', 'OneOff' => 'True']),
+    ]);
+
+    $containers = app(Docker::class)->containersFromListing($listing);
+
+    expect(array_column($containers['shop'], 'id'))->toBe(['c1']);
+});
+
+test('a project that only runs a tool is stopped', function () {
+    $listing = json_encode(['ID' => 'c2', 'ComposeProject' => 'shop', 'ComposeService' => 'pint', 'State' => 'running', 'OneOff' => 'True']);
+
+    expect(app(Docker::class)->containersFromListing($listing))->toBe([]);
+});
+
+test('going down still removes the one-off containers left behind', function () {
+    $this->fakeDocker(results: [
+        $this->dockerCommand("'ps' '-a'*") => Process::result(implode("\n", [
+            json_encode(['ID' => 'c1', 'ComposeProject' => 'shop', 'ComposeService' => 'web', 'State' => 'exited', 'OneOff' => 'False']),
+            json_encode(['ID' => 'c2', 'ComposeProject' => 'shop', 'ComposeService' => 'pint', 'State' => 'exited', 'OneOff' => 'True']),
+        ])),
+    ]);
+
+    app(Docker::class)->composeDown('shop', null, 10);
+
+    Process::assertRan(fn (PendingProcess $process) => ((array) $process->command)[1] === 'rm' && in_array('c1', (array) $process->command, true) && in_array('c2', (array) $process->command, true));
+});
