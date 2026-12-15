@@ -126,7 +126,7 @@ Probar el teardown (puntos 6 y 7) detiene el router real de la máquina: hazlo s
 La versión 0.1.0 se construyó sin firmar, así que la primera versión firmada pasa la lista completa. Hay puntos que nunca se han comprobado sobre una app empaquetada:
 
 - Los que dependen de la firma: 10, 13 y 21. Con la firma se enciende también el actualizador (ver [Actualizaciones](#actualizaciones)).
-- El DMG: electron-builder firmaría el suyo, que `build.sh` reemplaza, así que el de Dockyard habrá que firmarlo, notarizarlo y graparle el ticket (`xcrun stapler staple`) en `build.sh`. Con el actualizador encendido, `latest-mac.yml` puede llevar el hash del DMG de electron-builder: hay que comprobarlo y, si lo lleva, actualizarlo.
+- El DMG: la firma y la notarización de electron-builder cubren la app, que `build.sh` copia tal cual dentro del DMG, pero no el DMG que crea `build.sh`. Para que el DMG también vaya firmado y notarizado, `build.sh` tendrá que firmarlo, notarizarlo y graparle el ticket (`xcrun stapler staple`). Con el actualizador encendido, `latest-mac.yml` puede llevar el hash del DMG de electron-builder: hay que comprobarlo y, si lo lleva, actualizarlo.
 - Los que solo se han comprobado en desarrollo o con los tests, o nunca: 11, 12 y del 15 al 20. El 16 se comprobó con Colima, no con Docker Desktop ni OrbStack; el 18, con los tests de Livewire y con `dockyard check` sobre carpetas reales; el 20, solo por la ruta, para no subir archivos a iCloud.
 
 Con `native:run`, NativePHP respeta `NATIVEPHP_PHP_BINARY_PATH` y el PHP de la app tiene `posix` y `pcntl`, pero no se ha comprobado si vuelve a extraer el zip cuando este cambia. Con `native:build` sí: `bundle:check` falla si el PHP del paquete no es el del zip.

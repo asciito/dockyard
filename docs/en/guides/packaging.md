@@ -126,7 +126,7 @@ Testing the teardown (items 6 and 7) stops the machine's real router: do it know
 Version 0.1.0 was built unsigned, so the first signed version goes through the full list. Some items have never been checked on a packaged app:
 
 - The ones that depend on the signature: 10, 13 and 21. Signing also turns on the updater (see [Updates](#updates)).
-- The DMG: electron-builder would sign its own, which `build.sh` replaces, so Dockyard's will have to be signed, notarized and stapled (`xcrun stapler staple`) in `build.sh`. With the updater on, `latest-mac.yml` may carry the hash of electron-builder's DMG: check it and, if it does, update it.
+- The DMG: electron-builder's signing and notarization cover the app, which `build.sh` copies untouched into the DMG, but not the DMG `build.sh` creates. For the DMG to be signed and notarized too, `build.sh` will have to sign it, notarize it and staple the ticket (`xcrun stapler staple`). With the updater on, `latest-mac.yml` may carry the hash of electron-builder's DMG: check it and, if it does, update it.
 - The ones that have only been checked in development or with the tests, or never: 11, 12 and 15 to 20. Item 16 was checked with Colima, not with Docker Desktop or OrbStack; item 18, with the Livewire tests and with `dockyard check` on real folders; item 20, only by the path, so as not to upload files to iCloud.
 
 With `native:run`, NativePHP honors `NATIVEPHP_PHP_BINARY_PATH` and the app's PHP has `posix` and `pcntl`, but it hasn't been checked whether it extracts the zip again when it changes. With `native:build` it has: `bundle:check` fails if the package's PHP isn't the zip's.
