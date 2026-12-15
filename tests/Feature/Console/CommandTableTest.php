@@ -70,7 +70,7 @@ it('rebuilds the signatures and keeps what each command does', function () {
         'dockyard:up' => commandWithSignature('dockyard:up {slug?} {--cwd=} {--operation=}'),
         'dockyard:addon' => commandWithSignature('dockyard:addon {action} {name?} {--port=} {--force}'),
         'dockyard:router' => commandWithSignature('dockyard:router {action=status} {--tick=500}'),
-        'dockyard:exec' => commandWithSignature('dockyard:exec {cmd?*} {--no-tty}', 'Run a command in a container'),
+        'dockyard:exec' => commandWithSignature('dockyard:exec {cmd?*} {--tty}', 'Run a command in a container'),
     ];
 
     $markdown = implode("\n", [
@@ -94,7 +94,7 @@ it('rebuilds the signatures and keeps what each command does', function () {
         '| `dockyard:router {action=status} --tick=500` | Gestiona el router |',
         '| `dockyard:up {slug?}` | Arranca el proyecto |',
         '| `dockyard:addon {action} {name?} --port= --force` | Complementos |',
-        '| `dockyard:exec {cmd?*} --no-tty` | Run a command in a container |',
+        '| `dockyard:exec {cmd?*} --tty` | Run a command in a container |',
         CommandTable::END,
         'Outro',
     ]));

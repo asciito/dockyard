@@ -81,13 +81,42 @@ What you should know:
 - **It works with any compose file.** If the folder has no compose file, it is applied on top of the one Dockyard generates; if it has one, on top of it. A Laravel, WordPress or Vite folder with only this file is added with a generated compose file.
 - **It is merged like any Compose file:** maps are joined key by key, lists are added together and single values are replaced. `!override` replaces a list or a map, and `!reset` removes it: `scheduler: !reset null` removes the service, and `build: !reset null` with an `image:` changes the image the template built.
 - **The network.** A new service already sees the project's services by their name (`app`, `queue`…). To reach the add-ons, join it to `dockyard` and `default`, as in the example: without `default` it stops seeing the project's services. Generated compose files already declare the `dockyard` network; with your own compose file, declare it there with `name: dockyard` and `external: true`.
-- **Dockyard reads it.** Its services show up in the Services tab, can get a subdomain with `dockyard.host` and get the [router](../glossary.md#router)'s ports freed, like those of the compose file.
+- **Dockyard reads it.** Its services show up in the Services tab, can get a subdomain with `dockyard.host` and get the [router](../glossary.md#router)'s ports freed, like those of the compose file (except those with the `tools` profile, which are [tools](#project-tools)).
 - **Restart the project** to apply it. If the YAML isn't valid, the project isn't registered or started, and the error names the file.
 - **With a generated compose file, its volumes belong to Dockyard:** they are deleted when the project is removed, like those of the generated compose file.
 - Relative paths start from the project folder.
 - The names `compose.dockyard.yaml`, `docker-compose.dockyard.yml` and `docker-compose.dockyard.yaml` work too; the first that exists is used.
 
-How it works inside: [architecture/compose.md](../architecture/compose.md#project-override).
+### Project tools
+
+A service with the `tools` profile is a [utility tool](../glossary.md#herramienta-de-utilidad) of the project: `dockyard up` doesn't start it, and `dockyard tool <service>` runs it in a container that is removed when it ends.
+
+```yaml
+services:
+  pint:
+    image: serversideup/php:8.4.28-cli
+    profiles: ["tools"]
+    volumes:
+      - ./:/app
+    working_dir: /app
+    entrypoint: ["vendor/bin/pint"]
+```
+
+```bash
+dockyard tool pint --test    # vendor/bin/pint --test
+dockyard tool                # the project's and the catalog's
+```
+
+- **The name is the service's.** If it matches a catalog tool (`composer`, `node`, `npm`, `npx`), the project's wins.
+- **The `tools` profile is Dockyard's.** Every service with that profile is treated as a tool: don't use it for anything else. And don't turn it on by default (`COMPOSE_PROFILES=tools` in the project's `.env`): `dockyard up` would then start the tools as services.
+- **Where.** In the project's compose file, in `compose.dockyard.yml` to share it with the team, or in your [custom override](#custom-override) if it is only yours.
+- **You define it:** the image (with an exact version), the mounts and the working folder. Unlike the catalog's, Dockyard doesn't detect versions or mount the folder for you.
+- **The user.** It runs as your user, unless the service has `user:`.
+- **The network.** It sees the project's services by name; for the add-ons, join it to `dockyard` and `default`, like any service.
+- **It doesn't show in the Services tab** or get a domain: it doesn't start with the project.
+- If the compose file isn't valid, `dockyard tool` warns and offers only the catalog.
+
+How it works inside: [architecture/compose.md](../architecture/compose.md#project-override) and [architecture/cli.md](../architecture/cli.md#tools).
 
 ## Custom override
 

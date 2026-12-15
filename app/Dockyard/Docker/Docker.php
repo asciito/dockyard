@@ -254,6 +254,17 @@ class Docker
     }
 
     /**
+     * Run docker with $args (a `run`) from this terminal (no timeout) and
+     * return its exit code, as composeAttached() does.
+     *
+     * @param  list<string>  $args
+     */
+    public function runAttached(array $args, string $cwd, TerminalMode $terminal): int
+    {
+        return $this->process->runInTerminal($args, $cwd, $terminal);
+    }
+
+    /**
      * @param  list<string>  $files
      * @return list<string>
      */
@@ -479,9 +490,44 @@ class Docker
      *
      * @throws DockyardException when Docker does not answer in time
      */
-    private function networkExists(string $network): bool
+    public function networkExists(string $network): bool
     {
         return $this->process->query(['network', 'inspect', $network], 15)->successful();
+    }
+
+    /**
+     * Whether the image $image is on this Docker already, so running it
+     * pulls and builds nothing.
+     */
+    public function imageExists(string $image): bool
+    {
+        return $this->process->query(['image', 'inspect', '--format', '{{.Id}}', $image], 15)->successful();
+    }
+
+    /**
+     * The command (CMD) the image $image runs by default; empty when it has
+     * none or is not here.
+     *
+     * @return list<string>
+     */
+    public function imageCommand(string $image): array
+    {
+        $result = $this->process->query(['image', 'inspect', '--format', '{{json .Config.Cmd}}', $image], 15);
+        $command = $result->successful() ? json_decode(trim($result->output()), true) : null;
+
+        return is_array($command) ? array_values(array_map(strval(...), array_filter($command, is_scalar(...)))) : [];
+    }
+
+    /**
+     * Pull $image, writing docker's progress to $output.
+     *
+     * @param  (callable(string): void)|null  $output
+     *
+     * @throws DockyardException when it cannot be pulled
+     */
+    public function pull(string $image, ?callable $output = null): void
+    {
+        $this->runOrFail(['pull', $image], new Message('Could not pull the image :image', ['image' => $image]), timeout: 1800, output: $output);
     }
 
     public function ensureNetwork(string $network): void

@@ -76,6 +76,7 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
     dockyard/docker.sock         el socket de su Docker
   docker/                        DOCKER_CONFIG de docker y Colima en modo administrado
   homebrew.json                  las fórmulas de Homebrew que instaló Dockyard
+  cache/<familia>/               caché de las herramientas (`php`: Composer; `node`: npm), entre ejecuciones
   tmp/                           archivos que solo viven mientras dura un paso
 ```
 
@@ -111,6 +112,7 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
 | `colima/` | Colima y Lima, lanzados por `ManagedColima` | Lo deciden ellos | No: la máquina tiene dentro los contenedores, las imágenes y los volúmenes; solo se borra eliminándola | [entorno-de-contenedores.md](entorno-de-contenedores.md#modo-administrado) |
 | `docker/config.json` | `ManagedColima`, que solo añade `cliPluginsExtraDirs`; Colima, su contexto | Atómico, lo de Dockyard | Sí, al iniciar la máquina | [entorno-de-contenedores.md](entorno-de-contenedores.md#modo-administrado) |
 | `homebrew.json` | `Homebrew`, tras cada `brew install`, también si falla a medias | Atómico | No | — |
+| `cache/<familia>/` | Composer y npm, dentro del contenedor de una herramienta, con el usuario del Mac | Lo deciden ellos | Sí: es solo caché, se vuelve a descargar | [cli.md](cli.md#herramientas) |
 | `tmp/` | `Homebrew`, el paquete descargado mientras se instala; `Certificates`, el certificado desechable con que mkcert crea la CA. Cada uno borra el suyo al terminar | El paquete, `0600`; todo, en carpetas `0700` | No hace falta | [seguridad.md](../manual/seguridad.md#permisos-de-administrador), [https.md](https.md#mkcert-en-el-equipo) |
 
 Los nombres de archivo salen siempre de un [slug](../glosario.md#slug) o una clave validados: una entrada no puede apuntar fuera de su carpeta. Los modelos se niegan a guardar en la base un slug o una clave que no sean válidos o que estén reservados (ver [proyectos.md](proyectos.md#qué-se-guarda) y [complementos.md](complementos.md#una-instancia)).

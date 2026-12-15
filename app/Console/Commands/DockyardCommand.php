@@ -159,16 +159,34 @@ abstract class DockyardCommand extends Command
     }
 
     /**
-     * Attached, unless `--no-tty` or the CLI does not run in a terminal (a
-     * pipe or a script).
+     * How the command talks to the terminal, from docker's flags when the
+     * command has them: `-i` (`--interactive`), `-t` (`--tty`) and `-d`
+     * (`--detach`). With none of them, Attached when the CLI runs in a
+     * terminal and Piped in a pipe or a script.
      */
     protected function terminalMode(): TerminalMode
     {
-        if ($this->optionIfDefined('no-tty')) {
-            return TerminalMode::Piped;
+        $interactive = (bool) $this->optionIfDefined('interactive');
+        $tty = (bool) $this->optionIfDefined('tty');
+
+        if ($this->optionIfDefined('detach')) {
+            if ($interactive || $tty) {
+                throw new DockyardException('-d cannot be combined with -i or -t: a command in the background has no terminal.');
+            }
+
+            return TerminalMode::Detached;
         }
 
-        return stream_isatty(STDIN) && stream_isatty(STDOUT) ? TerminalMode::Attached : TerminalMode::Piped;
+        if ($interactive && $tty && ! stream_isatty(STDIN)) {
+            throw new DockyardException('The input is not a terminal: drop -t to read it from a pipe.');
+        }
+
+        return match (true) {
+            $interactive && $tty => TerminalMode::Attached,
+            $interactive => TerminalMode::Piped,
+            $tty => TerminalMode::TtyOnly,
+            default => stream_isatty(STDIN) && stream_isatty(STDOUT) ? TerminalMode::Attached : TerminalMode::Piped,
+        };
     }
 
     /**

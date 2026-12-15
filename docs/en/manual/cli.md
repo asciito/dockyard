@@ -29,6 +29,7 @@ Most subcommands act on the project of the folder you are in. You don't need to 
 | `link`, `check` | The current folder (with `link`, also the one you give) |
 | `up`, `down`, `restart`, `rename`, `update`, `service`, `unlink`, `secure`, `unsecure`, `apply`, `cancel`, `autostart`, `snapshot` | The [slug](../glossary.md#slug) you give or, if you give none, the current folder's |
 | `exec`, `artisan`, `shell`, `compose`, `ps`, `logs` | Only the current folder's: they don't accept a slug |
+| `composer`, `node`, `npm`, `npx`, `tool` | The current folder, registered or not; inside a project, the project (see [Tools](#tools)) |
 | `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `trust`, `untrust`, `config`, `doctor` | None |
 
 Dockyard never looks up a project by the folder's name: a folder with the same name as a project that isn't that project's folder doesn't count. Outside a registered project, the subcommand fails and asks you for `dockyard link`.
@@ -57,9 +58,9 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard cancel {slug?} --addon=` | Cancels the [operation](../glossary.md#operacion) in progress of a project or an add-on; what it already did is not undone. |
 | `dockyard autostart {slug?} --addon= --off` | Marks a project, or an add-on, to [start when Dockyard opens](../glossary.md#iniciar-al-abrir); `--off` unmarks it. |
 | `dockyard snapshot {slug?} --all --stale` | Captures the site's [thumbnail](../glossary.md#miniatura), only if it answers. |
-| `dockyard exec {cmd?*} --service= --user= --no-tty` | Runs a command, or opens a shell, in a container of the current folder's project. |
-| `dockyard artisan {args?*} --service= --user= --no-tty` | Runs `php artisan` in the web container of a Laravel project, at the project's root. |
-| `dockyard compose {args?*} --no-tty` | Runs any `docker compose` subcommand on the current folder's project, with the configuration Dockyard adds. |
+| `dockyard exec {cmd?*} --service= --user= --interactive --tty --detach --container-env= --workdir=` | Runs a command, or opens a shell, in a container of the current folder's project. |
+| `dockyard artisan {args?*} --service= --user= --interactive --tty` | Runs `php artisan` in the web container of a Laravel project, at the project's root. |
+| `dockyard compose {args?*}` | Runs any `docker compose` subcommand on the current folder's project, with the configuration Dockyard adds. |
 | `dockyard router {action=status}` | Shows the router's status or starts it (`up`), stops it (`down`), reloads it (`reload`) or writes its configuration again (`sync`). |
 | `dockyard addon {action=list} {addon?} --name= --tag= --port= --start --purge --force --json` | Lists, shows, creates, starts, stops or restarts add-ons, resets their data or deletes them. |
 | `dockyard teardown` | Stops all projects, the add-ons and the router ([teardown](../glossary.md#teardown)). |
@@ -67,11 +68,12 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard ca {action=create} --no-trust --force` | Creates the [local CA](../glossary.md#ca-local) and asks macOS and Firefox to trust it; also `trust`, `untrust`, `rotate` and `remove`. |
 | `dockyard config {action=list} {key?} {value?} --json` | Shows or changes the settings: `list`, `get <key>` or `set <key> <value>`. |
 | `dockyard doctor --json` | Checks whether your Mac has what Dockyard needs, without changing anything. |
+| `dockyard tool {tool?} {args?*}` | Runs a [tool](#tools) in a container that is removed when it ends, in the current folder: `composer`, `node`, `npm`, `npx` or one the project defines. Without a tool, lists them. |
 <!-- commands:end -->
 
 Arguments go in braces: with `?`, optional; with `*`, it accepts several; with `=`, its default value. Options with `=` take a value (`--name=shop`).
 
-`dockyard help` lists all subcommands. A subcommand's arguments and options, with their explanation, come out with `dockyard help <subcommand>` or `dockyard <subcommand> --help`. For `exec`, `artisan` and `compose` use `dockyard help <subcommand>`: whatever goes after those subcommands is passed to the container.
+`dockyard help` lists all subcommands. A subcommand's arguments and options, with their explanation, come out with `dockyard help <subcommand>` or `dockyard <subcommand> --help`. For `exec`, `artisan`, `compose` and the tools use `dockyard help <subcommand>`: whatever goes after those subcommands is passed to the container.
 
 What each subcommand does in detail is on the page for its topic:
 
@@ -90,11 +92,42 @@ dockyard shell             # a shell in the web service
 dockyard shell db          # a shell in the db service
 dockyard exec ls -la       # a command in the web service
 dockyard exec -s db mysql  # a command in another service
+dockyard exec -e A=1 env   # with an environment variable
 dockyard artisan migrate   # php artisan migrate
 dockyard logs -f           # the containers' logs, live
 ```
 
-`exec` and `artisan` read their options before the command: `-s`/`--service` and `-u`/`--user`. Everything after it is passed to the container as is: `dockyard exec ls -la` passes `-la` to `ls`. From a subfolder of the project, `exec` and `shell` work in the matching folder of the container, if it is mounted there; `artisan`, always at the project's root. The container has to be running.
+`exec` and `artisan` read their options before the command: `-s`/`--service` and `-u`/`--user`, and those of `docker exec`. Everything after it is passed to the container as is: `dockyard exec ls -la` passes `-la` to `ls`. From a subfolder of the project, `exec` and `shell` work in the matching folder of the container, if it is mounted there; `artisan`, always at the project's root. The container has to be running.
+
+| Option | What it does | In |
+|---|---|---|
+| `-i`, `--interactive` | Keeps standard input open: the command reads what comes through a pipe. | `exec`, `artisan` |
+| `-t`, `--tty` | Gives it a [terminal](../glossary.md#tty) (pseudo-TTY): colors and columns, without reading input. | `exec`, `artisan` |
+| `-d`, `--detach` | Runs it in the background and returns at once. Doesn't combine with `-i` or `-t`. | `exec` |
+| `-e`, `--env KEY=value` | An environment variable for the command; repeat it for several. | `exec` |
+| `-w`, `--workdir folder` | The container folder it runs in, instead of the one matching the current folder. | `exec` |
+
+Without `-i` or `-t`, `dockyard` decides on its own: in a terminal it behaves like `-it` (a shell or `tinker` work) and in a pipe or a script, like `-i`. With either of them, what you pass rules, as in `docker exec`. `-it` with input from a pipe fails: drop `-t`. In the table of subcommands, `-e` shows as `--container-env=`, its name in artisan.
+
+### Tools
+
+```bash
+dockyard composer install     # composer install, without starting the project
+dockyard npm ci               # npm ci
+dockyard npx vite build       # npx vite build
+dockyard node -v              # node -v
+```
+
+`composer`, `node`, `npm` and `npx` are [utility tools](../glossary.md#herramienta-de-utilidad): they run in a separate container that is removed when they end, as Laravel Sail does with Composer: they don't touch the project's containers or need it running. They work in any folder, also a fresh clone that isn't registered, to install the dependencies before the first `dockyard up`.
+
+- **The folder.** It is mounted at `/app` in the container and the tool works in the folder you are in. Inside a registered project its root is mounted, even from a subfolder. What the tool writes is yours: it runs as your user.
+- **The version.** Composer uses the PHP version `require.php` of `composer.json` asks for; Node, `npm` and `npx`, the one in `.nvmrc`, `.node-version` or `engines.node` of `package.json` and, in a Laravel project with none, the one of its Laravel version. With nothing, the default one. The images are pinned, like those of the [generated compose file](../glossary.md#compose-generado).
+- **The network.** With the project running, the tool reaches its services by name and the [add-ons](add-ons.md) by their alias, so a Composer script that migrates the database works.
+- **The cache.** Composer's and npm's downloads are kept in `~/.dockyard/cache/` from one run to the next.
+- **What you see.** Before the tool's output, one line says what runs and where: `TOOL  composer install  (serversideup/php:8.4.28-cli)`. The first time, pulling the image (or building it, for a project tool) shows as in `dockyard up`: the last lines while it works, and a single one when it ends. In a pipe or a script only what the tool writes comes out.
+- **No options of their own.** Everything after it goes to the tool (`dockyard node -e "…"`, `dockyard npm -i`) and the terminal is decided on its own, as in `exec` without `-i` or `-t`. `dockyard tool <tool> …` is the same, naming the tool.
+
+**Project tools.** A project can define its own as Compose services with the `tools` profile, for example in its `compose.dockyard.yml` (how, in [Customization](customization.md#project-tools)). They run with `dockyard tool <service> …`, only inside that project, and if one is named like a catalog tool, it wins: a team can pin its own Composer in its repository. `dockyard tool` alone lists the project's and the catalog's.
 
 ## Aliases
 
@@ -121,6 +154,7 @@ And these shortcuts, which aren't subcommands of their own:
 | `dockyard unsecure` | `dockyard secure --off` |
 | `dockyard trust`, `dockyard untrust` | `dockyard ca trust`, `dockyard ca untrust` |
 | `dockyard shell [service]` (`sh`) | `dockyard exec` without a command: opens a shell in that service or in the web one |
+| `dockyard composer`, `node`, `npm`, `npx` | `dockyard tool composer`, `tool node`, `tool npm`, `tool npx` |
 | `dockyard ps`, `dockyard logs` | `dockyard compose ps`, `dockyard compose logs` |
 
 The `dockyard addon` actions have their own too: `ls` (`list`), `add` (`create`), `start` (`up`), `stop` (`down`) and `rm` (`remove`). Those of `dockyard volumes` are `ls` and `rm`, `dockyard service` accepts `ls`, and `dockyard config` accepts `ls`.

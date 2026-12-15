@@ -29,6 +29,7 @@ La mayoría de las órdenes actúan sobre el proyecto de la carpeta en la que es
 | `link`, `check` | La carpeta actual (con `link`, también la que indiques) |
 | `up`, `down`, `restart`, `rename`, `update`, `service`, `unlink`, `secure`, `unsecure`, `apply`, `cancel`, `autostart`, `snapshot` | El [slug](../glosario.md#slug) que indiques o, si no indicas ninguno, el de la carpeta actual |
 | `exec`, `artisan`, `shell`, `compose`, `ps`, `logs` | Solo el de la carpeta actual: no aceptan slug |
+| `composer`, `node`, `npm`, `npx`, `tool` | La carpeta actual, registrada o no; si está dentro de un proyecto, el proyecto (ver [Herramientas](#herramientas)) |
 | `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `trust`, `untrust`, `config`, `doctor` | Ninguno |
 
 Dockyard nunca busca un proyecto por el nombre de la carpeta: una carpeta que se llama igual que un proyecto pero no es la suya no cuenta. Fuera de un proyecto registrado, la orden falla y te pide `dockyard link`.
@@ -57,9 +58,9 @@ Cómo funciona por dentro: [arquitectura/cli.md](../arquitectura/cli.md).
 | `dockyard cancel {slug?} --addon=` | Cancela la [operación](../glosario.md#operacion) en curso de un proyecto o de un complemento; lo que ya hizo no se deshace. |
 | `dockyard autostart {slug?} --addon= --off` | Marca un proyecto, o un complemento, para que se [inicie al abrir Dockyard](../glosario.md#iniciar-al-abrir); `--off` lo desmarca. |
 | `dockyard snapshot {slug?} --all --stale` | Captura la [miniatura](../glosario.md#miniatura) del sitio, solo si responde. |
-| `dockyard exec {cmd?*} --service= --user= --no-tty` | Ejecuta un comando, o abre una shell, en un contenedor del proyecto de la carpeta actual. |
-| `dockyard artisan {args?*} --service= --user= --no-tty` | Ejecuta `php artisan` en el contenedor web de un proyecto Laravel, en la raíz del proyecto. |
-| `dockyard compose {args?*} --no-tty` | Ejecuta cualquier orden de `docker compose` sobre el proyecto de la carpeta actual, con la configuración que añade Dockyard. |
+| `dockyard exec {cmd?*} --service= --user= --interactive --tty --detach --container-env= --workdir=` | Ejecuta un comando, o abre una shell, en un contenedor del proyecto de la carpeta actual. |
+| `dockyard artisan {args?*} --service= --user= --interactive --tty` | Ejecuta `php artisan` en el contenedor web de un proyecto Laravel, en la raíz del proyecto. |
+| `dockyard compose {args?*}` | Ejecuta cualquier orden de `docker compose` sobre el proyecto de la carpeta actual, con la configuración que añade Dockyard. |
 | `dockyard router {action=status}` | Muestra el estado del router o lo inicia (`up`), lo detiene (`down`), lo recarga (`reload`) o vuelve a escribir su configuración (`sync`). |
 | `dockyard addon {action=list} {addon?} --name= --tag= --port= --start --purge --force --json` | Lista, muestra, crea, inicia, detiene o reinicia complementos, reinicia sus datos o los elimina. |
 | `dockyard teardown` | Detiene todos los proyectos, los complementos y el router ([teardown](../glosario.md#teardown)). |
@@ -67,11 +68,12 @@ Cómo funciona por dentro: [arquitectura/cli.md](../arquitectura/cli.md).
 | `dockyard ca {action=create} --no-trust --force` | Crea la [CA local](../glosario.md#ca-local) y pide a macOS y a Firefox que confíen en ella; también `trust`, `untrust`, `rotate` y `remove`. |
 | `dockyard config {action=list} {key?} {value?} --json` | Muestra o cambia los ajustes: `list`, `get <clave>` o `set <clave> <valor>`. |
 | `dockyard doctor --json` | Comprueba si tu Mac tiene lo que necesita Dockyard, sin cambiar nada. |
+| `dockyard tool {tool?} {args?*}` | Ejecuta una [herramienta](#herramientas) en un contenedor que se borra al terminar, en la carpeta actual: `composer`, `node`, `npm`, `npx` o una que defina el proyecto. Sin herramienta, las lista. |
 <!-- commands:end -->
 
 Entre llaves van los argumentos: con `?`, opcional; con `*`, admite varios; con `=`, su valor por defecto. Las opciones con `=` llevan un valor (`--name=shop`).
 
-`dockyard help` lista todas las órdenes. Los argumentos y las opciones de una, con su explicación, salen con `dockyard help <orden>` o `dockyard <orden> --help`. Para `exec`, `artisan` y `compose` usa `dockyard help <orden>`: lo que va detrás de esas órdenes pasa al contenedor.
+`dockyard help` lista todas las órdenes. Los argumentos y las opciones de una, con su explicación, salen con `dockyard help <orden>` o `dockyard <orden> --help`. Para `exec`, `artisan`, `compose` y las herramientas usa `dockyard help <orden>`: lo que va detrás de esas órdenes pasa al contenedor.
 
 Qué hace cada orden en detalle está en la página de su tema:
 
@@ -90,11 +92,42 @@ dockyard shell             # una shell en el servicio web
 dockyard shell db          # una shell en el servicio db
 dockyard exec ls -la       # un comando en el servicio web
 dockyard exec -s db mysql  # un comando en otro servicio
+dockyard exec -e A=1 env   # con una variable de entorno
 dockyard artisan migrate   # php artisan migrate
 dockyard logs -f           # los logs de los contenedores, en vivo
 ```
 
-`exec` y `artisan` leen sus opciones antes del comando: `-s`/`--service` y `-u`/`--user`. Todo lo que va detrás pasa al contenedor tal cual: `dockyard exec ls -la` pasa `-la` a `ls`. Desde una subcarpeta del proyecto, `exec` y `shell` trabajan en la carpeta equivalente del contenedor, si está montada en él; `artisan`, siempre en la raíz del proyecto. El contenedor tiene que estar en marcha.
+`exec` y `artisan` leen sus opciones antes del comando: `-s`/`--service` y `-u`/`--user`, y las de `docker exec`. Todo lo que va detrás pasa al contenedor tal cual: `dockyard exec ls -la` pasa `-la` a `ls`. Desde una subcarpeta del proyecto, `exec` y `shell` trabajan en la carpeta equivalente del contenedor, si está montada en él; `artisan`, siempre en la raíz del proyecto. El contenedor tiene que estar en marcha.
+
+| Opción | Qué hace | En |
+|---|---|---|
+| `-i`, `--interactive` | Mantiene abierta la entrada estándar: el comando lee lo que le llega por una tubería. | `exec`, `artisan` |
+| `-t`, `--tty` | Le da una [terminal](../glosario.md#tty) (pseudo-TTY): colores y columnas, sin leer la entrada. | `exec`, `artisan` |
+| `-d`, `--detach` | Lo ejecuta en segundo plano y vuelve al momento. No se combina con `-i` ni `-t`. | `exec` |
+| `-e`, `--env CLAVE=valor` | Una variable de entorno para el comando; se repite para varias. | `exec` |
+| `-w`, `--workdir carpeta` | La carpeta del contenedor donde se ejecuta, en lugar de la equivalente a la actual. | `exec` |
+
+Sin `-i` ni `-t`, `dockyard` decide solo: en una terminal se comporta como `-it` (una shell o `tinker` funcionan) y en una tubería o un script, como `-i`. Con alguna de las dos manda lo que pases, como en `docker exec`. `-it` con la entrada desde una tubería falla: quita `-t`. En la tabla de órdenes, `-e` aparece como `--container-env=`, su nombre en artisan.
+
+### Herramientas
+
+```bash
+dockyard composer install     # composer install, sin iniciar el proyecto
+dockyard npm ci               # npm ci
+dockyard npx vite build       # npx vite build
+dockyard node -v              # node -v
+```
+
+`composer`, `node`, `npm` y `npx` son [herramientas de utilidad](../glosario.md#herramienta-de-utilidad): se ejecutan en un contenedor aparte que se borra al terminar, como hace Laravel Sail con Composer: no tocan los contenedores del proyecto ni necesitan que esté en marcha. Valen en cualquier carpeta, también en una recién clonada y sin registrar, para instalar las dependencias antes del primer `dockyard up`.
+
+- **La carpeta.** Se monta en `/app` del contenedor y la herramienta trabaja en la carpeta en la que estás. Dentro de un proyecto registrado se monta su raíz, aunque estés en una subcarpeta. Lo que escribe la herramienta es tuyo: corre con tu usuario.
+- **La versión.** Composer usa la versión de PHP que pide `require.php` del `composer.json`; Node, `npm` y `npx`, la de `.nvmrc`, `.node-version` o `engines.node` del `package.json` y, en un proyecto Laravel sin ninguna, la de su versión de Laravel. Sin nada, la de fábrica. Las imágenes están fijadas, como las del [compose generado](../glosario.md#compose-generado).
+- **La red.** Con el proyecto en marcha, la herramienta llega a sus servicios por su nombre y a los [complementos](complementos.md) por su alias, así que un script de Composer que migra la base funciona.
+- **La caché.** Las descargas de Composer y npm se guardan en `~/.dockyard/cache/` entre una ejecución y otra.
+- **Lo que ves.** Antes de la salida de la herramienta, una línea dice qué se ejecuta y dónde: `TOOL  composer install  (serversideup/php:8.4.28-cli)`. La primera vez, la descarga de la imagen (o su construcción, en una herramienta del proyecto) se ve como en `dockyard up`: las últimas líneas mientras trabaja, y una sola al terminar. En una tubería o un script solo sale lo que escribe la herramienta.
+- **Sin opciones propias.** Todo lo que va detrás pasa a la herramienta (`dockyard node -e "…"`, `dockyard npm -i`) y la terminal se decide sola, como en `exec` sin `-i` ni `-t`. `dockyard tool <herramienta> …` es lo mismo, nombrando la herramienta.
+
+**Herramientas del proyecto.** Un proyecto puede definir las suyas como servicios de Compose con el perfil `tools`, por ejemplo en su `compose.dockyard.yml` (cómo, en [Personalización](personalizacion.md#herramientas-del-proyecto)). Se ejecutan con `dockyard tool <servicio> …`, solo dentro de ese proyecto, y si se llaman como una del catálogo ganan ellas: un equipo puede fijar su propio Composer en el repositorio. `dockyard tool` sin nada lista las del proyecto y las del catálogo.
 
 ## Alias
 
@@ -121,6 +154,7 @@ Y estos atajos, que no son órdenes propias:
 | `dockyard unsecure` | `dockyard secure --off` |
 | `dockyard trust`, `dockyard untrust` | `dockyard ca trust`, `dockyard ca untrust` |
 | `dockyard shell [servicio]` (`sh`) | `dockyard exec` sin comando: abre una shell en ese servicio o en el web |
+| `dockyard composer`, `node`, `npm`, `npx` | `dockyard tool composer`, `tool node`, `tool npm`, `tool npx` |
 | `dockyard ps`, `dockyard logs` | `dockyard compose ps`, `dockyard compose logs` |
 
 Las acciones de `dockyard addon` tienen también los suyos: `ls` (`list`), `add` (`create`), `start` (`up`), `stop` (`down`) y `rm` (`remove`). Los de `dockyard volumes` son `ls` y `rm`, `dockyard service` acepta `ls` y `dockyard config` acepta `ls`.

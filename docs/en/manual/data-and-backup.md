@@ -63,7 +63,7 @@ Dockyard doesn't make copies on its own. What you need to keep is what can't be 
 - your customizations, `custom/`;
 - the local CA, `router/certs/ca/`.
 
-The rest (the router's sites, the overrides, the add-ons' compose files, the logs) Dockyard writes again from the database. The simplest thing is to copy the whole folder, except `colima/`.
+The rest (the router's sites, the overrides, the add-ons' compose files, the logs) Dockyard writes again from the database, and `cache/` is the [tools](cli.md#tools)' cache, downloaded again. The simplest thing is to copy the whole folder, except `colima/` and `cache/`.
 
 **Don't copy the database like any other file with the app open.** The latest writes may still be in `dockyard.sqlite-wal` and not in `dockyard.sqlite` (the database uses [WAL](../glossary.md#wal)). A halfway copy of the two may not match. There are two safe ways.
 
@@ -71,14 +71,14 @@ The rest (the router's sites, the overrides, the add-ons' compose files, the log
 
 ```bash
 mkdir -m 700 -p ~/Backups/dockyard
-rsync -a --exclude colima --exclude 'dockyard.sqlite*' ~/.dockyard/ ~/Backups/dockyard/
+rsync -a --exclude colima --exclude cache --exclude 'dockyard.sqlite*' ~/.dockyard/ ~/Backups/dockyard/
 sqlite3 ~/.dockyard/dockyard.sqlite ".backup '$HOME/Respaldos/dockyard/dockyard.sqlite'"
 ```
 
 **With everything closed,** quit Dockyard from the menu bar, wait for it to close and check that no `dockyard` command is still running. When it closes, the database takes in the pending writes and copying the folder is enough:
 
 ```bash
-rsync -a --exclude colima ~/.dockyard/ ~/Backups/dockyard/
+rsync -a --exclude colima --exclude cache ~/.dockyard/ ~/Backups/dockyard/
 ```
 
 Keep in mind:

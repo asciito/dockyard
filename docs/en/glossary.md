@@ -56,6 +56,7 @@ Three words that look alike and are not mixed up:
 | <a id="huella"></a>**Fingerprint** (own) | A summary of the contents of `~/.dockyard` that the supervisor compares to know whether something changed. |
 | <a id="sonda"></a>**Probe** (own) | A request Dockyard makes to the site through the router to know whether the app answers. In code: `probe()`. |
 | <a id="miniatura"></a>**Thumbnail** (own) | A screenshot of the site taken with a browser inside a container. |
+| <a id="herramienta-de-utilidad"></a>**Utility tool** (own) | A command `dockyard tool` runs in a container removed when it ends, without touching the project's containers: the catalog's (`composer`, `node`, `npm`, `npx`, in code `Tool`) or a service of the project with the `tools` profile (`ProjectTools`). |
 | <a id="home-de-dockyard"></a>**Dockyard home** (own) | The `~/.dockyard` folder, where all the state lives. The interface calls it “Data folder”. It is changed with `DOCKYARD_HOME`. |
 | <a id="base-del-registro"></a>**Registry database** (own) | The SQLite database `~/.dockyard/dockyard.sqlite`, with its own connection (`dockyard`), which holds projects, services and add-ons. The app, the CLI and the operations share it. |
 | <a id="panel"></a>**Panel** (own) | Dockyard's interface: the Laravel app that NativePHP serves on a `127.0.0.1` port and that its windows show. It only answers them. Not to be confused with the menu bar panel or the side panels. |

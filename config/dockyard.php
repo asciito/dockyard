@@ -112,6 +112,21 @@ return [
     ],
 
     /*
+    | Images of the utility tools (`dockyard composer`, `node`, `npm`, `npx`),
+    | run in a container that is removed when they end. Composer runs in the
+    | CLI variant of the PHP images, by series, the first one the default;
+    | Node, npm and npx in the Node images of compose_images.
+    */
+    'tool_images' => [
+        'php' => [
+            '8.4' => 'serversideup/php:8.4.28-cli',
+            '8.5' => 'serversideup/php:8.5.13-cli',
+            '8.3' => 'serversideup/php:8.3.37-cli',
+            '8.2' => 'serversideup/php:8.2.36-cli',
+        ],
+    ],
+
+    /*
     | Explicit docker binary. When null, common install locations are searched
     | (the desktop app does not inherit your shell PATH).
     */

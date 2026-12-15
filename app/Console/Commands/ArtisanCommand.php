@@ -17,7 +17,8 @@ class ArtisanCommand extends PassthroughCommand
         {args?* : Arguments for artisan (the command list when omitted)}
         {--service= : Compose service (default: the web service)}
         {--user= : User to run as inside the container}
-        {--no-tty : Do not attach a terminal (for pipes and scripts)}';
+        {--i|interactive : Keep the standard input open, as docker exec -i}
+        {--t|tty : Allocate a pseudo-terminal, as docker exec -t (with neither -i nor -t, it depends on whether this runs in a terminal)}';
 
     protected array $sharedParameters = ['cwd'];
 

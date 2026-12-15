@@ -14,6 +14,7 @@ use App\Dockyard\Compose\ComposeInspector;
 use App\Dockyard\Compose\ComposeOverride;
 use App\Dockyard\Compose\ComposeTemplate;
 use App\Dockyard\Database\DockyardDatabase;
+use App\Dockyard\Detection\ProjectDetector;
 use App\Dockyard\Docker\Docker;
 use App\Dockyard\Docker\SharedDockerStatus;
 use App\Dockyard\Dockyard;
@@ -25,6 +26,7 @@ use App\Dockyard\Host\LoginItem;
 use App\Dockyard\Operations\OperationLog;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Operations\OperationStore;
+use App\Dockyard\Projects\ProjectLocator;
 use App\Dockyard\Router\CaddyConfig;
 use App\Dockyard\Router\ErrorPages;
 use App\Dockyard\Router\Router;
@@ -40,6 +42,8 @@ use App\Dockyard\Support\AppKey;
 use App\Dockyard\Support\HomeDirectory;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Warnings;
+use App\Dockyard\Tools\ProjectTools;
+use App\Dockyard\Tools\ToolRunner;
 use App\Livewire\ActionFailures;
 use Illuminate\Support\ServiceProvider;
 
@@ -77,6 +81,18 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ComposeOverride::class, fn () => new ComposeOverride(config('dockyard.network')));
 
         $this->app->singleton(ComposeTemplate::class, fn () => new ComposeTemplate(base_path('stubs/compose'), config('dockyard.compose_images'), config('dockyard.laravel_node'), config('dockyard.network')));
+
+        $this->app->singleton(ToolRunner::class, fn ($app) => new ToolRunner(
+            $app->make(ProjectLocator::class),
+            $app->make(ProjectDetector::class),
+            $app->make(Docker::class),
+            $app->make(Paths::class),
+            $app->make(ProjectTools::class),
+            config('dockyard.tool_images.php'),
+            config('dockyard.compose_images.node'),
+            config('dockyard.laravel_node'),
+            config('dockyard.network'),
+        ));
 
         $this->app->singleton(CaddyConfig::class);
 

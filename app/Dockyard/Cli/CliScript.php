@@ -105,27 +105,44 @@ case "$cmd" in
   config)             run dockyard:config "$@" ;;
   volumes)            run dockyard:volumes "$@" ;;
   exec|x|artisan|art)
-    svc=""; usr=""
-    while [ $# -gt 0 ]; do
+    # Options before the command, as docker exec reads them. The translated
+    # ones go to the end, then the command is rotated after them and "--".
+    svc=""; usr=""; n=$#
+    while [ "$n" -gt 0 ]; do
       case "$1" in
-        -s|--service|-u|--user)
-          [ $# -ge 2 ] || fail "$1 needs a value."
-          case "$1" in -s|--service) svc="$2" ;; *) usr="$2" ;; esac
-          shift 2 ;;
-        --service=*) svc="${1#*=}"; shift ;;
-        --user=*)    usr="${1#*=}"; shift ;;
-        --) shift; break ;;
+        -s|--service|-u|--user|-e|--env|-w|--workdir)
+          [ "$n" -ge 2 ] || fail "$1 needs a value."
+          case "$1" in
+            -s|--service) svc="$2" ;;
+            -u|--user)    usr="$2" ;;
+            -e|--env)     set -- "$@" "--container-env=$2" ;;
+            *)            set -- "$@" "--workdir=$2" ;;
+          esac
+          shift 2; n=$((n - 2)) ;;
+        --service=*) svc="${1#*=}"; shift; n=$((n - 1)) ;;
+        --user=*)    usr="${1#*=}"; shift; n=$((n - 1)) ;;
+        --env=*)     set -- "$@" "--container-env=${1#*=}"; shift; n=$((n - 1)) ;;
+        --workdir=*) set -- "$@" "$1"; shift; n=$((n - 1)) ;;
+        -i|--interactive) set -- "$@" --interactive; shift; n=$((n - 1)) ;;
+        -t|--tty)    set -- "$@" --tty; shift; n=$((n - 1)) ;;
+        -it|-ti)     set -- "$@" --interactive --tty; shift; n=$((n - 1)) ;;
+        -d|--detach) set -- "$@" --detach; shift; n=$((n - 1)) ;;
+        --) shift; n=$((n - 1)); break ;;
         *) break ;;
       esac
     done
+    set -- "$@" --
+    while [ "$n" -gt 0 ]; do set -- "$@" "$1"; shift; n=$((n - 1)); done
     case "$cmd" in
-      artisan|art) run dockyard:artisan --cwd="$PWD" --service="$svc" --user="$usr" -- "$@" ;;
-      *)           run dockyard:exec --cwd="$PWD" --service="$svc" --user="$usr" -- "$@" ;;
+      artisan|art) run dockyard:artisan --cwd="$PWD" --service="$svc" --user="$usr" "$@" ;;
+      *)           run dockyard:exec --cwd="$PWD" --service="$svc" --user="$usr" "$@" ;;
     esac ;;
   shell|sh)           run dockyard:exec --cwd="$PWD" --service="${1:-}" ;;
   compose|dc)         run dockyard:compose --cwd="$PWD" -- "$@" ;;
   ps)                 run dockyard:compose --cwd="$PWD" -- ps "$@" ;;
   logs)               run dockyard:compose --cwd="$PWD" -- logs "$@" ;;
+  tool)               run dockyard:tool --cwd="$PWD" -- "$@" ;;
+  composer|node|npm|npx) run dockyard:tool --cwd="$PWD" -- "$cmd" "$@" ;;
   help|-h|--help)
     # The help of one command is its artisan help, built from its signature.
     case "${1:-}" in
@@ -149,6 +166,7 @@ case "$cmd" in
       exec|x|shell|sh) run dockyard:exec --help ;;
       artisan|art)     run dockyard:artisan --help ;;
       compose|dc|ps|logs) run dockyard:compose --help ;;
+      tool|composer|node|npm|npx) run dockyard:tool --help ;;
       router)          run dockyard:router --help ;;
       addon|addons)    run dockyard:addon --help ;;
       ca|trust|untrust) run dockyard:ca --help ;;
@@ -198,6 +216,12 @@ ${Y}Available commands:${N}
   ${G}compose${N}   [dc] Any docker compose command, with Dockyard's override
   ${G}ps${N}        The containers of the project
   ${G}logs${N}      The logs of the project's containers
+ ${Y}tools${N} (in the current folder, registered or not, in a container removed when they end)
+  ${G}composer${N}  Run Composer with the PHP version the folder asks for
+  ${G}node${N}      Run Node with the version the folder asks for
+  ${G}npm${N}       Run npm
+  ${G}npx${N}       Run npx
+  ${G}tool${N}      Run a tool by name, also one the project defines; the list without one
  ${Y}router and add-ons${N}
   ${G}router${N}    Manage the router: up, down, status, reload or sync
   ${G}addon${N}     [addons] Manage add-ons: list, show (connection and credentials), create, up, down, restart, reset or remove

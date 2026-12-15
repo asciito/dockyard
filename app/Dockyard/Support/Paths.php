@@ -48,6 +48,7 @@ use RuntimeException;
  *       dockyard/docker.sock the socket docker talks to in managed mode
  *     docker/                DOCKER_CONFIG of docker and Colima in managed mode
  *     homebrew.json          the Homebrew formulae Dockyard installed itself
+ *     cache/<family>/        caches of the utility tools (Composer's, npm's), by image family
  *     tmp/                   files that live only while one step runs (see temporary())
  */
 final class Paths
@@ -317,6 +318,15 @@ final class Paths
     public function addonCompose(string $key): string
     {
         return $this->join($this->addons(), $key.'/compose.yml');
+    }
+
+    /**
+     * The cache the utility tools of an image family (`php`, `node`) share
+     * between runs: Composer's and npm's downloads.
+     */
+    public function toolCache(string $family): string
+    {
+        return $this->join($this->home(), 'cache/'.$family);
     }
 
     public function logs(): string

@@ -56,6 +56,7 @@ Tres palabras que se parecen y no se mezclan:
 | <a id="huella"></a>**Huella** (propio) | Resumen del contenido de `~/.dockyard` que el supervisor compara para saber si algo cambió. |
 | <a id="sonda"></a>**Sonda** (propio) | Petición que Dockyard hace al sitio a través del router para saber si la app responde. En código: `probe()`. |
 | <a id="miniatura"></a>**Miniatura** (propio) | Captura del sitio hecha con un navegador dentro de un contenedor. |
+| <a id="herramienta-de-utilidad"></a>**Herramienta de utilidad** (propio) | Un comando que `dockyard tool` ejecuta en un contenedor que se borra al terminar, sin tocar los contenedores del proyecto: los del catálogo (`composer`, `node`, `npm`, `npx`, en código `Tool`) o un servicio del proyecto con el perfil `tools` (`ProjectTools`). |
 | <a id="home-de-dockyard"></a>**Home de Dockyard** (propio) | La carpeta `~/.dockyard`, donde vive todo el estado. La interfaz la llama «Carpeta de datos». Se cambia con `DOCKYARD_HOME`. |
 | <a id="base-del-registro"></a>**Base del registro** (propio) | La base SQLite `~/.dockyard/dockyard.sqlite`, con conexión propia (`dockyard`), donde van proyectos, servicios y complementos. La comparten la app, el CLI y las operaciones. |
 | <a id="panel"></a>**Panel** (propio) | La interfaz de Dockyard: la app Laravel que NativePHP sirve en un puerto de `127.0.0.1` y que muestran sus ventanas. Solo les responde a ellas. No confundir con el panel de la barra de menús ni con los paneles laterales. |
