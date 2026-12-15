@@ -8,7 +8,7 @@ How Dockyard's installable app is built, what is checked before accepting it and
 |---|---|
 | System | macOS on Apple silicon (arm64) only, with macOS 15 or later. NativePHP can't set the minimum version in the package, so the app checks the macOS version on launch and quits with a notice on an older one. |
 | PHP | The one from [`coyotito-mx/php-bin`](https://github.com/coyotito-mx/php-bin), with `posix` and `pcntl`, which NativePHP's doesn't have (see [development.md](development.md#php-with-posix-and-pcntl)). `composer php:fetch` downloads the version pinned in `composer.json` and checks its SHA-256; [NativePHP](../glossary.md#nativephp) puts it in the package. Moving to a new version means changing the tag and the SHA-256 there. |
-| Installers | A DMG and a zip, in `nativephp/electron/dist/`, each with a `.blockmap`. The zip is the one the updater uses. |
+| Installers | A DMG and a zip, in `nativephp/electron/dist/`. The zip carries its `.blockmap` and is the one the updater uses; the DMG is for installing by hand. |
 | Signing | **Not signed yet**: on another Mac, macOS says the app is damaged. See [Signing and notarization](#signing-and-notarization). |
 
 ## Building
@@ -21,9 +21,22 @@ Stop `npm run dev` or `composer native:dev` first: the build reinstalls `node_mo
 
 1. **`prebuild`** (`config/nativephp.php`): `composer php:fetch`, `npm ci --ignore-scripts` and `npm run build`, so the package never carries a stale interface.
 2. **`native:build mac arm64`**: NativePHP copies the app without what `cleanup_exclude_files` excludes, installs Composer without the development dependencies, removes the `cleanup_env_keys` keys from the `.env` and builds with [Electron](../glossary.md#electron).
-3. **`composer bundle:check`**: checks what the package carries (next section) and reports the size of the DMG and the zip.
+3. **`postbuild`**: `resources/dmg/build.sh` swaps electron-builder's DMG for Dockyard's ([next section](#the-dmg)).
+4. **`composer bundle:check`**: checks what the package carries (next section) and reports the size of the DMG and the zip.
 
 The built app ends up in `nativephp/electron/dist/mac-arm64/Dockyard.app`. It is the only part of `nativephp/` that is read, to check what the package carries.
+
+## The DMG
+
+NativePHP doesn't let you configure the DMG electron-builder makes, so the `postbuild` remakes it with [dmgbuild](https://github.com/dmgbuild/dmgbuild) from the built app: a 540×380 window with Dockyard's background, the app on the left and the Applications shortcut on the right. The zip doesn't change. Without `dmgbuild` in the `PATH`, the build fails and says how to install it.
+
+It all lives in `resources/dmg/`, which doesn't go into the package:
+
+- `background.svg`: the background. After changing it, export it to `background.png` (540×380) and `background@2x.png` (1080×760); `dmgbuild` joins the two for Retina screens.
+- `settings.py`: the size of the window and where each icon goes. If you move an icon, move the background's arrow too.
+- `build.sh`: deletes electron-builder's DMG and its `.blockmap`, which only serves the updater, and creates the new one with the same name.
+
+The Finder writes the icon names in black in light mode and in white in dark mode: the band of the background under the icons has to contrast with both.
 
 ## What `bundle:check` checks
 
@@ -113,6 +126,7 @@ Testing the teardown (items 6 and 7) stops the machine's real router: do it know
 Version 0.1.0 was built unsigned, so the first signed version goes through the full list. Some items have never been checked on a packaged app:
 
 - The ones that depend on the signature: 10, 13 and 21. Signing also turns on the updater (see [Updates](#updates)).
+- The DMG: electron-builder would sign its own, which `build.sh` replaces, so Dockyard's will have to be signed, notarized and stapled (`xcrun stapler staple`) in `build.sh`. With the updater on, `latest-mac.yml` may carry the hash of electron-builder's DMG: check it and, if it does, update it.
 - The ones that have only been checked in development or with the tests, or never: 11, 12 and 15 to 20. Item 16 was checked with Colima, not with Docker Desktop or OrbStack; item 18, with the Livewire tests and with `dockyard check` on real folders; item 20, only by the path, so as not to upload files to iCloud.
 
 With `native:run`, NativePHP honors `NATIVEPHP_PHP_BINARY_PATH` and the app's PHP has `posix` and `pcntl`, but it hasn't been checked whether it extracts the zip again when it changes. With `native:build` it has: `bundle:check` fails if the package's PHP isn't the zip's.

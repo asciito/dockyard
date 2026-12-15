@@ -48,6 +48,7 @@ final class BundleCheck
     public const DEVELOPMENT_ONLY = [
         'resources/css',
         'resources/js',
+        'resources/dmg',
         'database/factories',
         'app/Console/BundleCheck.php',
         'app/Console/CommandTable.php',

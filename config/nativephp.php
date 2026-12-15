@@ -159,6 +159,8 @@ return [
         // Only @vite() names them, as keys of the manifest.
         'resources/css',
         'resources/js',
+        // What postbuild uses to make the DMG.
+        'resources/dmg',
         // Only for development: the factories of the tests, the build and
         // docs tooling, and the component gallery, whose route exists only
         // in local and testing.
@@ -249,7 +251,9 @@ return [
     ],
 
     'postbuild' => [
-        // 'rm -rf public/build',
+        // Replaces electron-builder's DMG with one that has Dockyard's
+        // background and the app next to Applications (needs dmgbuild).
+        'sh resources/dmg/build.sh',
     ],
 
     /**
