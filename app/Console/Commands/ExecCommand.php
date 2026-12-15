@@ -9,7 +9,8 @@ use App\Models\Project;
 /**
  * Runs a command, or opens a shell when none is given, in a container of
  * the project in the current folder. From a subfolder it runs in the
- * matching folder of the container (see ProjectTerminal).
+ * matching folder of the container (see ProjectTerminal), unless --workdir
+ * names another. Takes docker's -i, -t, -d, -e and -w.
  */
 class ExecCommand extends PassthroughCommand
 {
@@ -17,7 +18,11 @@ class ExecCommand extends PassthroughCommand
         {cmd?* : Command to run (a shell when omitted)}
         {--service= : Compose service (default: the web service)}
         {--user= : User to run as inside the container}
-        {--no-tty : Do not attach a terminal (for pipes and scripts)}';
+        {--i|interactive : Keep the standard input open, as docker exec -i}
+        {--t|tty : Allocate a pseudo-terminal, as docker exec -t (with neither -i nor -t, it depends on whether this runs in a terminal)}
+        {--d|detach : Run the command in the background, as docker exec -d}
+        {--e|container-env=* : A KEY=value variable for the command (-e and --env of the dockyard command)}
+        {--w|workdir= : Folder inside the container to run in (default: the one matching the current folder)}';
 
     protected array $sharedParameters = ['cwd'];
 
@@ -32,6 +37,8 @@ class ExecCommand extends PassthroughCommand
             $this->workingFolder(),
             $this->option('user'),
             $terminal,
+            $this->option('container-env'),
+            $this->option('workdir'),
         );
     }
 }

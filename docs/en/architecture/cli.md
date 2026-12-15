@@ -78,7 +78,7 @@ Each subcommand of the script and the artisan command it runs. Their aliases are
 | `check` | `dockyard:check "$PWD" …` |
 | `unlink`, `rename`, `update`, `service`, `up`, `down`, `restart`, `secure`, `apply`, `cancel`, `autostart`, `snapshot` | `dockyard:<subcommand> --cwd="$PWD" …` |
 | `unsecure` | `dockyard:secure --cwd="$PWD" --off …` |
-| `exec`, `artisan` | `dockyard:exec` or `dockyard:artisan --cwd="$PWD" --service= --user= -- …` |
+| `exec`, `artisan` | `dockyard:exec` or `dockyard:artisan --cwd="$PWD" --service= --user= [--interactive] [--tty] [--detach] [--container-env=…] [--workdir=] -- …` |
 | `shell [service]` | `dockyard:exec --cwd="$PWD" --service=<service>` |
 | `compose`, `ps`, `logs` | `dockyard:compose --cwd="$PWD" -- …` (`ps` and `logs` add their subcommand) |
 | `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `config`, `doctor` | `dockyard:<subcommand> …` |
@@ -91,7 +91,7 @@ An unknown subcommand exits with an error and points to `dockyard help`. `dockya
 
 **`autostart` only writes the registry.** It marks a project, or an add-on with `--addon=`, so that the app starts it when it opens; `--off` unmarks it. It starts nothing and does not take an operation's lock (see [lifecycle.md](lifecycle.md#automatic-startup)).
 
-**`exec` and `artisan` read their options before the command:** `-s`/`--service` and `-u`/`--user`, with the value separate or with `=`. The script stops looking for options at the first argument that is not one, or after `--`, so `dockyard exec ls -la` passes `-la` to `ls` and not to the script.
+**`exec` and `artisan` read their options before the command:** `-s`/`--service` and `-u`/`--user`, and those of `docker exec`: `-i`/`--interactive`, `-t`/`--tty` (also together, `-it` or `-ti`), `-d`/`--detach`, `-e`/`--env` and `-w`/`--workdir`; those with a value, separate or with `=`. The script stops looking for options at the first argument that is not one, or after `--`, so `dockyard exec ls -la` passes `-la` to `ls` and not to the script. `-e` becomes `--container-env=`, because `--env` is a global artisan option (Laravel's environment). `artisan` has no `-d`, `-e` or `-w`: artisan rejects them as unknown options.
 
 **`link` and the compose file** (same as the app): a folder without a compose file is registered with a [generated](../glossary.md#compose-generado) one, without asking. A folder with its own compose file that is not registered warns and asks with Laravel Prompts' `confirm` before registering it; without a terminal (with `--no-interaction` or with its input piped, as in a script) it registers it without asking. `DockyardCommand::hasTerminal()` decides it, and the commands that ask before deleting data use it too: without a terminal, they fail unless given `--force`. A folder already registered does not ask and keeps the compose file Dockyard generated for it.
 
@@ -157,8 +157,8 @@ The script always passes `$PWD` in `--cwd`, right after the command's name and b
 `Dockyard::exec()` (done by [`ProjectTerminal`](../../../app/Dockyard/Projects/ProjectTerminal.php), like `artisan` and `compose`):
 
 1. **Picks the [service](../glossary.md#servicio):** the one from `--service`, otherwise the registered [upstream](../glossary.md#upstream), otherwise the one the compose file suggests. It fails if it does not exist in the compose file (and says which ones there are) or if its container is not running (and suggests `dockyard up`).
-2. **Translates the folder.** From a subfolder of the project, it looks for the service's deepest [bind mount](../glossary.md#bind-mount) that contains it (`ComposeReport::bindMounts()`) and runs the command in the equivalent folder of the container (`--workdir`). The compose file's relative paths are read from the project folder and `~` is expanded; named volumes do not count. If no mount contains it, the command runs in the container's default folder.
-3. **Runs** `docker compose -p … -f … exec [--user] [--workdir] <service> <comando>`, with the same `-f` files as `up`, [override](../glossary.md#override) included (see [compose.md](compose.md#which-files-are-passed-to-compose)).
+2. **Translates the folder.** From a subfolder of the project, it looks for the service's deepest [bind mount](../glossary.md#bind-mount) that contains it (`ComposeReport::bindMounts()`) and runs the command in the equivalent folder of the container (`--workdir`); a `-w` given wins over it. The compose file's relative paths are read from the project folder and `~` is expanded; named volumes do not count. If no mount contains it, the command runs in the container's default folder.
+3. **Runs** `docker compose -p … -f … exec [terminal flags] [--env …] [--user] [--workdir] <service> <comando>`, with the same `-f` files as `up`, [override](../glossary.md#override) included (see [compose.md](compose.md#which-files-are-passed-to-compose)).
 
 Without a command (`dockyard shell`, or a bare `dockyard exec`) it opens a shell: `bash --rcfile /etc/profile.d/dockyard.sh` if the container has `bash` and the profile is mounted (Laravel projects, see [compose.md](compose.md#the-dockyard-override)); if not, plain `bash`; and without `bash`, `sh` with `ENV` pointing to the profile. It is not a login shell: Debian's `/etc/profile` would reset the image's `PATH`.
 
@@ -172,13 +172,16 @@ Without a command (`dockyard shell`, or a bare `dockyard exec`) it opens a shell
 
 ### With a terminal and without one
 
-`DockyardCommand::terminalMode()` decides whether there is a real [terminal](../glossary.md#tty): it returns `TerminalMode::Attached` when standard input and output are terminals and `--no-tty` was not passed, and `TerminalMode::Piped` otherwise.
+[`TerminalMode`](../../../app/Dockyard/Support/TerminalMode.php) says whether the command reads standard input and whether it has a [terminal](../glossary.md#tty) (pseudo-TTY), the same as `-i` and `-t` in `docker exec`. `DockyardCommand::terminalMode()` picks it from the command's `--interactive`, `--tty` and `--detach` options; with none of them, `Attached` when standard input and output are terminals and `Piped` otherwise. `compose` has none of those options and always decides that way.
 
-| | With a terminal | Without a terminal (pipes, scripts) |
-|---|---|---|
-| Process | `Process::tty()`: the command takes the terminal | It is given standard input and the output is forwarded line by line |
-| `docker compose exec` | With `TERM=xterm-256color` (if the computer's terminal has `TERM`) and the computer's `COLORTERM` | With `-T` |
-| Compose colors | Yes: `Docker::terminalEnv()` does not set `COMPOSE_ANSI=never` or `COMPOSE_PROGRESS=plain` | No: `Docker::env()` sets them |
+| Mode | Asked for with | Process | `docker compose exec` | Compose colors |
+|---|---|---|---|---|
+| `Attached` | `-it`, or nothing in a terminal | `Process::tty()`: the command takes the terminal | No flags, with `TERM=xterm-256color` (if the computer's terminal has `TERM`) and the computer's `COLORTERM` | Yes: `Docker::terminalEnv()` does not set `COMPOSE_ANSI=never` or `COMPOSE_PROGRESS=plain` |
+| `Piped` | `-i`, or nothing in a pipe or a script | It is given standard input and the output is forwarded line by line | `-T` | No: `Docker::env()` sets them |
+| `TtyOnly` | `-t` | `Process::tty()` if the output is a terminal; otherwise the output is forwarded, without input | `--interactive=false` (Compose accepts it although its help does not list it), with `TERM` and `COLORTERM` | Yes |
+| `Detached` | `-d` | No input; Compose returns once the command is launched | `-d` | No |
+
+Two combinations fail before anything is launched, with a message of their own: `-d` together with `-i` or `-t`, and `-it` when standard input is not a terminal (what Docker calls "the input device is not a TTY").
 
 `TERM` is set to `xterm-256color` because images rarely know the computer's terminal (for example, `xterm-ghostty`), but they all know that one.
 

@@ -57,9 +57,9 @@ Cómo funciona por dentro: [arquitectura/cli.md](../arquitectura/cli.md).
 | `dockyard cancel {slug?} --addon=` | Cancela la [operación](../glosario.md#operacion) en curso de un proyecto o de un complemento; lo que ya hizo no se deshace. |
 | `dockyard autostart {slug?} --addon= --off` | Marca un proyecto, o un complemento, para que se [inicie al abrir Dockyard](../glosario.md#iniciar-al-abrir); `--off` lo desmarca. |
 | `dockyard snapshot {slug?} --all --stale` | Captura la [miniatura](../glosario.md#miniatura) del sitio, solo si responde. |
-| `dockyard exec {cmd?*} --service= --user= --no-tty` | Ejecuta un comando, o abre una shell, en un contenedor del proyecto de la carpeta actual. |
-| `dockyard artisan {args?*} --service= --user= --no-tty` | Ejecuta `php artisan` en el contenedor web de un proyecto Laravel, en la raíz del proyecto. |
-| `dockyard compose {args?*} --no-tty` | Ejecuta cualquier orden de `docker compose` sobre el proyecto de la carpeta actual, con la configuración que añade Dockyard. |
+| `dockyard exec {cmd?*} --service= --user= --interactive --tty --detach --container-env= --workdir=` | Ejecuta un comando, o abre una shell, en un contenedor del proyecto de la carpeta actual. |
+| `dockyard artisan {args?*} --service= --user= --interactive --tty` | Ejecuta `php artisan` en el contenedor web de un proyecto Laravel, en la raíz del proyecto. |
+| `dockyard compose {args?*}` | Ejecuta cualquier orden de `docker compose` sobre el proyecto de la carpeta actual, con la configuración que añade Dockyard. |
 | `dockyard router {action=status}` | Muestra el estado del router o lo inicia (`up`), lo detiene (`down`), lo recarga (`reload`) o vuelve a escribir su configuración (`sync`). |
 | `dockyard addon {action=list} {addon?} --name= --tag= --port= --start --purge --force --json` | Lista, muestra, crea, inicia, detiene o reinicia complementos, reinicia sus datos o los elimina. |
 | `dockyard teardown` | Detiene todos los proyectos, los complementos y el router ([teardown](../glosario.md#teardown)). |
@@ -90,11 +90,22 @@ dockyard shell             # una shell en el servicio web
 dockyard shell db          # una shell en el servicio db
 dockyard exec ls -la       # un comando en el servicio web
 dockyard exec -s db mysql  # un comando en otro servicio
+dockyard exec -e A=1 env   # con una variable de entorno
 dockyard artisan migrate   # php artisan migrate
 dockyard logs -f           # los logs de los contenedores, en vivo
 ```
 
-`exec` y `artisan` leen sus opciones antes del comando: `-s`/`--service` y `-u`/`--user`. Todo lo que va detrás pasa al contenedor tal cual: `dockyard exec ls -la` pasa `-la` a `ls`. Desde una subcarpeta del proyecto, `exec` y `shell` trabajan en la carpeta equivalente del contenedor, si está montada en él; `artisan`, siempre en la raíz del proyecto. El contenedor tiene que estar en marcha.
+`exec` y `artisan` leen sus opciones antes del comando: `-s`/`--service` y `-u`/`--user`, y las de `docker exec`. Todo lo que va detrás pasa al contenedor tal cual: `dockyard exec ls -la` pasa `-la` a `ls`. Desde una subcarpeta del proyecto, `exec` y `shell` trabajan en la carpeta equivalente del contenedor, si está montada en él; `artisan`, siempre en la raíz del proyecto. El contenedor tiene que estar en marcha.
+
+| Opción | Qué hace | En |
+|---|---|---|
+| `-i`, `--interactive` | Mantiene abierta la entrada estándar: el comando lee lo que le llega por una tubería. | `exec`, `artisan` |
+| `-t`, `--tty` | Le da una [terminal](../glosario.md#tty) (pseudo-TTY): colores y columnas, sin leer la entrada. | `exec`, `artisan` |
+| `-d`, `--detach` | Lo ejecuta en segundo plano y vuelve al momento. No se combina con `-i` ni `-t`. | `exec` |
+| `-e`, `--env CLAVE=valor` | Una variable de entorno para el comando; se repite para varias. | `exec` |
+| `-w`, `--workdir carpeta` | La carpeta del contenedor donde se ejecuta, en lugar de la equivalente a la actual. | `exec` |
+
+Sin `-i` ni `-t`, `dockyard` decide solo: en una terminal se comporta como `-it` (una shell o `tinker` funcionan) y en una tubería o un script, como `-i`. Con alguna de las dos manda lo que pases, como en `docker exec`. `-it` con la entrada desde una tubería falla: quita `-t`. En la tabla de órdenes, `-e` aparece como `--container-env=`, su nombre en artisan.
 
 ## Alias
 

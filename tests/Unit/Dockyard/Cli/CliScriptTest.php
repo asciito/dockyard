@@ -25,6 +25,26 @@ test('exec still runs arbitrary commands', function () {
     expect($arguments)->toBe(['dockyard:exec', "--cwd={$this->dir}", '--service=', '--user=root', '--', 'ls', '-la']);
 });
 
+test('exec reads the flags of docker exec before the command and passes the rest to it', function (array $arguments, array $artisan) {
+    expect(runCliScript($this->dir, 'exec', ...$arguments))
+        ->toBe(['dockyard:exec', "--cwd={$this->dir}", '--service=', '--user=', ...$artisan]);
+})->with([
+    '-it' => [['-it', 'bash'], ['--interactive', '--tty', '--', 'bash']],
+    '-i and -t apart' => [['-i', '-t', 'bash'], ['--interactive', '--tty', '--', 'bash']],
+    '-d' => [['--detach', 'sleep', '5'], ['--detach', '--', 'sleep', '5']],
+    '-e and --env, repeated' => [['-e', 'A=1', '--env=B=2', 'env'], ['--container-env=A=1', '--container-env=B=2', '--', 'env']],
+    '-w' => [['-w', '/tmp', 'pwd'], ['--workdir=/tmp', '--', 'pwd']],
+    'flags after the command are its own' => [['ls', '-t', '-e', 'x'], ['--', 'ls', '-t', '-e', 'x']],
+    'after --, nothing is a flag' => [['--', '-it'], ['--', '-it']],
+]);
+
+test('a flag of exec without its value fails', function () {
+    $process = new Process(['sh', "{$this->dir}/dockyard", 'exec', '-e'], $this->dir, ['FORCE_COLOR' => false]);
+    $process->run();
+
+    expect($process->getExitCode())->toBe(1)->and($process->getErrorOutput())->toContain('-e needs a value.');
+});
+
 test('autostart passes the folder it runs in', function () {
     expect(runCliScript($this->dir, 'autostart', '--off'))->toBe(['dockyard:autostart', "--cwd={$this->dir}", '--off']);
 });

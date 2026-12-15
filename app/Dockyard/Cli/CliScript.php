@@ -105,22 +105,37 @@ case "$cmd" in
   config)             run dockyard:config "$@" ;;
   volumes)            run dockyard:volumes "$@" ;;
   exec|x|artisan|art)
-    svc=""; usr=""
-    while [ $# -gt 0 ]; do
+    # Options before the command, as docker exec reads them. The translated
+    # ones go to the end, then the command is rotated after them and "--".
+    svc=""; usr=""; n=$#
+    while [ "$n" -gt 0 ]; do
       case "$1" in
-        -s|--service|-u|--user)
-          [ $# -ge 2 ] || fail "$1 needs a value."
-          case "$1" in -s|--service) svc="$2" ;; *) usr="$2" ;; esac
-          shift 2 ;;
-        --service=*) svc="${1#*=}"; shift ;;
-        --user=*)    usr="${1#*=}"; shift ;;
-        --) shift; break ;;
+        -s|--service|-u|--user|-e|--env|-w|--workdir)
+          [ "$n" -ge 2 ] || fail "$1 needs a value."
+          case "$1" in
+            -s|--service) svc="$2" ;;
+            -u|--user)    usr="$2" ;;
+            -e|--env)     set -- "$@" "--container-env=$2" ;;
+            *)            set -- "$@" "--workdir=$2" ;;
+          esac
+          shift 2; n=$((n - 2)) ;;
+        --service=*) svc="${1#*=}"; shift; n=$((n - 1)) ;;
+        --user=*)    usr="${1#*=}"; shift; n=$((n - 1)) ;;
+        --env=*)     set -- "$@" "--container-env=${1#*=}"; shift; n=$((n - 1)) ;;
+        --workdir=*) set -- "$@" "$1"; shift; n=$((n - 1)) ;;
+        -i|--interactive) set -- "$@" --interactive; shift; n=$((n - 1)) ;;
+        -t|--tty)    set -- "$@" --tty; shift; n=$((n - 1)) ;;
+        -it|-ti)     set -- "$@" --interactive --tty; shift; n=$((n - 1)) ;;
+        -d|--detach) set -- "$@" --detach; shift; n=$((n - 1)) ;;
+        --) shift; n=$((n - 1)); break ;;
         *) break ;;
       esac
     done
+    set -- "$@" --
+    while [ "$n" -gt 0 ]; do set -- "$@" "$1"; shift; n=$((n - 1)); done
     case "$cmd" in
-      artisan|art) run dockyard:artisan --cwd="$PWD" --service="$svc" --user="$usr" -- "$@" ;;
-      *)           run dockyard:exec --cwd="$PWD" --service="$svc" --user="$usr" -- "$@" ;;
+      artisan|art) run dockyard:artisan --cwd="$PWD" --service="$svc" --user="$usr" "$@" ;;
+      *)           run dockyard:exec --cwd="$PWD" --service="$svc" --user="$usr" "$@" ;;
     esac ;;
   shell|sh)           run dockyard:exec --cwd="$PWD" --service="${1:-}" ;;
   compose|dc)         run dockyard:compose --cwd="$PWD" -- "$@" ;;

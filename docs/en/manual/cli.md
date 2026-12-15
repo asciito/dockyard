@@ -57,9 +57,9 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard cancel {slug?} --addon=` | Cancels the [operation](../glossary.md#operacion) in progress of a project or an add-on; what it already did is not undone. |
 | `dockyard autostart {slug?} --addon= --off` | Marks a project, or an add-on, to [start when Dockyard opens](../glossary.md#iniciar-al-abrir); `--off` unmarks it. |
 | `dockyard snapshot {slug?} --all --stale` | Captures the site's [thumbnail](../glossary.md#miniatura), only if it answers. |
-| `dockyard exec {cmd?*} --service= --user= --no-tty` | Runs a command, or opens a shell, in a container of the current folder's project. |
-| `dockyard artisan {args?*} --service= --user= --no-tty` | Runs `php artisan` in the web container of a Laravel project, at the project's root. |
-| `dockyard compose {args?*} --no-tty` | Runs any `docker compose` subcommand on the current folder's project, with the configuration Dockyard adds. |
+| `dockyard exec {cmd?*} --service= --user= --interactive --tty --detach --container-env= --workdir=` | Runs a command, or opens a shell, in a container of the current folder's project. |
+| `dockyard artisan {args?*} --service= --user= --interactive --tty` | Runs `php artisan` in the web container of a Laravel project, at the project's root. |
+| `dockyard compose {args?*}` | Runs any `docker compose` subcommand on the current folder's project, with the configuration Dockyard adds. |
 | `dockyard router {action=status}` | Shows the router's status or starts it (`up`), stops it (`down`), reloads it (`reload`) or writes its configuration again (`sync`). |
 | `dockyard addon {action=list} {addon?} --name= --tag= --port= --start --purge --force --json` | Lists, shows, creates, starts, stops or restarts add-ons, resets their data or deletes them. |
 | `dockyard teardown` | Stops all projects, the add-ons and the router ([teardown](../glossary.md#teardown)). |
@@ -90,11 +90,22 @@ dockyard shell             # a shell in the web service
 dockyard shell db          # a shell in the db service
 dockyard exec ls -la       # a command in the web service
 dockyard exec -s db mysql  # a command in another service
+dockyard exec -e A=1 env   # with an environment variable
 dockyard artisan migrate   # php artisan migrate
 dockyard logs -f           # the containers' logs, live
 ```
 
-`exec` and `artisan` read their options before the command: `-s`/`--service` and `-u`/`--user`. Everything after it is passed to the container as is: `dockyard exec ls -la` passes `-la` to `ls`. From a subfolder of the project, `exec` and `shell` work in the matching folder of the container, if it is mounted there; `artisan`, always at the project's root. The container has to be running.
+`exec` and `artisan` read their options before the command: `-s`/`--service` and `-u`/`--user`, and those of `docker exec`. Everything after it is passed to the container as is: `dockyard exec ls -la` passes `-la` to `ls`. From a subfolder of the project, `exec` and `shell` work in the matching folder of the container, if it is mounted there; `artisan`, always at the project's root. The container has to be running.
+
+| Option | What it does | In |
+|---|---|---|
+| `-i`, `--interactive` | Keeps standard input open: the command reads what comes through a pipe. | `exec`, `artisan` |
+| `-t`, `--tty` | Gives it a [terminal](../glossary.md#tty) (pseudo-TTY): colors and columns, without reading input. | `exec`, `artisan` |
+| `-d`, `--detach` | Runs it in the background and returns at once. Doesn't combine with `-i` or `-t`. | `exec` |
+| `-e`, `--env KEY=value` | An environment variable for the command; repeat it for several. | `exec` |
+| `-w`, `--workdir folder` | The container folder it runs in, instead of the one matching the current folder. | `exec` |
+
+Without `-i` or `-t`, `dockyard` decides on its own: in a terminal it behaves like `-it` (a shell or `tinker` work) and in a pipe or a script, like `-i`. With either of them, what you pass rules, as in `docker exec`. `-it` with input from a pipe fails: drop `-t`. In the table of subcommands, `-e` shows as `--container-env=`, its name in artisan.
 
 ## Aliases
 

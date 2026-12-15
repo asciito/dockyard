@@ -15,13 +15,16 @@ trait RunsContainerCommands
      * Run $command (a shell when empty) in a running container of a
      * registered project, attached to the terminal. From a subfolder of the
      * project, the command runs in the matching folder of the container
-     * when the project is bind-mounted. Returns the command's exit code.
+     * when the project is bind-mounted; $workdir, a folder of the container,
+     * wins over it. $env are `KEY=value` variables for the command. Returns
+     * the command's exit code.
      *
      * @param  list<string>  $command
+     * @param  list<string>  $env
      */
-    public function exec(Project $project, array $command, ?string $service = null, ?string $cwd = null, ?string $user = null, TerminalMode $terminal = TerminalMode::Attached): int
+    public function exec(Project $project, array $command, ?string $service = null, ?string $cwd = null, ?string $user = null, TerminalMode $terminal = TerminalMode::Attached, array $env = [], ?string $workdir = null): int
     {
-        return $this->terminal->exec($project, $command, $service, $cwd, $user, $terminal);
+        return $this->terminal->exec($project, $command, $service, $cwd, $user, $terminal, $env, $workdir);
     }
 
     /**

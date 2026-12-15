@@ -278,8 +278,9 @@ class DockerProcess
 
     /**
      * Run docker with $args from this terminal (no timeout) and return its
-     * exit code. Attached, the process gets the terminal itself; piped,
-     * stdin and output go through this process.
+     * exit code. With a pseudo-terminal, the process gets this terminal
+     * itself (when there is one); otherwise its output goes through this
+     * process, and so does stdin when the mode reads input.
      *
      * @param  list<string>  $args
      */
@@ -288,11 +289,12 @@ class DockerProcess
         $command = [$this->binary(), ...$args];
         $process = Process::path($cwd)->forever();
 
-        if ($terminal === TerminalMode::Attached) {
+        if ($terminal === TerminalMode::Attached || ($terminal === TerminalMode::TtyOnly && stream_isatty(STDOUT))) {
             $result = $process->env($this->terminalEnv())->tty()->run($command);
         } else {
             $forward = fn (string $type, string $line) => fwrite($type === 'err' ? STDERR : STDOUT, $line);
-            $result = $process->env($this->env())->input(STDIN)->run($command, $forward);
+            $process = $process->env($terminal->hasTty() ? $this->terminalEnv() : $this->env());
+            $result = ($terminal->readsInput() ? $process->input(STDIN) : $process)->run($command, $forward);
         }
 
         return $result->exitCode() ?? 1;

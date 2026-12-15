@@ -62,7 +62,7 @@ test('a command that does not start the project does not offer', function () {
 });
 
 test('exec offers to register the folder too', function () {
-    $this->artisan('dockyard:exec', ['cmd' => ['ls'], '--cwd' => $this->path, '--no-tty' => true])
+    $this->artisan('dockyard:exec', ['cmd' => ['ls'], '--cwd' => $this->path, '--interactive' => true])
         ->expectsConfirmation('Register it as shop.localhost with its compose file?', 'no')
         ->expectsOutputToContain('This folder is not a Dockyard project')
         ->assertFailed();

@@ -38,11 +38,14 @@ final class ProjectTerminal
      * Run $command (a shell when empty) in a running container of a
      * registered project, attached to the terminal. From a subfolder of the
      * project, the command runs in the matching folder of the container
-     * when the project is bind-mounted. Returns the command's exit code.
+     * when the project is bind-mounted; $workdir, a folder of the container,
+     * wins over it. $env are `KEY=value` variables for the command. Returns
+     * the command's exit code.
      *
      * @param  list<string>  $command
+     * @param  list<string>  $env
      */
-    public function exec(Project $project, array $command, ?string $service = null, ?string $cwd = null, ?string $user = null, TerminalMode $terminal = TerminalMode::Attached): int
+    public function exec(Project $project, array $command, ?string $service = null, ?string $cwd = null, ?string $user = null, TerminalMode $terminal = TerminalMode::Attached, array $env = [], ?string $workdir = null): int
     {
         $report = $this->compose->inspect($project);
 
@@ -60,11 +63,15 @@ final class ProjectTerminal
             throw new DockyardException('The [:service] container of :name is not running. Start it with `dockyard up`.', ['service' => $service, 'name' => $project->name]);
         }
 
-        $workdir = $cwd !== null ? $this->containerPath($project, $report, $service, $cwd) : null;
+        if ($workdir === null || $workdir === '') {
+            $workdir = $cwd !== null ? $this->containerPath($project, $report, $service, $cwd) : null;
+        }
 
         $args = [
             'exec',
-            ...($terminal === TerminalMode::Attached ? $this->terminalEnv() : ['-T']),
+            ...$terminal->composeExecFlags(),
+            ...($terminal->hasTty() ? self::terminalEnv() : []),
+            ...array_merge(...array_map(fn (string $variable) => ['--env', $variable], $env)),
             ...($user !== null && $user !== '' ? ['--user', $user] : []),
             ...($workdir !== null ? ['--workdir', $workdir] : []),
             $service,
@@ -127,12 +134,13 @@ final class ProjectTerminal
     }
 
     /**
-     * Colors for an attached terminal. Images rarely know the host's own
-     * terminal (e.g. xterm-ghostty), but all of them know xterm-256color.
+     * Colors for a pseudo-terminal, as `--env` flags of `docker exec` and
+     * `docker run`. Images rarely know the host's own terminal (e.g.
+     * xterm-ghostty), but all of them know xterm-256color.
      *
      * @return list<string>
      */
-    private function terminalEnv(): array
+    public static function terminalEnv(): array
     {
         $term = (string) getenv('TERM');
         $colorTerm = (string) getenv('COLORTERM');

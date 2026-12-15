@@ -1157,5 +1157,7 @@
     "the operation": "la operación",
     "this page comes from the Dockyard router, not from your app.": "esta página la genera el router de Dockyard, no tu aplicación.",
     "{1} :count selected|[2,*] :count selected": "{1} :count seleccionado|[2,*] :count seleccionados",
-    "{1} Removed :count time.|[0,*] Removed :count times.": "{1} Eliminado :count vez.|[0,*] Eliminado :count veces."
+    "{1} Removed :count time.|[0,*] Removed :count times.": "{1} Eliminado :count vez.|[0,*] Eliminado :count veces.",
+    "-d cannot be combined with -i or -t: a command in the background has no terminal.": "-d no se puede combinar con -i ni con -t: un comando en segundo plano no tiene terminal.",
+    "The input is not a terminal: drop -t to read it from a pipe.": "La entrada no es una terminal: quita -t para leerla de una tubería."
 }
