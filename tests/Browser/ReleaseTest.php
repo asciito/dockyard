@@ -37,7 +37,8 @@ it('listens to the window only while a tooltip is open', function () {
 
             const trigger = document.createElement('button');
             trigger.id = 'probe-trigger';
-            trigger.style.cssText = 'position: fixed; top: 5rem; left: 5rem';
+            // Clear of the sidebar, which sits above what the page puts over it.
+            trigger.style.cssText = 'position: fixed; top: 5rem; left: 20rem';
             trigger.innerHTML = 'Sonda<span popover="manual" data-position="bottom" x-data="dockTooltip" :style="placement">Pista</span>';
             document.body.append(trigger);
 

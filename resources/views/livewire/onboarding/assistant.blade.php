@@ -5,7 +5,7 @@
 
     @if ($step === 'welcome')
         {{-- Alone in the window, centred in it: nothing scrolls on the welcome. --}}
-        <div class="fixed inset-x-0 top-10 bottom-0 flex items-center justify-center px-6">
+        <div class="fixed inset-0 flex items-center justify-center px-6">
             <dock:empty-state
                 icon="sparkles"
                 :level="1"

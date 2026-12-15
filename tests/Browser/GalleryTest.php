@@ -170,33 +170,73 @@ it('keeps the selected tab when its tabs appear with the flyout', function () {
         ->assertNoJavaScriptErrors();
 });
 
+// The system draws and drags the title bar. Electron keeps a drag zone where it was until the window
+// lays out again, so one in the page would end up over the controls that scroll or open under it.
+it('has no drag zones, with or without a modal open', function (?string $trigger) {
+    $page = gallery('light');
+
+    if ($trigger !== null) {
+        $page->click($trigger)->assertVisible('dialog[open]');
+    }
+
+    $page->assertScript('[...document.querySelectorAll("*")].some((element) => getComputedStyle(element).getPropertyValue("app-region") === "drag")', false);
+})->with([null, 'Abrir diálogo', 'Abrir panel lateral']);
+
 /**
- * A JavaScript expression with the computed `app-region` of the first element that matches the selector.
+ * A JavaScript expression that waits up to two seconds for the condition to hold, and gives whether it did.
  */
-function appRegion(string $selector): string
+function eventually(string $condition): string
 {
-    return 'getComputedStyle(document.querySelector('.json_encode($selector).')).getPropertyValue("app-region")';
+    return "new Promise((resolve) => { const start = Date.now(); const check = () => (({$condition}) || Date.now() - start > 2000) ? resolve({$condition}) : requestAnimationFrame(check); check(); })";
 }
 
-// Electron keeps a drag zone where it was until the window lays out again: one that moves with
-// the page would end up over the controls that scroll under it, and swallow their clicks.
-it('drags the window only by the window bar, never by the page header that scrolls', function () {
+/**
+ * A JavaScript expression with the distance from the top of the window of the first element that matches the selector.
+ */
+function topOf(string $selector): string
+{
+    return 'Math.round(document.querySelector('.json_encode($selector).').getBoundingClientRect().top)';
+}
+
+it('keeps the floating button of the sidebar in view while the page scrolls', function (int $width, string $button) {
+    $page = gallery('light')->resize($width, 640);
+
+    $page->script('window.scrollTo({ top: 2000, behavior: "instant" })');
+
+    $page->assertScript('window.scrollY > 0', true)
+        ->assertVisible($button)
+        ->assertScript(topOf($button), 12);
+})->with([
+    'below lg' => [960, '[data-dock-sidebar-open-button]'],
+    'from lg' => [1240, '[data-dock-sidebar-collapse]'],
+]);
+
+it('leaves room in the page header for the floating button below lg', function () {
     gallery('light')
-        ->assertScript(appRegion('[data-dock-titlebar]'), 'drag')
-        ->assertScript(appRegion('[data-dock-page-header]').' === "drag"', false);
+        ->resize(960, 640)
+        ->assertScript('document.querySelector("[data-dock-sidebar-open-button]").getBoundingClientRect().right < document.querySelector("[data-dock-page-title]").getBoundingClientRect().left', true);
 });
 
-// A modal sits in the top layer, over the window bar, but Electron still draws the drag zone
-// under it: the controls of the modal that fall on the bar would not take the clicks.
-it('stops dragging by the window bar while a modal is open', function (string $trigger) {
+it('opens the sidebar drawer from its floating button and closes it from the one on its edge', function () {
     gallery('light')
-        ->click($trigger)
-        ->assertVisible('dialog[open]')
-        ->assertScript(appRegion('[data-dock-titlebar]'), 'no-drag')
-        ->click('dialog[open] [data-dock-modal-close]')
-        ->assertNotPresent('dialog[open]')
-        ->assertScript(appRegion('[data-dock-titlebar]'), 'drag');
-})->with(['Abrir diálogo', 'Abrir panel lateral']);
+        ->resize(960, 640)
+        ->click('[data-dock-sidebar-open-button]')
+        ->assertVisible('[data-dock-sidebar-close-button]')
+        ->assertScript(eventually('document.activeElement?.closest("#dock-sidebar") !== null'), true)
+        ->click('[data-dock-sidebar-close-button]')
+        ->assertVisible('[data-dock-sidebar-open-button]')
+        ->assertScript(eventually('document.activeElement?.hasAttribute("data-dock-sidebar-open-button") === true'), true);
+});
+
+it('folds the sidebar from its floating button and gives the focus to the one that unfolds it', function () {
+    gallery('light')
+        ->resize(1240, 800)
+        ->click('[data-dock-sidebar-collapse]')
+        ->assertVisible('[data-dock-sidebar-expand]')
+        ->assertScript(eventually('document.activeElement?.hasAttribute("data-dock-sidebar-expand") === true'), true)
+        ->click('[data-dock-sidebar-expand]')
+        ->assertVisible('[data-dock-sidebar-collapse]');
+});
 
 it('keeps the page behind an open modal still, and where it was once the modal closes', function (string $trigger) {
     $page = gallery('light')->assertScript('getComputedStyle(document.documentElement).overflowY', 'visible');
@@ -220,7 +260,7 @@ it('keeps the page behind an open modal still, and where it was once the modal c
 it('keeps the page behind the open sidebar drawer still', function () {
     gallery('light')
         ->resize(960, 640)
-        ->click('[aria-label="Abrir barra lateral"]')
+        ->click('[data-dock-sidebar-open-button]')
         ->assertVisible('#dock-sidebar')
         ->assertScript('getComputedStyle(document.documentElement).overflowY', 'hidden')
         ->keys('#dock-sidebar [aria-current="page"]', 'Escape')

@@ -113,32 +113,17 @@
 /*
  * The window has a sidebar that folds (componentes.md#sidebar), and the desktop sidebar is folded
  * to its icons. The marker sits on <html>, set before the first paint from the stored choice, and
- * only counts for a collapsible sidebar. They reach outside the sidebar, for the window bar's
- * buttons. Use them with lg: the sidebar below lg is a drawer that always shows its labels.
+ * only counts for a collapsible sidebar. They reach outside the sidebar, for what sits at its
+ * foot or beside it. Use them with lg: the sidebar below lg is a drawer that always shows its labels.
  */
 @custom-variant sidebar-collapsible (&:where(:root:has([data-dock-sidebar][data-collapsible]) *));
 @custom-variant sidebar-collapsed (&:where([data-dock-sidebar-collapsed]:has([data-dock-sidebar][data-collapsible]) *));
 
 /*
- * A window drag zone (app-drag) would swallow the clicks of the controls inside it: they stay
- * clickable without each view having to add app-no-drag (patrones.md#ventana-principal).
+ * A window with a sidebar (componentes.md#sidebar): below lg its floating button sits over the top left
+ * corner of the content, and what starts there makes room for it.
  */
-.app-drag :is(a[href], button, input, select, textarea, summary, label, [tabindex]) {
-    -webkit-app-region: no-drag;
-}
-
-/*
- * Electron keeps the drag zones where they were laid out and draws them regardless of what covers
- * them. Only what never moves drags the window: the window bar and the cover modal. A zone in
- * content that scrolls would stay behind over the controls that scroll under it and swallow their
- * clicks until the window lays out again (patrones.md#ventana-principal).
- *
- * An open modal sits in the top layer, over the window bar (and over a cover modal): while one is
- * open, those zones stop dragging, or they would swallow the clicks of its controls.
- */
-:root:has([data-dock-modal][open]:not([data-variant='cover'])) .app-drag {
-    -webkit-app-region: no-drag;
-}
+@custom-variant with-sidebar (&:where(:root:has([data-dock-sidebar]) *));
 
 /*
  * The page behind an open modal or the open sidebar drawer stays still: the wheel and the trackpad

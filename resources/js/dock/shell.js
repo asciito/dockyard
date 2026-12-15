@@ -1,10 +1,10 @@
 /*
  * <dock:app-shell> and <dock:sidebar> (resources/views/dock/app-shell.blade.php).
  *
- * Below lg the sidebar is a drawer: the window bar's button toggles
- * `sidebarOpen`, which shows it; x-trap keeps the
- * focus inside and makes the rest inert, and it closes when the window grows
- * to lg. From lg a collapsible sidebar folds to its icons: the choice is
+ * Below lg the sidebar is a drawer: its floating buttons open and close it
+ * through `sidebarOpen`; x-trap keeps the focus inside and makes the rest
+ * inert, closing gives the focus back to the button that opens it, and it
+ * closes when the window grows to lg. From lg a collapsible sidebar folds to its icons: the choice is
  * stored, and mirrored on <html> as `data-dock-sidebar-collapsed`, which the
  * head of the page also sets before the first paint.
  *
@@ -78,12 +78,17 @@ registerAlpineData('dockShell', function () {
             WIDE.removeEventListener('change', this.closeWhenWide);
         },
 
+        // The button that opens the drawer is hidden while it is open, so x-trap cannot give it the
+        // focus back: it takes it once it shows again.
         closeSidebar() {
             this.sidebarOpen = false;
+            this.$nextTick(() => document.querySelector('[data-dock-sidebar-open-button]')?.focus());
         },
 
-        toggleSidebar() {
-            this.sidebarOpen = !this.sidebarOpen;
+        // x-trap may give the focus to the opening button before it hides: the closing one takes it.
+        openSidebar() {
+            this.sidebarOpen = true;
+            this.$nextTick(() => document.querySelector('[data-dock-sidebar-close-button]')?.focus());
         },
 
         // The button that was pressed hides: the focus moves to the one that takes its place.

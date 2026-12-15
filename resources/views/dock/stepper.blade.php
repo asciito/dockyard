@@ -61,9 +61,9 @@
     {{
         $attributes->class([
             'flex flex-col gap-3',
-            // Below the window bar while the page scrolls: as wide as its column, on the canvas, below lg;
+            // At the top of the window while the page scrolls: as wide as its column, on the canvas, below lg;
             // beside the step, from lg.
-            'sticky top-10 z-(--z-header) border-b border-subtle bg-canvas py-3 lg:top-18 lg:border-0 lg:bg-transparent lg:py-0' => $sticky,
+            'sticky top-0 z-(--z-header) border-b border-subtle bg-canvas py-3 lg:top-8 lg:border-0 lg:bg-transparent lg:py-0' => $sticky,
         ])
     }}
     aria-label="{{ $label ?? __('Progress') }}"

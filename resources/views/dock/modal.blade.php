@@ -30,7 +30,7 @@
     $variantClasses = match ($variant) {
         'dialog' => 'm-auto rounded-xl bg-surface-raised shadow-lg '.$dialogWidth,
         'flyout' => 'inset-y-2 end-2 start-auto m-0 h-auto max-h-none w-panel-md rounded-xl bg-surface-raised shadow-lg',
-        'cover' => 'inset-0 m-0 size-full max-h-none max-w-none bg-canvas app-drag',
+        'cover' => 'inset-0 m-0 size-full max-h-none max-w-none bg-canvas',
         default => throw new InvalidArgumentException("Unknown modal variant [{$variant}]. Use dialog, flyout or cover."),
     };
 
@@ -66,7 +66,7 @@
         ])
     >
         @if ($title !== null || $description !== null || isset($header))
-            <div @class(['shrink-0 space-y-1 px-6 pb-4', 'pe-14' => $dismissible, 'w-panel-sm app-no-drag' => $cover])>
+            <div @class(['shrink-0 space-y-1 px-6 pb-4', 'pe-14' => $dismissible, 'w-panel-sm' => $cover])>
                 @if ($title !== null)
                     <dock:heading
                         :level="2"
@@ -89,7 +89,7 @@
         @endif
 
         <div
-            @class(['px-6', 'min-h-0 flex-1 overflow-y-auto' => $variant === 'flyout', 'w-panel-sm app-no-drag' => $cover])
+            @class(['px-6', 'min-h-0 flex-1 overflow-y-auto' => $variant === 'flyout', 'w-panel-sm' => $cover])
             data-dock-modal-body
         >
             {{ $slot }}
@@ -97,7 +97,7 @@
 
         @isset($footer)
             <div
-                {{ $footer->attributes->class(['flex shrink-0 items-center gap-2 p-6', $cover ? 'justify-center app-no-drag' : 'justify-end']) }}
+                {{ $footer->attributes->class(['flex shrink-0 items-center gap-2 p-6', $cover ? 'justify-center' : 'justify-end']) }}
             >
                 {{ $footer }}
             </div>

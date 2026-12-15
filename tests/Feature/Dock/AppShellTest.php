@@ -5,8 +5,6 @@
  * parts, and the appearance.
  */
 
-use Dom\Node;
-
 function mainWindow(string $sidebarAttributes = 'collapsible'): string
 {
     return <<<BLADE
@@ -52,38 +50,65 @@ test('the app shell starts with a link that skips to the content', function () {
         ->and(trim($skip->textContent))->toBe('Saltar al contenido');
 });
 
-test('the window bar is always visible above the sidebar and leaves room for the macOS buttons', function () {
+test('the main window leaves the title bar to the system: no window bar and no drag zones', function () {
     $document = renderDock(mainWindow());
-    $bar = $document->querySelector('[data-dock-titlebar]');
 
-    expect($bar->localName)->toBe('header')
-        ->and($bar->classList->contains('fixed'))->toBeTrue()
-        ->and($bar->classList->contains('z-(--z-titlebar)'))->toBeTrue()
-        ->and($bar->classList->contains('lg:hidden'))->toBeFalse()
-        ->and($bar->classList->contains('ps-20'))->toBeTrue()
-        ->and($bar->classList->contains('app-drag'))->toBeTrue()
-        ->and($bar->textContent)->toContain('Proyectos')
-        ->and($bar->compareDocumentPosition($document->getElementById('dock-sidebar')) & Node::DOCUMENT_POSITION_FOLLOWING)->toBeTruthy();
+    expect($document->querySelector('[data-dock-titlebar]'))->toBeNull()
+        ->and($document->querySelector('.app-drag'))->toBeNull()
+        ->and($document->documentElement->classList->contains('scroll-pt-10'))->toBeFalse()
+        ->and($document->querySelector('#dock-sidebar > [aria-hidden="true"].h-10'))->toBeNull();
 });
 
-test('below lg the window bar opens and closes the sidebar', function () {
-    $toggle = renderDock(mainWindow())->querySelector('[data-dock-titlebar] [aria-label="Abrir barra lateral"]');
+test('below lg a floating button opens the sidebar and another on its edge closes it', function () {
+    $document = renderDock(mainWindow());
+    $open = $document->querySelector('#dock-sidebar [data-dock-sidebar-open-button]');
+    $close = $document->querySelector('#dock-sidebar [data-dock-sidebar-close-button]');
 
-    expect($toggle->classList->contains('lg:hidden'))->toBeTrue()
-        ->and($toggle->getAttribute('aria-controls'))->toBe('dock-sidebar')
-        ->and($toggle->getAttribute('aria-expanded'))->toBe('false')
-        ->and($toggle->getAttribute('x-bind:aria-expanded'))->toBe("sidebarOpen ? 'true' : 'false'")
-        ->and($toggle->getAttribute('x-on:click'))->toBe('toggleSidebar()');
+    expect($open->getAttribute('aria-label'))->toBe('Abrir barra lateral')
+        ->and($open->getAttribute('aria-controls'))->toBe('dock-sidebar')
+        ->and($open->getAttribute('aria-expanded'))->toBe('false')
+        ->and($open->getAttribute('x-on:click'))->toBe('openSidebar()')
+        ->and($open->classList->contains('lg:hidden'))->toBeTrue()
+        ->and($open->classList->contains('group-data-open/sidebar:hidden'))->toBeTrue()
+        ->and($open->classList->contains('max-lg:visible'))->toBeTrue()
+        ->and($open->classList->contains('-end-10'))->toBeTrue()
+        ->and($open->querySelector('[popover]')->textContent)->toBe('Abrir barra lateral')
+        ->and($close->getAttribute('aria-label'))->toBe('Cerrar barra lateral')
+        ->and($close->getAttribute('aria-expanded'))->toBe('true')
+        ->and($close->getAttribute('x-on:click'))->toBe('closeSidebar()')
+        ->and($close->classList->contains('lg:hidden'))->toBeTrue()
+        ->and($close->classList->contains('not-group-data-open/sidebar:hidden'))->toBeTrue()
+        ->and($close->classList->contains('-end-4'))->toBeTrue();
 });
 
-test('an app shell without a sidebar has an empty window bar', function () {
+test('the floating buttons of the sidebar are round, raised and stay with it above the sticky header', function () {
+    $document = renderDock(mainWindow());
+    $sidebar = $document->getElementById('dock-sidebar');
+    $buttons = $sidebar->querySelectorAll('[data-dock-sidebar-button]');
+
+    expect($buttons->length)->toBe(4)
+        ->and($sidebar->classList->contains('group/sidebar'))->toBeTrue()
+        ->and($sidebar->classList->contains('lg:z-(--z-sidebar)'))->toBeTrue();
+
+    foreach ($buttons as $button) {
+        expect($button->localName)->toBe('button')
+            ->and($button->getAttribute('type'))->toBe('button')
+            ->and($button->classList->contains('absolute'))->toBeTrue()
+            ->and($button->classList->contains('top-3'))->toBeTrue()
+            ->and($button->classList->contains('size-control-sm'))->toBeTrue()
+            ->and($button->classList->contains('rounded-full'))->toBeTrue()
+            ->and($button->classList->contains('bg-surface-raised'))->toBeTrue()
+            ->and($button->classList->contains('shadow-md'))->toBeTrue()
+            ->and($button->classList->contains('focus-visible:focus-ring'))->toBeTrue()
+            ->and($button->querySelector('svg')->getAttribute('aria-hidden'))->toBe('true');
+    }
+});
+
+test('an app shell without a sidebar has no sidebar buttons', function () {
     $document = renderDock('<dock:app-shell><p>Sola</p></dock:app-shell>');
-    $bar = $document->querySelector('[data-dock-titlebar]');
 
     expect($document->title)->toBe('Dockyard')
-        ->and($bar->getAttribute('aria-hidden'))->toBe('true')
-        ->and($bar->classList->contains('app-drag'))->toBeTrue()
-        ->and($bar->childElementCount)->toBe(0)
+        ->and($document->querySelector('[data-dock-titlebar]'))->toBeNull()
         ->and($document->querySelector('[aria-controls="dock-sidebar"]'))->toBeNull();
 });
 
@@ -118,23 +143,25 @@ test('the sidebar is a named landmark, so its brand and foot are in one', functi
         ->and($sidebar->textContent)->toContain('Router');
 });
 
-test('from lg the window bar has a button to fold the sidebar and another to unfold it', function () {
+test('from lg the sidebar has a floating button to fold it and another to unfold it', function () {
     $document = renderDock(mainWindow());
-    $collapse = $document->querySelector('[data-dock-titlebar] [data-dock-sidebar-collapse]');
-    $expand = $document->querySelector('[data-dock-titlebar] [data-dock-sidebar-expand]');
+    $collapse = $document->querySelector('#dock-sidebar [data-dock-sidebar-collapse]');
+    $expand = $document->querySelector('#dock-sidebar [data-dock-sidebar-expand]');
 
     expect($document->getElementById('dock-sidebar')->hasAttribute('data-collapsible'))->toBeTrue()
-        ->and($document->querySelector('#dock-sidebar button'))->toBeNull()
         ->and($collapse->getAttribute('aria-label'))->toBe('Plegar barra lateral')
         ->and($collapse->getAttribute('aria-expanded'))->toBe('true')
         ->and($collapse->getAttribute('aria-controls'))->toBe('dock-sidebar')
         ->and($collapse->getAttribute('x-on:click'))->toBe('collapseSidebar()')
+        ->and($collapse->classList->contains('max-lg:hidden'))->toBeTrue()
         ->and($collapse->classList->contains('lg:sidebar-collapsed:hidden'))->toBeTrue()
+        ->and($collapse->classList->contains('-end-4'))->toBeTrue()
         ->and($expand->getAttribute('aria-label'))->toBe('Desplegar barra lateral')
         ->and($expand->getAttribute('aria-expanded'))->toBe('false')
         ->and($expand->getAttribute('x-on:click'))->toBe('expandSidebar()')
         ->and($expand->classList->contains('max-lg:hidden'))->toBeTrue()
-        ->and($expand->classList->contains('lg:not-sidebar-collapsed:hidden'))->toBeTrue();
+        ->and($expand->classList->contains('lg:not-sidebar-collapsed:hidden'))->toBeTrue()
+        ->and($expand->classList->contains('-end-4'))->toBeTrue();
 });
 
 test('a sidebar that is not collapsible hides the buttons that fold it', function () {

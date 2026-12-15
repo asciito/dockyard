@@ -1,8 +1,8 @@
 /*
  * A sticky <dock:page-header> (resources/views/dock/page-header.blade.php).
  *
- * `stuck` is true once the page has scrolled and the header holds below the
- * window bar (its sticky `top`), so it gets its background, border and
+ * `stuck` is true once the page has scrolled and the header holds at the top
+ * of the window (its sticky `top`), so it gets its background, border and
  * shadow only then.
  */
 import { registerAlpineData } from './alpine';

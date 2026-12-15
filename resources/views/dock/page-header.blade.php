@@ -1,11 +1,10 @@
 {{--
     The header of a view, first inside the app-shell's content: breadcrumbs, the view's only
     h1, its state and actions, and optionally its tabs. It reaches the edges of the content
-    padding on its own, so views never copy that padding as negative margins. It does not drag the
-    window: it scrolls with the page, and a drag zone that moves would swallow the clicks of what
-    scrolls under it (dock.css).
+    padding on its own, so views never copy that padding as negative margins. Below lg, in a window
+    with a sidebar, it leaves room on the left for the sidebar's floating button.
 
-    With `sticky` it stays right below the window bar while the page scrolls, and once it leaves its place it
+    With `sticky` it stays at the top of the window while the page scrolls, and once it leaves its place it
     gets the canvas background, a border and a shadow (resources/js/dock/page-header.js).
 --}}
 @props([
@@ -22,9 +21,9 @@
 <header
     {{
         $attributes->class([
-            '-mx-6 -mt-6 mb-6 border-b border-transparent px-6 pt-6 lg:-mx-8 lg:-mt-8 lg:px-8 lg:pt-8',
+            '-mx-6 -mt-6 mb-6 border-b border-transparent px-6 pt-6 max-lg:with-sidebar:ps-12 lg:-mx-8 lg:-mt-8 lg:px-8 lg:pt-8',
             'pb-4' => ! isset($tabs),
-            'sticky top-10 z-(--z-header) transition-[background-color,border-color,box-shadow] duration-(--duration-fast) motion-reduce:transition-none' => $sticky,
+            'sticky top-0 z-(--z-header) transition-[background-color,border-color,box-shadow] duration-(--duration-fast) motion-reduce:transition-none' => $sticky,
             'data-stuck:border-subtle data-stuck:bg-canvas data-stuck:shadow-xs' => $sticky,
         ])
     }}
