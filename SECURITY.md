@@ -4,7 +4,7 @@
 
 ## Versiones con soporte
 
-Solo se corrigen la última versión publicada y la rama `main`. La primera, la 0.1.0, todavía no se ha publicado: hasta entonces, solo `main`. Si usas una anterior, comprueba antes que el fallo sigue en la última.
+Solo se corrigen la última versión publicada y la rama `main`. Si usas una anterior, comprueba antes que el fallo sigue en la última.
 
 ## Cómo avisar de un fallo
 

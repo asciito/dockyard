@@ -13,7 +13,7 @@ You don't need to install anything beforehand: not Homebrew, not Docker, not [mk
 
 ## Download and install
 
-1. Download the [DMG](../glossary.md#dmg) of the latest version from the [repository's releases page](https://github.com/asciito/dockyard/releases). It is named `Dockyard-<version>-arm64.dmg`; for example, `Dockyard-0.1.0-arm64.dmg`.
+1. Download the [DMG](../glossary.md#dmg) of the latest version from the [repository's releases page](https://github.com/asciito/dockyard/releases). It is named `Dockyard-<version>-arm64.dmg`; for example, `Dockyard-0.2.0-arm64.dmg`.
 2. Open it and drag **Dockyard** to the **Applications** folder.
 3. Remove the quarantine mark, as explained in [Open an unsigned app](#open-an-unsigned-app). While the app is not signed, macOS won't open it without this step.
 4. Open Dockyard from Applications. The first time, the setup assistant opens: follow [First run](first-run.md).
@@ -22,7 +22,7 @@ Leave the app in Applications. The `dockyard` command and the option to open Doc
 
 ## Open an unsigned app
 
-Dockyard 0.1.0 is not yet signed with an Apple developer certificate and hasn't gone through [notarization](../glossary.md#notarizacion). macOS puts the [quarantine](../glossary.md#cuarentena) mark on everything you download, and [Gatekeeper](../glossary.md#gatekeeper) checks apps with that mark when you open them. With an unsigned app, the warning says the app “is damaged and can’t be opened” and offers to move it to the Trash. The app is not damaged: that is what macOS says about an app it can't verify.
+Dockyard is not yet signed with an Apple developer certificate and hasn't gone through [notarization](../glossary.md#notarizacion). macOS puts the [quarantine](../glossary.md#cuarentena) mark on everything you download, and [Gatekeeper](../glossary.md#gatekeeper) checks apps with that mark when you open them. With an unsigned app, the warning says the app “is damaged and can’t be opened” and offers to move it to the Trash. The app is not damaged: that is what macOS says about an app it can't verify.
 
 In earlier versions of macOS, Control-click → **Open** let you open it anyway. macOS 15 removed that shortcut. What works is removing the quarantine mark from the app, from the Terminal:
 

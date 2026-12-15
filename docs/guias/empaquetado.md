@@ -82,8 +82,8 @@ El repositorio es privado hasta que la app esté completa, así que por ahora la
 3. Fusiona en `main` y crea la etiqueta allí:
 
    ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag v0.2.0
+   git push origin v0.2.0
    ```
 
 4. El flujo `release.yml` comprueba que la etiqueta coincide con `NATIVEPHP_APP_VERSION` de `.env.example`, construye en un runner de macOS 15, pasa `bundle:check` y sube los instalables a una **versión en borrador** de esa etiqueta (unos 4 minutos). Si la versión ya existe, sustituye sus archivos.
@@ -123,7 +123,7 @@ Probar el teardown (puntos 6 y 7) detiene el router real de la máquina: hazlo s
 
 ## Pendiente de comprobar en la app firmada
 
-La versión 0.1.0 se construyó sin firmar, así que la primera versión firmada pasa la lista completa. Hay puntos que nunca se han comprobado sobre una app empaquetada:
+Las versiones 0.1.0 y 0.2.0 se construyeron sin firmar, así que la primera versión firmada pasa la lista completa. Hay puntos que nunca se han comprobado sobre una app empaquetada:
 
 - Los que dependen de la firma: 10, 13 y 21. Con la firma se enciende también el actualizador (ver [Actualizaciones](#actualizaciones)).
 - El DMG: la firma y la notarización de electron-builder cubren la app, que `build.sh` copia tal cual dentro del DMG, pero no el DMG que crea `build.sh`. Para que el DMG también vaya firmado y notarizado, `build.sh` tendrá que firmarlo, notarizarlo y graparle el ticket (`xcrun stapler staple`). Con el actualizador encendido, `latest-mac.yml` puede llevar el hash del DMG de electron-builder: hay que comprobarlo y, si lo lleva, actualizarlo.
@@ -137,4 +137,5 @@ En las unidades de 1024 que da `bundle:check`.
 
 | Versión | Firmada | DMG | Zip |
 |---|---|---|---|
-| 0.1.0 (build del 2026-12-08, sin publicar) | No | 155,3 MB | 153,8 MB |
+| 0.1.0 (build del 2026-12-08) | No | 155,3 MB | 153,8 MB |
+| 0.2.0 (build del 2026-12-14, DMG de `dmgbuild`) | No | 154,4 MB | 153,8 MB |

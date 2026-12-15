@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-Only the latest published version and the `main` branch get fixes. The first one, 0.1.0, hasn't been published yet: until then, only `main`. If you use an older one, first check that the issue is still there in the latest.
+Only the latest published version and the `main` branch get fixes. If you use an older one, first check that the issue is still there in the latest.
 
 ## How to report an issue
 

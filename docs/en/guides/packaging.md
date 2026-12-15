@@ -82,8 +82,8 @@ The repository is private until the app is complete, so for now the releases are
 3. Merge into `main` and create the tag there:
 
    ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag v0.2.0
+   git push origin v0.2.0
    ```
 
 4. The `release.yml` workflow checks that the tag matches `NATIVEPHP_APP_VERSION` in `.env.example`, builds on a macOS 15 runner, passes `bundle:check` and uploads the installers to a **draft release** for that tag (about 4 minutes). If the release already exists, it replaces its files.
@@ -123,7 +123,7 @@ Testing the teardown (items 6 and 7) stops the machine's real router: do it know
 
 ## Pending checks on the signed app
 
-Version 0.1.0 was built unsigned, so the first signed version goes through the full list. Some items have never been checked on a packaged app:
+Versions 0.1.0 and 0.2.0 were built unsigned, so the first signed version goes through the full list. Some items have never been checked on a packaged app:
 
 - The ones that depend on the signature: 10, 13 and 21. Signing also turns on the updater (see [Updates](#updates)).
 - The DMG: electron-builder's signing and notarization cover the app, which `build.sh` copies untouched into the DMG, but not the DMG `build.sh` creates. For the DMG to be signed and notarized too, `build.sh` will have to sign it, notarize it and staple the ticket (`xcrun stapler staple`). With the updater on, `latest-mac.yml` may carry the hash of electron-builder's DMG: check it and, if it does, update it.
@@ -137,4 +137,5 @@ In the 1024-based units that `bundle:check` reports.
 
 | Version | Signed | DMG | Zip |
 |---|---|---|---|
-| 0.1.0 (build of 2026-12-08, unpublished) | No | 155.3 MB | 153.8 MB |
+| 0.1.0 (build of 2026-12-08) | No | 155.3 MB | 153.8 MB |
+| 0.2.0 (build of 2026-12-14, DMG from `dmgbuild`) | No | 154.4 MB | 153.8 MB |
