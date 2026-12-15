@@ -254,6 +254,17 @@ class Docker
     }
 
     /**
+     * Run docker with $args (a `run`) from this terminal (no timeout) and
+     * return its exit code, as composeAttached() does.
+     *
+     * @param  list<string>  $args
+     */
+    public function runAttached(array $args, string $cwd, TerminalMode $terminal): int
+    {
+        return $this->process->runInTerminal($args, $cwd, $terminal);
+    }
+
+    /**
      * @param  list<string>  $files
      * @return list<string>
      */
@@ -479,7 +490,7 @@ class Docker
      *
      * @throws DockyardException when Docker does not answer in time
      */
-    private function networkExists(string $network): bool
+    public function networkExists(string $network): bool
     {
         return $this->process->query(['network', 'inspect', $network], 15)->successful();
     }

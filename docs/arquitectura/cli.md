@@ -81,6 +81,7 @@ Cada orden del script y el comando artisan que ejecuta. Sus alias están en el [
 | `exec`, `artisan` | `dockyard:exec` o `dockyard:artisan --cwd="$PWD" --service= --user= [--interactive] [--tty] [--detach] [--container-env=…] [--workdir=] -- …` |
 | `shell [servicio]` | `dockyard:exec --cwd="$PWD" --service=<servicio>` |
 | `compose`, `ps`, `logs` | `dockyard:compose --cwd="$PWD" -- …` (`ps` y `logs` añaden su subcomando) |
+| `composer`, `node`, `npm`, `npx`, `tool <herramienta>` | `dockyard:tool --cwd="$PWD" -- <herramienta> …` |
 | `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `config`, `doctor` | `dockyard:<orden> …` |
 | `trust`, `untrust` | `dockyard:ca trust …` o `dockyard:ca untrust …` |
 | `help` o nada | La ayuda del script |
@@ -121,7 +122,7 @@ Una orden desconocida sale con error y remite a `dockyard help`. `dockyard:insta
 
 **Los pasos lentos se ven en una zona que se redibuja.** Lo que escriben Docker, Caddy o Playwright mientras trabajan (`up`, `down`, `restart`, `secure`, `apply`, `snapshot`, `router up` y `down`, `ca`, `teardown`, `volumes remove` y `addon` salvo `list`, `show` y `create` sin `--start`) no se acumula en la terminal (ver el [manual](../manual/cli.md#salida-y---json)). La zona muestra las últimas cinco líneas, recortadas al ancho de la terminal, y al terminar se pliega a una línea que se queda, tras la que el comando dice su resultado. Todo comando que termina bien dice qué hizo, aunque no haya nada que mostrar. `router sync` dice además qué cubrió: cuántos proyectos y complementos, en qué idioma escribió las páginas de error y qué hizo Caddy (recargó, no había cambios, el router está apagado y lo cargará al iniciar, o rechazó la configuración y sigue con la anterior). Si el paso falla, se imprime todo lo que escribió antes del error, para no perder el motivo. La zona es una sección de Symfony Console ([`LiveTail`](../../app/Console/LiveTail.php)) y la abre `DockyardCommand::streaming()`, por donde pasa cada llamada lenta. Solo en una terminal: por una tubería, con `NO_COLOR`, con `-v` o lanzado por la app (`--operation`, cuya salida es el log de la operación) cada línea se escribe tal como llega.
 
-**La ayuda tiene la forma de `php artisan list`** (cómo se pide, en el [manual](../manual/cli.md#órdenes)). `dockyard help` muestra el uso, la opción `-h, --help` y las órdenes en cinco grupos (proyectos, contenedores, router y complementos, certificados y ajustes, y este Mac), una por línea, con sus alias entre corchetes y su descripción. Esa lista se escribe a mano en `CliScript`: agrupa órdenes y alias que no son comandos (`unsecure`, `shell`, `ps`), y cambiarla hace que Ajustes vea el CLI instalado como desactualizado. Los argumentos y las opciones de cada orden no van en ella sino en `dockyard help <orden>` y `dockyard <orden> --help`, que muestran la ayuda de artisan del comando que hay detrás (`dockyard help logs` es la de `dockyard:compose`): sale de la firma, así que nunca se queda atrás, y nombra el comando artisan (`dockyard:unlink`) y también las opciones internas, que su descripción marca como `Internal`.
+**La ayuda tiene la forma de `php artisan list`** (cómo se pide, en el [manual](../manual/cli.md#órdenes)). `dockyard help` muestra el uso, la opción `-h, --help` y las órdenes en seis grupos (proyectos, contenedores, herramientas, router y complementos, certificados y ajustes, y este Mac), una por línea, con sus alias entre corchetes y su descripción. Esa lista se escribe a mano en `CliScript`: agrupa órdenes y alias que no son comandos (`unsecure`, `shell`, `ps`), y cambiarla hace que Ajustes vea el CLI instalado como desactualizado. Los argumentos y las opciones de cada orden no van en ella sino en `dockyard help <orden>` y `dockyard <orden> --help`, que muestran la ayuda de artisan del comando que hay detrás (`dockyard help logs` es la de `dockyard:compose`): sale de la firma, así que nunca se queda atrás, y nombra el comando artisan (`dockyard:unlink`) y también las opciones internas, que su descripción marca como `Internal`.
 
 ## Cómo se resuelve el proyecto
 
@@ -132,6 +133,7 @@ flowchart TD
     A[Orden de dockyard] --> B{¿Qué orden?}
     B -- "link, check" --> P["Usa la carpeta dada o $PWD<br>como la que se registra o se revisa"]
     B -- "list, router, teardown, addon" --> N[No necesita proyecto]
+    B -- "composer, node, npm, npx, tool" --> T["La carpeta actual; si está en un<br>proyecto registrado, monta su raíz"]
     B -- "up, down, secure, unlink…" --> S{¿Se dio un slug?}
     S -- Sí --> F{¿Está registrado?}
     F -- Sí --> OK[Ese proyecto]
@@ -145,6 +147,7 @@ flowchart TD
 - **Con slug**, `ProjectLocator::resolve()` busca ese proyecto y falla si no está registrado.
 - **Sin slug**, `ProjectLocator::containing()` busca el proyecto registrado cuya carpeta es la actual o una de sus carpetas padre. Si hay proyectos anidados, gana el más profundo. Las rutas se comparan normalizadas: con los enlaces simbólicos resueltos y, en macOS, con las mayúsculas que tienen en el disco.
 - **Nunca por nombre.** Una carpeta que solo se llama igual que un proyecto no cuenta, y `exec`, `artisan`, `shell`, `compose`, `ps` y `logs` ni siquiera aceptan un slug: solo actúan dentro de una carpeta registrada (`DockyardCommand::projectAtCwd()`). Así, un comando que entra en un contenedor no puede caer en el proyecto equivocado por un nombre parecido.
+- **Las herramientas no exigen proyecto.** `composer`, `node`, `npm` y `npx` usan `ProjectLocator::containing()` solo para saber qué montar: la raíz del proyecto que contiene la carpeta o, si no hay, la carpeta misma. No ofrecen registrarla.
 
 El script pasa siempre `$PWD` en `--cwd`, justo detrás del nombre del comando y antes de lo que escribió el usuario: un `--` suyo no puede convertirlo en un argumento. Sin `--cwd` (un `php artisan dockyard:up` a mano), los comandos usan la carpeta del proceso. El registro se explica en [proyectos.md](proyectos.md#encontrar-el-proyecto-de-una-carpeta).
 
@@ -170,6 +173,29 @@ Sin comando (`dockyard shell`, o `dockyard exec` a secas) abre una shell: `bash 
 
 `Dockyard::composeCommand()` ejecuta cualquier subcomando de `docker compose` (`ps` si no se da ninguno) sobre el [proyecto de Compose](../glosario.md#proyecto-de-compose) del proyecto, con sus archivos `-f` y `--project-directory`. `ps` y `logs` son atajos.
 
+### Herramientas
+
+`composer`, `node`, `npm` y `npx` (y `tool <herramienta>`) llaman a `Dockyard::tool()`, que lo delega en [`ToolRunner`](../../app/Dockyard/Tools/ToolRunner.php). No es `docker compose exec`: es un `docker run --rm` aparte, que no toca los contenedores del proyecto ni necesita que corran, y vale en cualquier carpeta. Tampoco es una operación ni toma candado.
+
+```
+docker run --rm [-i] [-t] --user <uid>:<gid>
+  --volume <raíz>:/app [--volume <proyecto>_node_modules:/app/node_modules]
+  --workdir /app/<subcarpeta>
+  --volume ~/.dockyard/cache/<familia>:/cache --env HOME=/cache --env COMPOSER_HOME=/cache/composer --env npm_config_cache=/cache/npm
+  [--network <red compartida>] [--network <proyecto>_default]
+  <imagen> <herramienta> <argumentos>
+```
+
+- **Herramientas.** El enum [`Tool`](../../app/Dockyard/Tools/Tool.php): `composer` corre en la familia `php`; `node`, `npm` y `npx`, en la `node`.
+- **Imagen.** `composer`, en la variante `-cli` de las imágenes de PHP de `config('dockyard.tool_images.php')`, de la serie que pide `require.php` (`ProjectDetector::phpVersion()`); las de Node, en las de `config('dockyard.compose_images.node')`, de la serie de `ProjectDetector::nodeVersion()` o, en un Laravel sin ella, la de `laravel_node`. Sin versión, la primera de la lista. La elección es la misma que la del compose generado (`PinnedImages`, ver [compose.md](compose.md)).
+- **Raíz.** La del proyecto registrado que contiene la carpeta, o la carpeta. `--workdir` conserva la subcarpeta.
+- **Usuario.** El `uid:gid` del usuario (`posix`), para que lo que escribe la herramienta sea suyo; sin la extensión, el de la imagen.
+- **`node_modules`.** En un proyecto con [compose generado](../glosario.md#compose-generado), `node_modules` vive en el volumen `<proyecto de Compose>_node_modules`, con binarios de Linux (ver [compose.md](compose.md)). Si ese volumen existe, las herramientas de Node lo montan sobre el de la carpeta: lo que instalan es lo que ve Vite, y no quedan binarios de Linux en la carpeta del Mac.
+- **Red.** La red compartida, si existe, para llegar a los complementos por su alias; y la red `default` del proyecto de Compose, si el proyecto corre y existe, para llegar a sus servicios. Nunca crea redes.
+- **Caché.** Una carpeta por familia en el home de Dockyard (`Paths::toolCache()`), que se crea la primera vez. Va en el home porque la máquina de Dockyard lo comparte siempre, y no en un volumen con nombre porque uno nuevo es de `root` y la herramienta no corre como `root`.
+- **Terminal.** Las herramientas no tienen opciones propias: `-i`, `-e` o `--version` son de la herramienta. El modo es siempre el detectado (`Attached` o `Piped`), con las banderas de `TerminalMode::runFlags()`.
+- **Fallos.** Si la carpeta no existe o Docker no responde (`Docker::ensureAvailable()`), falla sin lanzar nada. Una herramienta desconocida falla con la lista de las que hay.
+
 ### Con terminal y sin ella
 
 [`TerminalMode`](../../app/Dockyard/Support/TerminalMode.php) dice si el comando lee la entrada estándar y si tiene una [terminal](../glosario.md#tty) (pseudo-TTY), lo mismo que `-i` y `-t` en `docker exec`. `DockyardCommand::terminalMode()` lo elige con las opciones `--interactive`, `--tty` y `--detach` del comando; sin ninguna, `Attached` cuando la entrada y la salida estándar son terminales y `Piped` en otro caso. `compose` no tiene esas opciones y siempre decide así.
@@ -192,7 +218,7 @@ Todos los comandos `dockyard:*` heredan de [`DockyardCommand`](../../app/Console
 - **Un comando recibe lo que usa como parámetros de `handle()`** (`Dockyard`, `Operations`, `Host`…), y sus métodos privados lo reciben de él. La base solo resuelve lo que necesitan sus propios pasos. Las clases de `app/Desktop` siguen el mismo criterio con su constructor: `MainWindow` es un servicio que se inyecta, como `Quit`.
 - **Todo pasa por `perform()`**, también `check` y `list`: el trabajo va en una función, y cualquier excepción termina en un mensaje de error y código 1, nunca en una traza. Un fallo que no es una `DockyardException` se registra además en el log (`showFailure()`). Si el comando es una operación, `perform()` informa también del resultado. Lo que devuelve el trabajo es su resumen: un `Summary` (como «Nothing was deleted» cuando el usuario dice que no) lo imprime `perform()` como última línea; un texto o un `Message` solo queda en el resultado, porque el comando ya lo contó a su manera.
 - **Con `--json`, la salida es solo JSON.** Cada comando lo imprime con `json()`, de la clase base, y nada más; los avisos y los errores de la clase base (`perform()`, `showFailure()`, el bloqueo ocupado y el registro ilegible) van entonces a la salida de errores (`wantsJson()`).
-- **`exec`, `artisan` y `compose` heredan de [`PassthroughCommand`](../../app/Console/Commands/PassthroughCommand.php):** buscan el proyecto de la carpeta actual, lanzan el proceso en la terminal y terminan con su código de salida. Solo si Dockyard no puede lanzarlo fallan con un mensaje propio, el mismo que daría `perform()`.
+- **`exec`, `artisan` y `compose` heredan de [`PassthroughCommand`](../../app/Console/Commands/PassthroughCommand.php):** buscan el proyecto de la carpeta actual, lanzan el proceso en la terminal y terminan con su código de salida. Solo si Dockyard no puede lanzarlo fallan con un mensaje propio, el mismo que daría `perform()`. `tool` hace lo mismo sin heredar de ella, porque no exige proyecto.
 - **Los comandos con acción la eligen con `dispatchAction()`** (`router`, `addon`, `ca`, `config`, `service`, `volumes` y `runtime`): cada acción, con sus alias (`list|ls`), da la etiqueta y el trabajo de `perform()`. Una acción desconocida falla con la lista de las que valen, sacada de esas mismas claves. Sin acción, `router` y `runtime` muestran el estado, `ca` crea la CA y el resto lista.
 - **Las opciones se comprueban antes de hacer nada:** un puerto (`--port` de `link`, `update`, `service set` y `addon create`) tiene que ser un número entre 1 y 65535, y `link` rechaza `--https` junto a `--no-https`.
 - **Cada argumento y cada opción tienen descripción** en su firma, también las internas (`--cwd`, `--operation`), así que `--help` las explica; un test lo comprueba en todos los comandos.

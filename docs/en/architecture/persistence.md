@@ -76,6 +76,7 @@ Every process sees the same home: the `dockyard` script exports the `DOCKYARD_HO
     dockyard/docker.sock         its Docker's socket
   docker/                        DOCKER_CONFIG of docker and Colima in managed mode
   homebrew.json                  the Homebrew formulas Dockyard installed
+  cache/<family>/                the tools' cache (`php`: Composer; `node`: npm), between runs
   tmp/                           files that live only while one step runs
 ```
 
@@ -111,6 +112,7 @@ Every process sees the same home: the `dockyard` script exports the `DOCKYARD_HO
 | `colima/` | Colima and Lima, launched by `ManagedColima` | They decide | No: the machine holds the containers, the images and the volumes; it is only deleted by deleting it | [container-environment.md](container-environment.md#managed-mode) |
 | `docker/config.json` | `ManagedColima`, which only adds `cliPluginsExtraDirs`; Colima, its context | Atomic, Dockyard's part | Yes, when starting the machine | [container-environment.md](container-environment.md#managed-mode) |
 | `homebrew.json` | `Homebrew`, after each `brew install`, also if it fails halfway | Atomic | No | — |
+| `cache/<family>/` | Composer and npm, inside a tool's container, as the Mac's user | They decide | Yes: it is only a cache, downloaded again | [cli.md](cli.md#tools) |
 | `tmp/` | `Homebrew`, the downloaded package while it installs; `Certificates`, the throwaway certificate with which mkcert creates the CA. Each deletes its own when done | The package, `0600`; all of it, in `0700` folders | Not needed | [security.md](../manual/security.md#administrator-permissions), [https.md](https.md#mkcert-on-the-machine) |
 
 File names always come from a validated [slug](../glossary.md#slug) or key: an entry cannot point outside its folder. The models refuse to save to the database a slug or a key that is not valid or that is reserved (see [projects.md](projects.md#what-is-stored) and [add-ons.md](add-ons.md#an-instance)).

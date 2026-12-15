@@ -3,6 +3,7 @@
 namespace App\Dockyard\Concerns;
 
 use App\Dockyard\Support\TerminalMode;
+use App\Dockyard\Tools\Tool;
 use App\Models\Project;
 
 /**
@@ -47,6 +48,18 @@ trait RunsContainerCommands
     public function composeCommand(Project $project, array $args, TerminalMode $terminal = TerminalMode::Attached): int
     {
         return $this->terminal->composeCommand($project, $args, $terminal);
+    }
+
+    /**
+     * Run a utility tool (composer, node, npm, npx) in a container removed
+     * when it ends, with the folder $cwd mounted, registered or not.
+     * Returns the tool's exit code.
+     *
+     * @param  list<string>  $args
+     */
+    public function tool(Tool $tool, array $args, string $cwd, TerminalMode $terminal = TerminalMode::Attached): int
+    {
+        return $this->tools->run($tool, $args, $cwd, $terminal);
     }
 
     /**

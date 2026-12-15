@@ -63,7 +63,7 @@ Dockyard no hace copias por su cuenta. Lo que hay que guardar es lo que no se pu
 - tus personalizaciones, `custom/`;
 - la CA local, `router/certs/ca/`.
 
-Lo demás (los sitios del router, los overrides, los composes de los complementos, los registros) Dockyard lo vuelve a escribir desde la base. Lo más sencillo es copiar la carpeta entera, salvo `colima/`.
+Lo demás (los sitios del router, los overrides, los composes de los complementos, los registros) Dockyard lo vuelve a escribir desde la base, y `cache/` es la caché de las [herramientas](cli.md#herramientas), que se vuelve a descargar. Lo más sencillo es copiar la carpeta entera, salvo `colima/` y `cache/`.
 
 **No copies la base como un archivo cualquiera con la app abierta.** Las últimas escrituras pueden estar aún en `dockyard.sqlite-wal` y no en `dockyard.sqlite` (la base usa [WAL](../glosario.md#wal)). Una copia a medias de los dos puede no casar. Hay dos formas seguras.
 
@@ -71,14 +71,14 @@ Lo demás (los sitios del router, los overrides, los composes de los complemento
 
 ```bash
 mkdir -m 700 -p ~/Respaldos/dockyard
-rsync -a --exclude colima --exclude 'dockyard.sqlite*' ~/.dockyard/ ~/Respaldos/dockyard/
+rsync -a --exclude colima --exclude cache --exclude 'dockyard.sqlite*' ~/.dockyard/ ~/Respaldos/dockyard/
 sqlite3 ~/.dockyard/dockyard.sqlite ".backup '$HOME/Respaldos/dockyard/dockyard.sqlite'"
 ```
 
 **Con todo cerrado,** sal de Dockyard desde la barra de menús, espera a que se cierre y comprueba que no queda ningún comando `dockyard` en marcha. Al cerrarse, la base recoge las escrituras pendientes y basta con copiar la carpeta:
 
 ```bash
-rsync -a --exclude colima ~/.dockyard/ ~/Respaldos/dockyard/
+rsync -a --exclude colima --exclude cache ~/.dockyard/ ~/Respaldos/dockyard/
 ```
 
 Ten en cuenta:

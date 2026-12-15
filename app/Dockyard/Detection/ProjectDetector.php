@@ -87,7 +87,7 @@ final class ProjectDetector
     private function php(string $path): ?DetectedStack
     {
         $composer = $this->json("{$path}/composer.json");
-        $runtime = $this->constraint($composer['require']['php'] ?? null);
+        $runtime = $this->phpVersion($path);
         $node = $this->nodeVersion($path);
 
         if ($composer !== null) {
@@ -156,10 +156,19 @@ final class ProjectDetector
     }
 
     /**
+     * The PHP version the project asks for: `require.php` of composer.json,
+     * whatever framework it uses, if any.
+     */
+    public function phpVersion(string $path): ?string
+    {
+        return $this->constraint($this->json(rtrim($path, '/').'/composer.json')['require']['php'] ?? null);
+    }
+
+    /**
      * The Node version the project asks for: `.nvmrc`, then `.node-version`,
      * then `engines.node` of package.json.
      */
-    private function nodeVersion(string $path): ?string
+    public function nodeVersion(string $path): ?string
     {
         $package = $this->json("{$path}/package.json");
 

@@ -141,6 +141,9 @@ case "$cmd" in
   compose|dc)         run dockyard:compose --cwd="$PWD" -- "$@" ;;
   ps)                 run dockyard:compose --cwd="$PWD" -- ps "$@" ;;
   logs)               run dockyard:compose --cwd="$PWD" -- logs "$@" ;;
+  tool)               [ $# -gt 0 ] || fail "tool needs a tool: composer, node, npm or npx."
+                      t="$1"; shift; run dockyard:tool --cwd="$PWD" -- "$t" "$@" ;;
+  composer|node|npm|npx) run dockyard:tool --cwd="$PWD" -- "$cmd" "$@" ;;
   help|-h|--help)
     # The help of one command is its artisan help, built from its signature.
     case "${1:-}" in
@@ -164,6 +167,7 @@ case "$cmd" in
       exec|x|shell|sh) run dockyard:exec --help ;;
       artisan|art)     run dockyard:artisan --help ;;
       compose|dc|ps|logs) run dockyard:compose --help ;;
+      tool|composer|node|npm|npx) run dockyard:tool --help ;;
       router)          run dockyard:router --help ;;
       addon|addons)    run dockyard:addon --help ;;
       ca|trust|untrust) run dockyard:ca --help ;;
@@ -213,6 +217,12 @@ ${Y}Available commands:${N}
   ${G}compose${N}   [dc] Any docker compose command, with Dockyard's override
   ${G}ps${N}        The containers of the project
   ${G}logs${N}      The logs of the project's containers
+ ${Y}tools${N} (in the current folder, registered or not, in a container removed when they end)
+  ${G}composer${N}  Run Composer with the PHP version the folder asks for
+  ${G}node${N}      Run Node with the version the folder asks for
+  ${G}npm${N}       Run npm
+  ${G}npx${N}       Run npx
+  ${G}tool${N}      The same, naming the tool: tool <composer|node|npm|npx> [arguments]
  ${Y}router and add-ons${N}
   ${G}router${N}    Manage the router: up, down, status, reload or sync
   ${G}addon${N}     [addons] Manage add-ons: list, show (connection and credentials), create, up, down, restart, reset or remove

@@ -62,6 +62,7 @@ use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Slug;
 use App\Dockyard\Support\SyncSummary;
 use App\Dockyard\Support\Warnings;
+use App\Dockyard\Tools\ToolRunner;
 use App\Models\Project;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -121,6 +122,7 @@ class Dockyard
         private readonly Certificates $certificates,
         private readonly ProjectRunner $runner,
         private readonly ProjectTerminal $terminal,
+        private readonly ToolRunner $tools,
         private readonly SitePreview $preview,
         private readonly SiteChecks $siteChecks,
         private readonly CustomSite $customSite,

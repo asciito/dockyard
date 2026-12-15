@@ -5,6 +5,7 @@ namespace App\Dockyard\Compose;
 use App\Dockyard\Detection\DetectedStack;
 use App\Dockyard\Detection\Framework;
 use App\Dockyard\Exceptions\DockyardException;
+use App\Dockyard\Support\PinnedImages;
 
 /**
  * Draft compose files for projects that do not have one, rendered from the
@@ -145,14 +146,7 @@ final class ComposeTemplate
      */
     private function laravelNode(?string $laravel): ?string
     {
-        if ($laravel === null || $this->laravelNode === [] || ! preg_match('/^v?(\d+)/', $laravel, $matches)) {
-            return null;
-        }
-
-        $major = (int) $matches[1];
-        $newest = max(array_map(intval(...), array_keys($this->laravelNode)));
-
-        return $this->laravelNode[$major] ?? ($major > $newest ? $this->laravelNode[$newest] : null);
+        return PinnedImages::laravelNode($this->laravelNode, $laravel);
     }
 
     /**
@@ -178,15 +172,8 @@ final class ComposeTemplate
     {
         /** @var array<string, string> $images */
         $images = $this->images[$language];
-        $version = ltrim((string) preg_replace('/^[a-z]+-/', '', (string) $version), 'v');
 
-        foreach ($images as $series => $image) {
-            if ($version === (string) $series || str_starts_with($version, "{$series}.")) {
-                return $image;
-            }
-        }
-
-        return reset($images);
+        return PinnedImages::pick($images, $version);
     }
 
     /** A JSON string is a valid double-quoted YAML scalar. */
