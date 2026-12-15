@@ -81,7 +81,7 @@ Cada orden del script y el comando artisan que ejecuta. Sus alias están en el [
 | `exec`, `artisan` | `dockyard:exec` o `dockyard:artisan --cwd="$PWD" --service= --user= [--interactive] [--tty] [--detach] [--container-env=…] [--workdir=] -- …` |
 | `shell [servicio]` | `dockyard:exec --cwd="$PWD" --service=<servicio>` |
 | `compose`, `ps`, `logs` | `dockyard:compose --cwd="$PWD" -- …` (`ps` y `logs` añaden su subcomando) |
-| `composer`, `node`, `npm`, `npx`, `tool <herramienta>` | `dockyard:tool --cwd="$PWD" -- <herramienta> …` |
+| `composer`, `node`, `npm`, `npx`, `tool [herramienta]` | `dockyard:tool --cwd="$PWD" -- [herramienta] …` |
 | `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `config`, `doctor` | `dockyard:<orden> …` |
 | `trust`, `untrust` | `dockyard:ca trust …` o `dockyard:ca untrust …` |
 | `help` o nada | La ayuda del script |
@@ -147,7 +147,7 @@ flowchart TD
 - **Con slug**, `ProjectLocator::resolve()` busca ese proyecto y falla si no está registrado.
 - **Sin slug**, `ProjectLocator::containing()` busca el proyecto registrado cuya carpeta es la actual o una de sus carpetas padre. Si hay proyectos anidados, gana el más profundo. Las rutas se comparan normalizadas: con los enlaces simbólicos resueltos y, en macOS, con las mayúsculas que tienen en el disco.
 - **Nunca por nombre.** Una carpeta que solo se llama igual que un proyecto no cuenta, y `exec`, `artisan`, `shell`, `compose`, `ps` y `logs` ni siquiera aceptan un slug: solo actúan dentro de una carpeta registrada (`DockyardCommand::projectAtCwd()`). Así, un comando que entra en un contenedor no puede caer en el proyecto equivocado por un nombre parecido.
-- **Las herramientas no exigen proyecto.** `composer`, `node`, `npm` y `npx` usan `ProjectLocator::containing()` solo para saber qué montar: la raíz del proyecto que contiene la carpeta o, si no hay, la carpeta misma. No ofrecen registrarla.
+- **Las herramientas no exigen proyecto.** `composer`, `node`, `npm`, `npx` y `tool` usan `ProjectLocator::containing()` solo para saber qué montar y si el proyecto define herramientas: la raíz del proyecto que contiene la carpeta o, si no hay, la carpeta misma. No ofrecen registrarla.
 
 El script pasa siempre `$PWD` en `--cwd`, justo detrás del nombre del comando y antes de lo que escribió el usuario: un `--` suyo no puede convertirlo en un argumento. Sin `--cwd` (un `php artisan dockyard:up` a mano), los comandos usan la carpeta del proceso. El registro se explica en [proyectos.md](proyectos.md#encontrar-el-proyecto-de-una-carpeta).
 
@@ -195,6 +195,19 @@ docker run --rm [-i] [-t] --user <uid>:<gid>
 - **Caché.** Una carpeta por familia en el home de Dockyard (`Paths::toolCache()`), que se crea la primera vez. Va en el home porque la máquina de Dockyard lo comparte siempre, y no en un volumen con nombre porque uno nuevo es de `root` y la herramienta no corre como `root`.
 - **Terminal.** Las herramientas no tienen opciones propias: `-i`, `-e` o `--version` son de la herramienta. El modo es siempre el detectado (`Attached` o `Piped`), con las banderas de `TerminalMode::runFlags()`.
 - **Fallos.** Si la carpeta no existe o Docker no responde (`Docker::ensureAvailable()`), falla sin lanzar nada. Una herramienta desconocida falla con la lista de las que hay.
+
+**Herramientas del proyecto.** Dentro de un proyecto registrado, [`ProjectTools`](../../app/Dockyard/Tools/ProjectTools.php) pregunta a Compose por los servicios con el perfil `tools` (`docker compose --profile tools config --format json`, con los mismos `-f` que `up`, [override del proyecto](../glosario.md#override-del-proyecto) y personalizado incluidos). Si el nombre es uno de ellos, gana al del catálogo y se ejecuta con:
+
+```
+docker compose -p … -f … --profile tools run --rm [banderas de terminal] [--user <uid>:<gid>] <servicio> <argumentos>
+```
+
+- **Usuario.** El `user:` del servicio si lo tiene; si no, el del Mac.
+- **Banderas de terminal.** Las mismas que `exec` (`TerminalMode::composeFlags()`): `compose run` acepta `-T` e `--interactive=false` igual que `compose exec`.
+- **Sin detección.** La imagen, los montajes y la carpeta de trabajo son los del servicio.
+- **Si Compose no lee los archivos**, `dockyard tool` lo avisa (`Warnings`, en la salida de errores para no mezclarse con la de la herramienta) y sigue con el catálogo.
+- **`dockyard tool` sin nombre** lista las del proyecto y después las del catálogo que el proyecto no redefine.
+- Fuera de un proyecto no se pregunta a Compose: solo hay catálogo.
 
 ### Con terminal y sin ella
 

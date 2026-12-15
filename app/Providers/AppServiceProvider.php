@@ -42,6 +42,7 @@ use App\Dockyard\Support\AppKey;
 use App\Dockyard\Support\HomeDirectory;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Warnings;
+use App\Dockyard\Tools\ProjectTools;
 use App\Dockyard\Tools\ToolRunner;
 use App\Livewire\ActionFailures;
 use Illuminate\Support\ServiceProvider;
@@ -86,6 +87,7 @@ class AppServiceProvider extends ServiceProvider
             $app->make(ProjectDetector::class),
             $app->make(Docker::class),
             $app->make(Paths::class),
+            $app->make(ProjectTools::class),
             config('dockyard.tool_images.php'),
             config('dockyard.compose_images.node'),
             config('dockyard.laravel_node'),

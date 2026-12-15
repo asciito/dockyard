@@ -1161,5 +1161,7 @@
     "-d cannot be combined with -i or -t: a command in the background has no terminal.": "-d no se puede combinar con -i ni con -t: un comando en segundo plano no tiene terminal.",
     "The input is not a terminal: drop -t to read it from a pipe.": "La entrada no es una terminal: quita -t para leerla de una tubería.",
     "The folder :path does not exist.": "La carpeta :path no existe.",
-    "There is no [:tool] tool. Available: :tools.": "No hay ninguna herramienta [:tool]. Disponibles: :tools."
+    "There is no [:tool] tool. Available: :tools.": "No hay ninguna herramienta [:tool]. Disponibles: :tools.",
+    "this project": "este proyecto",
+    "Could not read the tools of :name, so only the catalog is offered: :reason": "No se pudieron leer las herramientas de :name, así que solo se ofrece el catálogo: :reason"
 }

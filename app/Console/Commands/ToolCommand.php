@@ -3,38 +3,75 @@
 namespace App\Console\Commands;
 
 use App\Dockyard\Dockyard;
-use App\Dockyard\Exceptions\DockyardException;
-use App\Dockyard\Tools\Tool;
+use App\Dockyard\Support\Warnings;
 use Throwable;
 
 /**
- * Runs a utility tool (composer, node, npm, npx) in a container that is
- * removed when it ends, in the current folder, registered or not (see
- * ToolRunner), and ends with the tool's exit code. Takes no lock: like
- * exec, it is a process in the foreground. The CLI's `composer`, `node`,
- * `npm` and `npx` are shortcuts to it.
+ * Runs a utility tool in a container that is removed when it ends, in the
+ * current folder, registered or not (see ToolRunner), and ends with the
+ * tool's exit code: one the project defines (a Compose service with the
+ * profile `tools`) or one of the catalog (composer, node, npm, npx). The
+ * project's wins. Without a tool, lists them. Takes no lock: like exec, it
+ * is a process in the foreground. The CLI's `composer`, `node`, `npm` and
+ * `npx` are shortcuts to it.
  */
 class ToolCommand extends DockyardCommand
 {
     protected $signature = 'dockyard:tool
-        {tool : The tool: composer, node, npm or npx}
+        {tool? : The tool: composer, node, npm, npx or one the project defines (the list when omitted)}
         {args?* : Arguments for the tool}';
 
     protected array $sharedParameters = ['cwd'];
 
-    protected $description = 'Run composer, node, npm or npx in a container removed when it ends, in the current folder';
+    protected $description = 'Run a tool in a container removed when it ends, in the current folder: composer, node, npm, npx or the project\'s own';
 
     public function handle(Dockyard $dockyard): int
     {
         try {
-            $tool = Tool::tryFrom((string) $this->argument('tool'))
-                ?? throw new DockyardException('There is no [:tool] tool. Available: :tools.', ['tool' => $this->argument('tool'), 'tools' => Tool::names()]);
+            $name = $this->argument('tool');
 
-            return $dockyard->tool($tool, $this->argument('args'), (string) $this->workingFolder(), $this->terminalMode());
+            if ($name === null || $name === '') {
+                $this->list($dockyard->availableTools((string) $this->workingFolder()));
+
+                return self::SUCCESS;
+            }
+
+            $exitCode = $dockyard->tool((string) $name, $this->argument('args'), (string) $this->workingFolder(), $this->terminalMode());
+            $this->showWarnings();
+
+            return $exitCode;
         } catch (Throwable $e) {
+            $this->showWarnings();
             $this->showFailure($e);
 
             return self::FAILURE;
+        }
+    }
+
+    /**
+     * @param  array{catalog: list<string>, project: list<string>}  $tools
+     */
+    private function list(array $tools): void
+    {
+        $this->showWarnings();
+
+        foreach ($tools['project'] as $name) {
+            $this->components->twoColumnDetail($name, __('this project'));
+        }
+
+        foreach (array_diff($tools['catalog'], $tools['project']) as $name) {
+            $this->components->twoColumnDetail($name, 'Dockyard');
+        }
+    }
+
+    /**
+     * The warnings the domain left, such as a project whose tools could not
+     * be read, on stderr: the tool's own output stays clean.
+     */
+    private function showWarnings(): void
+    {
+        foreach ($this->laravel->make(Warnings::class)->pull() as $warning) {
+            $this->output->getErrorStyle()->writeln('  <fg=black;bg=yellow;options=bold> WARN </> '.$warning->english());
         }
     }
 }

@@ -9,9 +9,11 @@ use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Projects\ProjectLocator;
 use App\Dockyard\Projects\ProjectTerminal;
 use App\Dockyard\Support\FolderPath;
+use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\PinnedImages;
 use App\Dockyard\Support\TerminalMode;
+use App\Dockyard\Support\Warnings;
 use App\Models\Project;
 
 /**
@@ -23,6 +25,10 @@ use App\Models\Project;
  * project's root, picks the PHP or Node series the project asks for and,
  * while the project runs, joins its network, so the tool reaches its
  * services; the shared network, when there is one, reaches the add-ons.
+ *
+ * Inside a registered project, a tool the project defines itself (see
+ * ProjectTools) wins over the catalog's of the same name: a team can pin
+ * its own Composer in its repository.
  */
 final class ToolRunner
 {
@@ -42,6 +48,7 @@ final class ToolRunner
         private readonly ProjectDetector $detector,
         private readonly Docker $docker,
         private readonly Paths $paths,
+        private readonly ProjectTools $projectTools,
         private readonly array $phpImages,
         private readonly array $nodeImages,
         private readonly array $laravelNode,
@@ -49,21 +56,91 @@ final class ToolRunner
     ) {}
 
     /**
-     * Run $tool with $args in the folder $cwd, attached to the terminal,
-     * and return its exit code.
+     * Run the tool $name with $args in the folder $cwd, attached to the
+     * terminal, and return its exit code: the project's tool of that name
+     * when the folder is in a project that defines one, else the catalog's.
      *
      * @param  list<string>  $args
      *
-     * @throws DockyardException when the folder does not exist or Docker does not answer
+     * @throws DockyardException when the folder does not exist, there is no such tool or Docker does not answer
      */
-    public function run(Tool $tool, array $args, string $cwd, TerminalMode $terminal): int
+    public function run(string $name, array $args, string $cwd, TerminalMode $terminal): int
+    {
+        $cwd = $this->folder($cwd);
+        $project = $this->locator->containing($cwd);
+        $projectTools = $this->projectToolsOf($project);
+
+        if ($project !== null && isset($projectTools[$name])) {
+            $this->docker->ensureAvailable();
+
+            return $this->projectTools->run($project, $name, $projectTools[$name], $args, $this->uid(), $terminal);
+        }
+
+        $tool = Tool::tryFrom($name) ?? throw new DockyardException('There is no [:tool] tool. Available: :tools.', [
+            'tool' => $name,
+            'tools' => implode(', ', [...array_column(Tool::cases(), 'value'), ...array_keys($projectTools)]),
+        ]);
+
+        return $this->runCatalog($tool, $args, $cwd, $project, $terminal);
+    }
+
+    /**
+     * The tools that can run in the folder $cwd: the catalog's and those of
+     * the project it is in.
+     *
+     * @return array{catalog: list<string>, project: list<string>}
+     *
+     * @throws DockyardException when the folder does not exist
+     */
+    public function available(string $cwd): array
+    {
+        $projectTools = $this->projectToolsOf($this->locator->containing($this->folder($cwd)));
+
+        return ['catalog' => array_column(Tool::cases(), 'value'), 'project' => array_keys($projectTools)];
+    }
+
+    /**
+     * $cwd, normalized.
+     *
+     * @throws DockyardException when it does not exist
+     */
+    private function folder(string $cwd): string
     {
         if (! is_dir($cwd)) {
             throw new DockyardException('The folder :path does not exist.', ['path' => $cwd]);
         }
 
-        $cwd = FolderPath::normalize($cwd);
-        $project = $this->locator->containing($cwd);
+        return FolderPath::normalize($cwd);
+    }
+
+    /**
+     * The tools of $project, none outside a project. When Compose cannot
+     * read its files, a warning says so and the catalog is still there.
+     *
+     * @return array<string, array{user: ?string}>
+     */
+    private function projectToolsOf(?Project $project): array
+    {
+        if ($project === null) {
+            return [];
+        }
+
+        try {
+            return $this->projectTools->of($project);
+        } catch (DockyardException $e) {
+            app(Warnings::class)->add(new Message('Could not read the tools of :name, so only the catalog is offered: :reason', ['name' => $project->name, 'reason' => $e->getMessage()]));
+
+            return [];
+        }
+    }
+
+    /**
+     * Run a tool of the catalog.
+     *
+     * @param  list<string>  $args
+     */
+    private function runCatalog(Tool $tool, array $args, string $cwd, ?Project $project, TerminalMode $terminal): int
+    {
         $root = $project !== null ? FolderPath::normalize($project->path) : $cwd;
 
         $this->docker->ensureAvailable();
@@ -78,7 +155,7 @@ final class ToolRunner
             'run', '--rm',
             ...$terminal->runFlags(),
             ...($terminal->hasTty() ? ProjectTerminal::terminalEnv() : []),
-            ...$this->user(),
+            ...($this->uid() !== null ? ['--user', $this->uid()] : []),
             '--volume', "{$root}:".self::MOUNT,
             ...$this->nodeModules($tool, $project),
             '--workdir', self::MOUNT.substr($cwd, strlen($root)),
@@ -134,18 +211,16 @@ final class ToolRunner
     }
 
     /**
-     * `--user uid:gid` of this user, so what the tool writes in the folder
-     * is theirs; nothing when PHP cannot tell (no posix extension).
-     *
-     * @return list<string>
+     * This user's `uid:gid`, so what a tool writes in the folder is theirs;
+     * null when PHP cannot tell (no posix extension).
      */
-    private function user(): array
+    private function uid(): ?string
     {
         if (! function_exists('posix_getuid') || ! function_exists('posix_getgid')) {
-            return [];
+            return null;
         }
 
-        return ['--user', posix_getuid().':'.posix_getgid()];
+        return posix_getuid().':'.posix_getgid();
     }
 
     /**

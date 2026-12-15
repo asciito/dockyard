@@ -55,11 +55,8 @@ test('the tools pass everything after them to the tool, its own flags included',
     'tool, naming it' => [['tool', 'npm', 'ci'], ['npm', 'ci']],
 ]);
 
-test('tool without a tool fails', function () {
-    $process = new Process(['sh', "{$this->dir}/dockyard", 'tool'], $this->dir, ['FORCE_COLOR' => false]);
-    $process->run();
-
-    expect($process->getExitCode())->toBe(1)->and($process->getErrorOutput())->toContain('tool needs a tool');
+test('tool without a tool asks for the list', function () {
+    expect(runCliScript($this->dir, 'tool'))->toBe(['dockyard:tool', "--cwd={$this->dir}", '--']);
 });
 
 test('autostart passes the folder it runs in', function () {

@@ -2,6 +2,7 @@
 
 use App\Dockyard\Support\Paths;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Process;
 
 beforeEach(function () {
@@ -127,4 +128,73 @@ test('without that volume, node tools use the folder', function () {
     $this->artisan('dockyard:tool', ['tool' => 'npm', 'args' => ['ci'], '--cwd' => $project->path])->assertSuccessful();
 
     expect(implode(' ', dockerRun()))->not->toContain('node_modules');
+});
+
+/**
+ * Docker results where `docker compose --profile tools config` answers with
+ * $services and a tool exits with 5.
+ *
+ * @param  array<string, array<string, mixed>>  $services
+ * @return array<string, mixed>
+ */
+function projectTools(array $services, int $exitCode = 0): array
+{
+    return [
+        "*'--profile' 'tools' 'config'*" => Process::result(json_encode(['services' => $services]), exitCode: $exitCode, errorOutput: $exitCode === 0 ? '' : 'yaml: line 3: bad indentation'),
+        "*'compose'*'run' '--rm'*" => Process::result(exitCode: 5),
+        "*'run' '--rm'*" => Process::result(exitCode: 4),
+    ];
+}
+
+test('a tool the project defines runs with compose run, as this user unless its service sets one', function (array $service, array $user) {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools(['web' => ['image' => 'nginx'], 'pint' => ['image' => 'php', 'profiles' => ['tools'], ...$service]]));
+
+    $this->artisan('dockyard:tool', ['tool' => 'pint', 'args' => ['--test'], '--cwd' => $path])->assertExitCode(5);
+
+    $this->assertComposeRan('shop', ['--profile', 'tools', 'run', '--rm', '-T', ...$user, 'pint', '--test']);
+})->with([
+    'no user' => [[], ['--user', posix_getuid().':'.posix_getgid()]],
+    'its own user' => [['user' => 'www-data'], []],
+]);
+
+test("the project's tool wins over the catalog's of the same name", function () {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools(['composer' => ['image' => 'composer:2', 'profiles' => ['tools']]]));
+
+    $this->artisan('dockyard:tool', ['tool' => 'composer', 'args' => ['install'], '--cwd' => $path])->assertExitCode(5);
+
+    $this->assertComposeRan('shop', ['--profile', 'tools', 'run', '--rm', '-T', '--user', posix_getuid().':'.posix_getgid(), 'composer', 'install']);
+    Process::assertDidntRun(fn (PendingProcess $p) => (((array) $p->command)[1] ?? null) === 'run');
+});
+
+test('services of other profiles are not tools', function () {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools(['mail' => ['image' => 'mailpit', 'profiles' => ['debug']]]));
+
+    $this->artisan('dockyard:tool', ['tool' => 'mail', '--cwd' => $path])
+        ->expectsOutputToContain('There is no [mail] tool. Available: composer, node, npm, npx.')
+        ->assertFailed();
+});
+
+test('when the project files cannot be read, it warns and the catalog still runs', function () {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools([], exitCode: 1));
+
+    $this->artisan('dockyard:tool', ['tool' => 'node', 'args' => ['-v'], '--cwd' => $path])
+        ->expectsOutputToContain('Could not read the tools of shop')
+        ->assertExitCode(4);
+});
+
+test('without a tool, it lists the project tools and the catalog', function () {
+    $path = $this->linked('shop')->path;
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: projectTools(['pint' => ['image' => 'php', 'profiles' => ['tools']], 'npm' => ['image' => 'node', 'profiles' => ['tools']]]));
+
+    expect(Artisan::call('dockyard:tool', ['--cwd' => $path]))->toBe(0);
+
+    $output = preg_replace('/ \.+ /', ' ', Artisan::output());
+    expect($output)->toContain('npm este proyecto')->toContain('pint este proyecto')->toContain('composer Dockyard')
+        ->and($output)->not->toContain('npm Dockyard');
+
+    Process::assertDidntRun(fn (PendingProcess $p) => in_array('run', (array) $p->command, true));
 });

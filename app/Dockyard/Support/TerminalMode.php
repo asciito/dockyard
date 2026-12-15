@@ -51,13 +51,14 @@ enum TerminalMode
     }
 
     /**
-     * The flags of `docker compose exec` for this mode. Compose allocates a
-     * terminal and keeps the input open unless told otherwise; it accepts
-     * `--interactive=false` although its help does not list it.
+     * The flags of `docker compose exec` and `docker compose run` for this
+     * mode. Compose allocates a terminal and keeps the input open unless
+     * told otherwise; it accepts `--interactive=false` although its help
+     * does not list it.
      *
      * @return list<string>
      */
-    public function composeExecFlags(): array
+    public function composeFlags(): array
     {
         return match ($this) {
             self::Attached => [],

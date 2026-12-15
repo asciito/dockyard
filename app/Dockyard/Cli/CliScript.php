@@ -141,8 +141,7 @@ case "$cmd" in
   compose|dc)         run dockyard:compose --cwd="$PWD" -- "$@" ;;
   ps)                 run dockyard:compose --cwd="$PWD" -- ps "$@" ;;
   logs)               run dockyard:compose --cwd="$PWD" -- logs "$@" ;;
-  tool)               [ $# -gt 0 ] || fail "tool needs a tool: composer, node, npm or npx."
-                      t="$1"; shift; run dockyard:tool --cwd="$PWD" -- "$t" "$@" ;;
+  tool)               run dockyard:tool --cwd="$PWD" -- "$@" ;;
   composer|node|npm|npx) run dockyard:tool --cwd="$PWD" -- "$cmd" "$@" ;;
   help|-h|--help)
     # The help of one command is its artisan help, built from its signature.
@@ -222,7 +221,7 @@ ${Y}Available commands:${N}
   ${G}node${N}      Run Node with the version the folder asks for
   ${G}npm${N}       Run npm
   ${G}npx${N}       Run npx
-  ${G}tool${N}      The same, naming the tool: tool <composer|node|npm|npx> [arguments]
+  ${G}tool${N}      Run a tool by name, also one the project defines; the list without one
  ${Y}router and add-ons${N}
   ${G}router${N}    Manage the router: up, down, status, reload or sync
   ${G}addon${N}     [addons] Manage add-ons: list, show (connection and credentials), create, up, down, restart, reset or remove

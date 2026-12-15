@@ -81,7 +81,7 @@ Each subcommand of the script and the artisan command it runs. Their aliases are
 | `exec`, `artisan` | `dockyard:exec` or `dockyard:artisan --cwd="$PWD" --service= --user= [--interactive] [--tty] [--detach] [--container-env=…] [--workdir=] -- …` |
 | `shell [service]` | `dockyard:exec --cwd="$PWD" --service=<service>` |
 | `compose`, `ps`, `logs` | `dockyard:compose --cwd="$PWD" -- …` (`ps` and `logs` add their subcommand) |
-| `composer`, `node`, `npm`, `npx`, `tool <tool>` | `dockyard:tool --cwd="$PWD" -- <tool> …` |
+| `composer`, `node`, `npm`, `npx`, `tool [tool]` | `dockyard:tool --cwd="$PWD" -- [tool] …` |
 | `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `config`, `doctor` | `dockyard:<subcommand> …` |
 | `trust`, `untrust` | `dockyard:ca trust …` or `dockyard:ca untrust …` |
 | `help` or nothing | The script's help |
@@ -147,7 +147,7 @@ flowchart TD
 - **With a slug**, `ProjectLocator::resolve()` looks up that project and fails if it is not registered.
 - **Without a slug**, `ProjectLocator::containing()` looks for the registered project whose folder is the current one or one of its parent folders. If there are nested projects, the deepest wins. Paths are compared normalized: with symbolic links resolved and, on macOS, with the case they have on disk.
 - **Never by name.** A folder that is merely named like a project does not count, and `exec`, `artisan`, `shell`, `compose`, `ps` and `logs` do not even accept a slug: they only act inside a registered folder (`DockyardCommand::projectAtCwd()`). That way, a command that gets into a container cannot land on the wrong project because of a similar name.
-- **The tools need no project.** `composer`, `node`, `npm` and `npx` use `ProjectLocator::containing()` only to know what to mount: the root of the project that contains the folder or, if there is none, the folder itself. They don't offer to register it.
+- **The tools need no project.** `composer`, `node`, `npm`, `npx` and `tool` use `ProjectLocator::containing()` only to know what to mount and whether the project defines tools: the root of the project that contains the folder or, if there is none, the folder itself. They don't offer to register it.
 
 The script always passes `$PWD` in `--cwd`, right after the command's name and before what the user typed: a `--` of theirs cannot turn it into an argument. Without `--cwd` (a `php artisan dockyard:up` by hand), the commands use the process's folder. The registry is explained in [projects.md](projects.md#finding-the-project-of-a-folder).
 
@@ -195,6 +195,19 @@ docker run --rm [-i] [-t] --user <uid>:<gid>
 - **Cache.** One folder per family in the Dockyard home (`Paths::toolCache()`), created the first time. It goes in the home because the Dockyard machine always shares it, and not in a named volume because a new one belongs to `root` and the tool doesn't run as `root`.
 - **Terminal.** The tools have no options of their own: `-i`, `-e` or `--version` are the tool's. The mode is always the detected one (`Attached` or `Piped`), with the flags of `TerminalMode::runFlags()`.
 - **Failures.** If the folder doesn't exist or Docker doesn't answer (`Docker::ensureAvailable()`), it fails without launching anything. An unknown tool fails with the list of those there are.
+
+**Project tools.** Inside a registered project, [`ProjectTools`](../../../app/Dockyard/Tools/ProjectTools.php) asks Compose for the services with the `tools` profile (`docker compose --profile tools config --format json`, with the same `-f` files as `up`, [project override](../glossary.md#override-del-proyecto) and custom one included). If the name is one of them, it wins over the catalog's and runs with:
+
+```
+docker compose -p … -f … --profile tools run --rm [terminal flags] [--user <uid>:<gid>] <service> <arguments>
+```
+
+- **User.** The service's `user:` if it has one; otherwise the Mac's.
+- **Terminal flags.** The same as `exec` (`TerminalMode::composeFlags()`): `compose run` takes `-T` and `--interactive=false` like `compose exec`.
+- **No detection.** The image, the mounts and the working folder are the service's.
+- **If Compose can't read the files**, `dockyard tool` warns (`Warnings`, on the error output so it doesn't mix with the tool's) and goes on with the catalog.
+- **`dockyard tool` without a name** lists the project's, then the catalog's the project doesn't redefine.
+- Outside a project Compose isn't asked: there is only the catalog.
 
 ### With a terminal and without one
 

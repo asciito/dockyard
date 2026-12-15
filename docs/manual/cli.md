@@ -68,7 +68,7 @@ Cómo funciona por dentro: [arquitectura/cli.md](../arquitectura/cli.md).
 | `dockyard ca {action=create} --no-trust --force` | Crea la [CA local](../glosario.md#ca-local) y pide a macOS y a Firefox que confíen en ella; también `trust`, `untrust`, `rotate` y `remove`. |
 | `dockyard config {action=list} {key?} {value?} --json` | Muestra o cambia los ajustes: `list`, `get <clave>` o `set <clave> <valor>`. |
 | `dockyard doctor --json` | Comprueba si tu Mac tiene lo que necesita Dockyard, sin cambiar nada. |
-| `dockyard tool {tool} {args?*}` | Ejecuta `composer`, `node`, `npm` o `npx` en un contenedor que se borra al terminar, en la carpeta actual, esté registrada o no. |
+| `dockyard tool {tool?} {args?*}` | Ejecuta una [herramienta](#herramientas) en un contenedor que se borra al terminar, en la carpeta actual: `composer`, `node`, `npm`, `npx` o una que defina el proyecto. Sin herramienta, las lista. |
 <!-- commands:end -->
 
 Entre llaves van los argumentos: con `?`, opcional; con `*`, admite varios; con `=`, su valor por defecto. Las opciones con `=` llevan un valor (`--name=shop`).
@@ -125,6 +125,8 @@ dockyard node -v              # node -v
 - **La red.** Con el proyecto en marcha, la herramienta llega a sus servicios por su nombre y a los [complementos](complementos.md) por su alias, así que un script de Composer que migra la base funciona.
 - **La caché.** Las descargas de Composer y npm se guardan en `~/.dockyard/cache/` entre una ejecución y otra.
 - **Sin opciones propias.** Todo lo que va detrás pasa a la herramienta (`dockyard node -e "…"`, `dockyard npm -i`) y la terminal se decide sola, como en `exec` sin `-i` ni `-t`. `dockyard tool <herramienta> …` es lo mismo, nombrando la herramienta.
+
+**Herramientas del proyecto.** Un proyecto puede definir las suyas como servicios de Compose con el perfil `tools`, por ejemplo en su `compose.dockyard.yml` (cómo, en [Personalización](personalizacion.md#herramientas-del-proyecto)). Se ejecutan con `dockyard tool <servicio> …`, solo dentro de ese proyecto, y si se llaman como una del catálogo ganan ellas: un equipo puede fijar su propio Composer en el repositorio. `dockyard tool` sin nada lista las del proyecto y las del catálogo.
 
 ## Alias
 

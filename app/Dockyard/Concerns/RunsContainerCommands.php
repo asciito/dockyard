@@ -3,7 +3,6 @@
 namespace App\Dockyard\Concerns;
 
 use App\Dockyard\Support\TerminalMode;
-use App\Dockyard\Tools\Tool;
 use App\Models\Project;
 
 /**
@@ -51,15 +50,27 @@ trait RunsContainerCommands
     }
 
     /**
-     * Run a utility tool (composer, node, npm, npx) in a container removed
-     * when it ends, with the folder $cwd mounted, registered or not.
-     * Returns the tool's exit code.
+     * Run the utility tool $name in a container removed when it ends: the
+     * project's own tool of that name when $cwd is in a project that
+     * defines one, else the catalog's (composer, node, npm, npx), with the
+     * folder mounted, registered or not. Returns the tool's exit code.
      *
      * @param  list<string>  $args
      */
-    public function tool(Tool $tool, array $args, string $cwd, TerminalMode $terminal = TerminalMode::Attached): int
+    public function tool(string $name, array $args, string $cwd, TerminalMode $terminal = TerminalMode::Attached): int
     {
-        return $this->tools->run($tool, $args, $cwd, $terminal);
+        return $this->tools->run($name, $args, $cwd, $terminal);
+    }
+
+    /**
+     * The tools that can run in the folder $cwd: the catalog's and those of
+     * the project it is in.
+     *
+     * @return array{catalog: list<string>, project: list<string>}
+     */
+    public function availableTools(string $cwd): array
+    {
+        return $this->tools->available($cwd);
     }
 
     /**

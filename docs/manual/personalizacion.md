@@ -81,13 +81,41 @@ Lo que conviene saber:
 - **Vale con cualquier compose.** Si la carpeta no tiene compose, se aplica encima del que genera Dockyard; si lo tiene, encima del suyo. Una carpeta Laravel, WordPress o Vite con solo este archivo se agrega con compose generado.
 - **Se fusiona como cualquier archivo de Compose:** los mapas se juntan clave a clave, las listas se suman y los valores sueltos se reemplazan. `!override` sustituye una lista o un mapa, y `!reset` lo quita: `scheduler: !reset null` quita el servicio, y `build: !reset null` con un `image:` cambia la imagen que construía la plantilla.
 - **La red.** Un servicio nuevo ya ve a los del proyecto por su nombre (`app`, `queue`…). Para llegar a los complementos, únelo a `dockyard` y a `default`, como en el ejemplo: sin `default` deja de ver a los del proyecto. Los composes generados ya declaran la red `dockyard`; con tu propio compose, declárala en él con `name: dockyard` y `external: true`.
-- **Dockyard lo lee.** Sus servicios salen en la pestaña Servicios, pueden recibir subdominio con `dockyard.host` y se les liberan los puertos del [router](../glosario.md#router), como a los del compose.
+- **Dockyard lo lee.** Sus servicios salen en la pestaña Servicios, pueden recibir subdominio con `dockyard.host` y se les liberan los puertos del [router](../glosario.md#router), como a los del compose (salvo los del perfil `tools`, que son [herramientas](#herramientas-del-proyecto)).
 - **Reinicia el proyecto** para aplicarlo. Si el YAML no es válido, el proyecto no se registra ni se inicia, y el error nombra el archivo.
 - **Con compose generado, sus volúmenes son de Dockyard:** se borran al quitar el proyecto, como los del compose generado.
 - Las rutas relativas parten de la carpeta del proyecto.
 - También vale con los nombres `compose.dockyard.yaml`, `docker-compose.dockyard.yml` o `docker-compose.dockyard.yaml`; se usa el primero que exista.
 
-Cómo funciona por dentro: [arquitectura/compose.md](../arquitectura/compose.md#override-del-proyecto).
+### Herramientas del proyecto
+
+Un servicio con el perfil `tools` es una [herramienta de utilidad](../glosario.md#herramienta-de-utilidad) del proyecto: `dockyard up` no lo inicia, y `dockyard tool <servicio>` lo ejecuta en un contenedor que se borra al terminar.
+
+```yaml
+services:
+  pint:
+    image: serversideup/php:8.4.28-cli
+    profiles: ["tools"]
+    volumes:
+      - ./:/app
+    working_dir: /app
+    entrypoint: ["vendor/bin/pint"]
+```
+
+```bash
+dockyard tool pint --test    # vendor/bin/pint --test
+dockyard tool                # las del proyecto y las del catálogo
+```
+
+- **El nombre es el del servicio.** Si coincide con uno del catálogo (`composer`, `node`, `npm`, `npx`), gana el del proyecto.
+- **Dónde.** En el compose del proyecto, en `compose.dockyard.yml` para compartirla con el equipo, o en tu [override personalizado](#override-personalizado) si es solo tuya.
+- **Lo defines tú:** la imagen (con versión exacta), los montajes y la carpeta de trabajo. Dockyard no detecta versiones ni monta la carpeta por ti, a diferencia de las del catálogo.
+- **El usuario.** Corre con tu usuario, salvo que el servicio tenga `user:`.
+- **La red.** Ve a los servicios del proyecto por su nombre; para los complementos, únela a `dockyard` y a `default`, como cualquier servicio.
+- **No sale en la pestaña Servicios** ni recibe dominio: no se inicia con el proyecto.
+- Si el compose no es válido, `dockyard tool` avisa y ofrece solo el catálogo.
+
+Cómo funciona por dentro: [arquitectura/compose.md](../arquitectura/compose.md#override-del-proyecto) y [arquitectura/cli.md](../arquitectura/cli.md#herramientas).
 
 ## Override personalizado
 

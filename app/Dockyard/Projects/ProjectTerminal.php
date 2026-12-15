@@ -69,7 +69,7 @@ final class ProjectTerminal
 
         $args = [
             'exec',
-            ...$terminal->composeExecFlags(),
+            ...$terminal->composeFlags(),
             ...($terminal->hasTty() ? self::terminalEnv() : []),
             ...array_merge(...array_map(fn (string $variable) => ['--env', $variable], $env)),
             ...($user !== null && $user !== '' ? ['--user', $user] : []),

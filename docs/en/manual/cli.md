@@ -68,7 +68,7 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard ca {action=create} --no-trust --force` | Creates the [local CA](../glossary.md#ca-local) and asks macOS and Firefox to trust it; also `trust`, `untrust`, `rotate` and `remove`. |
 | `dockyard config {action=list} {key?} {value?} --json` | Shows or changes the settings: `list`, `get <key>` or `set <key> <value>`. |
 | `dockyard doctor --json` | Checks whether your Mac has what Dockyard needs, without changing anything. |
-| `dockyard tool {tool} {args?*}` | Runs `composer`, `node`, `npm` or `npx` in a container that is removed when it ends, in the current folder, registered or not. |
+| `dockyard tool {tool?} {args?*}` | Runs a [tool](#tools) in a container that is removed when it ends, in the current folder: `composer`, `node`, `npm`, `npx` or one the project defines. Without a tool, lists them. |
 <!-- commands:end -->
 
 Arguments go in braces: with `?`, optional; with `*`, it accepts several; with `=`, its default value. Options with `=` take a value (`--name=shop`).
@@ -125,6 +125,8 @@ dockyard node -v              # node -v
 - **The network.** With the project running, the tool reaches its services by name and the [add-ons](add-ons.md) by their alias, so a Composer script that migrates the database works.
 - **The cache.** Composer's and npm's downloads are kept in `~/.dockyard/cache/` from one run to the next.
 - **No options of their own.** Everything after it goes to the tool (`dockyard node -e "…"`, `dockyard npm -i`) and the terminal is decided on its own, as in `exec` without `-i` or `-t`. `dockyard tool <tool> …` is the same, naming the tool.
+
+**Project tools.** A project can define its own as Compose services with the `tools` profile, for example in its `compose.dockyard.yml` (how, in [Customization](customization.md#project-tools)). They run with `dockyard tool <service> …`, only inside that project, and if one is named like a catalog tool, it wins: a team can pin its own Composer in its repository. `dockyard tool` alone lists the project's and the catalog's.
 
 ## Aliases
 
