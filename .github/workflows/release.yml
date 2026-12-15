@@ -43,6 +43,10 @@ jobs:
           node-version: lts/*
           cache: npm
 
+      # Makes the DMG after the build (resources/dmg/build.sh). pipx comes with the runner.
+      - name: Install dmgbuild
+        run: pipx install dmgbuild==1.6.5
+
       # With dev dependencies: bundle:check needs them. The build installs its own copy without them.
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -77,7 +81,6 @@ jobs:
           version="${{ steps.version.outputs.version }}"
           files=(
             "Dockyard-$version-arm64.dmg"
-            "Dockyard-$version-arm64.dmg.blockmap"
             "Dockyard-$version-arm64.zip"
             "Dockyard-$version-arm64.zip.blockmap"
           )

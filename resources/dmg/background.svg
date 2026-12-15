@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="380" viewBox="0 0 540 380">
+  <!--
+    Background of the DMG window, 540x380. Dockyard's icon sits at (140, 190)
+    and the Applications link at (400, 190), 128 px each (resources/dmg/settings.py).
+    The Finder writes the icon names in black in light mode and in white in
+    dark mode, so the band under the icons (y 260-290) keeps a blue that
+    gives both at least 4.5:1. Export to background.png (540x380) and
+    background@2x.png (1080x760) after changing it.
+  -->
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4e7fea"/>
+      <stop offset="0.7" stop-color="#4270da"/>
+      <stop offset="1" stop-color="#3c6ad3"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="540" height="380" fill="url(#sea)"/>
+
+  <!-- Swell along the bottom edge, below the icon names. -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="2">
+    <path d="M-20 330 Q 25 316 70 330 T 160 330 T 250 330 T 340 330 T 430 330 T 520 330 T 610 330" stroke-opacity="0.16"/>
+    <path d="M-65 352 Q -20 338 25 352 T 115 352 T 205 352 T 295 352 T 385 352 T 475 352 T 565 352" stroke-opacity="0.1"/>
+  </g>
+
+  <!-- From the app to Applications. -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+    <path d="M216 190 Q 268 160 314 182" stroke-dasharray="0.1 12"/>
+    <path d="M309 190.6 L 324 190 L 316.7 177"/>
+  </g>
+</svg>
