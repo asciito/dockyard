@@ -104,7 +104,7 @@ test('the sidebar is a drawer below lg that traps the focus and closes with Esca
         ->and($backdrop->getAttribute('aria-hidden'))->toBe('true');
 });
 
-test('the open drawer marks the body so the drag zones under it let the clicks through', function () {
+test('the open drawer marks the body so the page behind it does not scroll', function () {
     $body = renderDock(mainWindow())->body;
 
     expect($body->getAttribute('x-bind:data-dock-sidebar-open'))->toBe('sidebarOpen');

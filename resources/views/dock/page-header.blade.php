@@ -1,8 +1,9 @@
 {{--
     The header of a view, first inside the app-shell's content: breadcrumbs, the view's only
     h1, its state and actions, and optionally its tabs. It reaches the edges of the content
-    padding on its own, so views never copy that padding as negative margins. It drags the
-    window; its controls stay clickable (dock.css).
+    padding on its own, so views never copy that padding as negative margins. It does not drag the
+    window: it scrolls with the page, and a drag zone that moves would swallow the clicks of what
+    scrolls under it (dock.css).
 
     With `sticky` it stays right below the window bar while the page scrolls, and once it leaves its place it
     gets the canvas background, a border and a shadow (resources/js/dock/page-header.js).
@@ -21,7 +22,7 @@
 <header
     {{
         $attributes->class([
-            '-mx-6 -mt-6 mb-6 border-b border-transparent px-6 pt-6 app-drag lg:-mx-8 lg:-mt-8 lg:px-8 lg:pt-8',
+            '-mx-6 -mt-6 mb-6 border-b border-transparent px-6 pt-6 lg:-mx-8 lg:-mt-8 lg:px-8 lg:pt-8',
             'pb-4' => ! isset($tabs),
             'sticky top-10 z-(--z-header) transition-[background-color,border-color,box-shadow] duration-(--duration-fast) motion-reduce:transition-none' => $sticky,
             'data-stuck:border-subtle data-stuck:bg-canvas data-stuck:shadow-xs' => $sticky,

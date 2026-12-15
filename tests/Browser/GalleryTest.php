@@ -169,3 +169,60 @@ it('keeps the selected tab when its tabs appear with the flyout', function () {
         ->assertSee('Elige su versión.')
         ->assertNoJavaScriptErrors();
 });
+
+/**
+ * A JavaScript expression with the computed `app-region` of the first element that matches the selector.
+ */
+function appRegion(string $selector): string
+{
+    return 'getComputedStyle(document.querySelector('.json_encode($selector).')).getPropertyValue("app-region")';
+}
+
+// Electron keeps a drag zone where it was until the window lays out again: one that moves with
+// the page would end up over the controls that scroll under it, and swallow their clicks.
+it('drags the window only by the window bar, never by the page header that scrolls', function () {
+    gallery('light')
+        ->assertScript(appRegion('[data-dock-titlebar]'), 'drag')
+        ->assertScript(appRegion('[data-dock-page-header]').' === "drag"', false);
+});
+
+// A modal sits in the top layer, over the window bar, but Electron still draws the drag zone
+// under it: the controls of the modal that fall on the bar would not take the clicks.
+it('stops dragging by the window bar while a modal is open', function (string $trigger) {
+    gallery('light')
+        ->click($trigger)
+        ->assertVisible('dialog[open]')
+        ->assertScript(appRegion('[data-dock-titlebar]'), 'no-drag')
+        ->click('dialog[open] [data-dock-modal-close]')
+        ->assertNotPresent('dialog[open]')
+        ->assertScript(appRegion('[data-dock-titlebar]'), 'drag');
+})->with(['Abrir diálogo', 'Abrir panel lateral']);
+
+it('keeps the page behind an open modal still, and where it was once the modal closes', function (string $trigger) {
+    $page = gallery('light')->assertScript('getComputedStyle(document.documentElement).overflowY', 'visible');
+
+    // Clicking scrolls the trigger into view first: the place to keep is where the page is with the modal open.
+    $page->click($trigger)
+        ->assertVisible('dialog[open]')
+        ->assertScript('getComputedStyle(document.documentElement).overflowY', 'hidden')
+        ->assertScript('getComputedStyle(document.querySelector("dialog[open]")).overscrollBehaviorY', 'contain');
+
+    $scrolled = $page->script('window.scrollY');
+
+    $page->click('dialog[open] [data-dock-modal-close]')
+        ->assertNotPresent('dialog[open]')
+        ->assertScript('getComputedStyle(document.documentElement).overflowY', 'visible')
+        ->assertScript('window.scrollY', $scrolled);
+
+    expect($scrolled)->toBeGreaterThan(0);
+})->with(['Abrir diálogo', 'Abrir panel lateral']);
+
+it('keeps the page behind the open sidebar drawer still', function () {
+    gallery('light')
+        ->resize(960, 640)
+        ->click('[aria-label="Abrir barra lateral"]')
+        ->assertVisible('#dock-sidebar')
+        ->assertScript('getComputedStyle(document.documentElement).overflowY', 'hidden')
+        ->keys('#dock-sidebar [aria-current="page"]', 'Escape')
+        ->assertScript('getComputedStyle(document.documentElement).overflowY', 'visible');
+});

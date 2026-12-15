@@ -25,7 +25,7 @@ test('a page header holds the only h1, with its breadcrumbs, state, description 
         ->and($header->querySelector('[data-test="monogram"]'))->not->toBeNull()
         ->and($header->textContent)->toContain('https://shop.localhost')
         ->and($header->querySelector('button')->textContent)->toBe('Reiniciar')
-        ->and($header->classList->contains('app-drag'))->toBeTrue()
+        ->and($header->classList->contains('app-drag'))->toBeFalse()
         ->and($header->classList->contains('pb-4'))->toBeTrue()
         ->and($header->classList->contains('sticky'))->toBeFalse()
         ->and($header->hasAttribute('x-data'))->toBeFalse();
