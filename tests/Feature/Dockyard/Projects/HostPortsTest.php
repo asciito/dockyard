@@ -217,11 +217,13 @@ test('moving a port again replaces the choice instead of clashing with it', func
 });
 
 test('the proposed port never goes past the last port', function () {
-    linkMysqlProject('blog');
-    linkMysqlProject('shop');
-    $this->host->shouldReceive('portInUse')->andReturnUsing(fn (int $port) => $port > 3306 && $port <= 65535);
+    foreach (['blog', 'shop'] as $slug) {
+        $compose = str_replace('3306:3306', '65534:3306', mysqlCompose());
+        app(Dockyard::class)->link($this->projectFolder($slug, ['compose.yaml' => $compose]), https: false);
+    }
+    $this->host->shouldReceive('portInUse')->andReturnUsing(fn (int $port) => $port === 65535);
 
     $clashes = app(Dockyard::class)->hostPorts(Project::findBySlugOrFail('shop'))['clashes'];
 
-    expect($clashes[0]['suggestion'])->toBe(3305);
+    expect($clashes[0]['suggestion'])->toBe(65533);
 });
