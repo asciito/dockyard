@@ -16,6 +16,7 @@ use App\Dockyard\Detection\ProjectDetector;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Host\Host;
 use App\Dockyard\Support\FolderPath;
+use App\Dockyard\Support\HostUser;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\OptionalFile;
 use App\Dockyard\Support\Paths;
@@ -123,6 +124,26 @@ final class ProjectCompose
         }
 
         return $this->read($path, $composeProject, $files, $fallbackPort);
+    }
+
+    /**
+     * The Node services of a generated compose file that Dockyard's override
+     * runs with the ids of this Mac's user. A compose file of the user's is
+     * left as it is.
+     *
+     * @return array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}|null
+     */
+    public function nodeAsHost(Project $project, ComposeReport $report): ?array
+    {
+        $ids = HostUser::ids();
+
+        if ($ids === null || ! $project->hasGeneratedCompose()) {
+            return null;
+        }
+
+        $services = NodeServices::runnableAsHost($report, $this->custom->services($project->slug));
+
+        return $services === [] ? null : ['ids' => $ids, 'services' => $services];
     }
 
     /**

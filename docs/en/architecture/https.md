@@ -54,7 +54,7 @@ The wildcard covers the [extra subdomains](../glossary.md#subdominio-extra) of `
 | Disable (`Dockyard::unsecure()`, `dockyard secure --off`) | `https` is stored as off, the site and the override are rewritten, and Vite is recreated. The certificate stays on disk, unused. |
 | Remove the project | It is deleted. |
 
-Vite is recreated (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) only if its container is running: a stopped one gets the certificate when it starts. If Docker fails to recreate it, it is a [warning](operations.md#warnings), not a failure: HTTPS is already stored and the next start fixes it.
+Vite is recreated (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) only if its container is running: a stopped one gets the certificate when it starts. In a generated compose file, `dockyard-node-modules` is named too: `--no-deps` would leave it out, and it gives Vite the `node_modules` volume first ([override](compose.md#the-dockyard-override), point 6). If Docker fails to recreate it, it is a [warning](operations.md#warnings), not a failure: HTTPS is already stored and the next start fixes it.
 
 After issuing, the site is written with its `tls` block and Caddy is reloaded (see [router.md](router.md#one-site-per-project)). The first certificate also creates the CA: the Caddyfile gains the CA's configuration and the reload becomes a Caddy restart (see [router.md](router.md#reloading-and-syncing)).
 

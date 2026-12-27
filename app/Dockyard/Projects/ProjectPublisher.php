@@ -6,12 +6,9 @@ use App\Dockyard\Addons\Addons;
 use App\Dockyard\Certificates\Certificates;
 use App\Dockyard\Compose\ComposeOverride;
 use App\Dockyard\Compose\ComposeReport;
-use App\Dockyard\Compose\CustomOverride;
-use App\Dockyard\Compose\NodeServices;
 use App\Dockyard\Router\CaddyConfig;
 use App\Dockyard\Router\Router;
 use App\Dockyard\Settings;
-use App\Dockyard\Support\HostUser;
 use App\Dockyard\Support\OptionalFile;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\PrivateFile;
@@ -29,7 +26,6 @@ final class ProjectPublisher
         private readonly ProjectCompose $compose,
         private readonly ProjectServices $services,
         private readonly ComposeOverride $override,
-        private readonly CustomOverride $custom,
         private readonly CaddyConfig $caddy,
         private readonly Router $router,
         private readonly Certificates $certificates,
@@ -168,7 +164,7 @@ final class ProjectPublisher
             tls: $this->tls($project),
             shell: $this->installShellProfile($project, $report),
             generated: $project->hasGeneratedCompose(),
-            node: $this->nodeAsHost($project, $report),
+            node: $this->compose->nodeAsHost($project, $report),
         );
 
         PrivateFile::replace($this->paths->override($project->slug), $override);
@@ -209,25 +205,6 @@ final class ProjectPublisher
         }
 
         return ['profile' => $profile, 'services' => $services];
-    }
-
-    /**
-     * The Node services of a generated compose file that run with the ids
-     * of this Mac's user. A compose file of the user's is left as it is.
-     *
-     * @return array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}|null
-     */
-    private function nodeAsHost(Project $project, ComposeReport $report): ?array
-    {
-        $ids = HostUser::ids();
-
-        if ($ids === null || ! $project->hasGeneratedCompose()) {
-            return null;
-        }
-
-        $services = NodeServices::runnableAsHost($report, $this->custom->services($project->slug));
-
-        return $services === [] ? null : ['ids' => $ids, 'services' => $services];
     }
 
     /**

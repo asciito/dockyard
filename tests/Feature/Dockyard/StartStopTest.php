@@ -57,7 +57,7 @@ test('starting a running project with an expired certificate recreates its vite 
 
     app(Dockyard::class)->start('shop');
 
-    $this->assertComposeRan('shop', ['up', '-d', '--no-deps', '--force-recreate', 'vite']);
+    $this->assertComposeRan('shop', ['up', '-d', '--no-deps', '--force-recreate', 'dockyard-node-modules', 'vite']);
 });
 
 test('starting a stopped project with an expired certificate leaves vite to compose', function () {
