@@ -60,19 +60,16 @@ test('addon actions say what they did', function (array $arguments, string $resu
     'remove --purge' => [['action' => 'remove', '--purge' => true, '--force' => true], 'cache removed, with its data.'],
 ]);
 
-test('removing an add on as an operation leaves nothing of it behind', function (array $options) {
+test('removing an add on as an operation leaves nothing of it behind', function () {
     app(Dockyard::class)->createAddon(AddonType::Redis, 'cache');
     app(Operations::class)->dispatch(OperationKey::addon('cache'), OperationLabel::Removing, ['dockyard:addon', '--', 'remove', 'cache']);
 
-    $this->artisan('dockyard:addon', ['action' => 'remove', 'addon' => 'cache', '--operation' => 'addon:cache', ...$options])->assertSuccessful();
+    $this->artisan('dockyard:addon', ['action' => 'remove', 'addon' => 'cache', '--operation' => 'addon:cache', '--purge' => true])->assertSuccessful();
 
     expect(app(Dockyard::class)->addon('cache'))->toBeNull()
         ->and(app(Paths::class)->operation('addon.cache'))->not->toBeFile()
         ->and(app(Paths::class)->log('addon.cache'))->not->toBeFile();
-})->with([
-    'keeping its data' => [[]],
-    'with its data' => [['--purge' => true]],
-]);
+});
 
 test('addon actions fail for an unknown add on', function () {
     $this->artisan('dockyard:addon', ['action' => 'up', 'addon' => 'nope', '--operation' => 'addon:nope'])

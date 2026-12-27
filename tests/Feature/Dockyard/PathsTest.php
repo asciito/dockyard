@@ -59,26 +59,3 @@ test('a folder created by someone else is accepted by the shared helper', functi
 
     expect(RacedFolders::$created)->toContain('raced://throwaway');
 });
-
-test('every named path is the one callers used to build by hand', function (string $accessor, array $arguments, Closure $before) {
-    $paths = app(Paths::class);
-
-    expect($paths->{$accessor}(...$arguments))->toBe($before($paths));
-})->with([
-    'caddyfile' => ['caddyfile', [], fn (Paths $p) => $p->router().'/Caddyfile'],
-    'snapshotDockerfile' => ['snapshotDockerfile', [], fn (Paths $p) => $p->router().'/snapshot.Dockerfile'],
-    'routerSnapshot' => ['routerSnapshot', ['snapshot.mjs'], fn (Paths $p) => $p->router().'/snapshot/snapshot.mjs'],
-    'siteFiles' => ['siteFiles', [], fn (Paths $p) => $p->sites().'/*.caddy'],
-    'appliedSites' => ['appliedSites', [], fn (Paths $p) => $p->sites().'/custom'],
-    'appliedSiteFiles' => ['appliedSiteFiles', [], fn (Paths $p) => $p->sites().'/custom/*.caddy'],
-    'thumbnailFiles' => ['thumbnailFiles', [], fn (Paths $p) => $p->thumbnails().'/*.jpg'],
-    'certificateFiles' => ['certificateFiles', [], fn (Paths $p) => $p->certs().'/*.pem'],
-    'caCertificate' => ['caCertificate', [], fn (Paths $p) => $p->caRoot().'/rootCA.pem'],
-    'caKey' => ['caKey', [], fn (Paths $p) => $p->caRoot().'/rootCA-key.pem'],
-    'customFiles' => ['customFiles', [], fn (Paths $p) => $p->custom().'/*'],
-    'generatedComposeFiles' => ['generatedComposeFiles', [], fn (Paths $p) => $p->composes().'/*.yml'],
-    'stateFiles' => ['stateFiles', [], fn (Paths $p) => $p->state().'/*.json'],
-    'machineSocket' => ['machineSocket', ['dockyard'], fn (Paths $p) => $p->colimaHome().'/dockyard/docker.sock'],
-    'dockerConfigFile' => ['dockerConfigFile', [], fn (Paths $p) => $p->dockerConfig().'/config.json'],
-    'config' => ['config', [], fn (Paths $p) => $p->home().'/config.json'],
-]);

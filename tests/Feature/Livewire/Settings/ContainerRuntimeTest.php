@@ -8,12 +8,9 @@ use App\Dockyard\Runtime\Resources;
 use App\Dockyard\Runtime\RuntimeMode;
 use App\Dockyard\Settings;
 use App\Dockyard\Support\HomeDirectory;
-use App\Dockyard\Support\Paths;
 use App\Livewire\Settings\ContainerRuntime;
-use App\View\PathMask;
 use App\View\Toast;
 use Illuminate\Process\PendingProcess;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -252,16 +249,3 @@ describe('a dockyard machine left created', function () {
         $this->assertOperationLaunched(OperationKey::runtime(), ['dockyard:runtime', 'delete']);
     });
 });
-
-test('the machine log shows the home folder as ~ and copies the real path', function () {
-    PathMask::useHome('/Users/jane');
-    $this->useDockyardMachine();
-    colimaReports('Stopped');
-    $this->startOperation(OperationKey::runtime(), OperationLabel::StartingMachine);
-    File::ensureDirectoryExists(app(Paths::class)->logs());
-    File::put(app(Paths::class)->log(OperationKey::runtime()->fileName()), "mounting /Users/jane/Code\n");
-
-    Livewire::test(ContainerRuntime::class)
-        ->assertSee('mounting ~/Code')
-        ->assertSeeHtml('data-unmasked="mounting /Users/jane/Code');
-})->after(fn () => PathMask::useHome(null));

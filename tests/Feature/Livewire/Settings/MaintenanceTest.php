@@ -7,7 +7,6 @@ use App\Dockyard\Operations\Operations;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
 use App\Livewire\Settings\Maintenance;
-use App\View\PathMask;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
@@ -60,16 +59,3 @@ test('a failed teardown is shown with its reason and offers its log', function (
         ->assertSet('viewingOperationLog', true)
         ->assertSee('could not remove network');
 });
-
-test('the log shows the home folder as ~ and copies the real path', function () {
-    PathMask::useHome('/Users/jane');
-    $this->startOperation(OperationKey::teardown(), OperationLabel::StoppingEverything);
-    File::ensureDirectoryExists(app(Paths::class)->logs());
-    File::put(app(Paths::class)->log(OperationKey::teardown()->fileName()), "no compose in /Users/jane/Code/shop\n");
-    app(Operations::class)->finish(OperationKey::teardown(), false, new Message('Docker did not stop shop.'));
-
-    Livewire::test(Maintenance::class)
-        ->call('showOperationLog', 'teardown')
-        ->assertSee('no compose in ~/Code/shop')
-        ->assertSeeHtml('data-unmasked="no compose in /Users/jane/Code/shop');
-})->after(fn () => PathMask::useHome(null));

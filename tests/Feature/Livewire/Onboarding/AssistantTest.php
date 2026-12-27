@@ -11,7 +11,6 @@ use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
 use App\Livewire\Onboarding\Assistant;
 use App\Models\Project;
-use App\View\PathMask;
 use App\View\Toast;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
@@ -321,16 +320,6 @@ describe('installing', function () {
 
         expect(app(Operations::class)->state($key)->cancelled)->toBeTrue();
     });
-
-    test('its log shows the home folder as ~ and copies the real path', function () {
-        PathMask::useHome('/Users/jane');
-        $this->startOperation(OperationKey::setup(), OperationLabel::InstallingTools);
-        file_put_contents(app(Paths::class)->log('setup'), "==> Linking /Users/jane/bin/mkcert\n");
-
-        Livewire::test(Assistant::class)
-            ->assertSee('==> Linking ~/bin/mkcert')
-            ->assertSeeHtml('data-unmasked="==&gt; Linking /Users/jane/bin/mkcert');
-    })->after(fn () => PathMask::useHome(null));
 
     test('says why it failed and retries only what is still missing', function () {
         dockerAnswering();

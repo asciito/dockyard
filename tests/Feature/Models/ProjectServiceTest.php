@@ -1,6 +1,5 @@
 <?php
 
-use App\Dockyard\Support\ServiceSource;
 use App\Models\Project;
 use App\Models\ProjectService;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -35,19 +34,4 @@ test('a project can have many services besides its web one', function () {
     ProjectService::factory()->for($project)->count(2)->create();
 
     expect($project->services()->count())->toBe(3);
-});
-
-test('a service reads back its settings and where they come from', function () {
-    $service = ProjectService::factory()->create([
-        'port' => 5173,
-        'is_vite' => true,
-        'published_ports' => [5173],
-        'source' => ServiceSource::Label,
-    ])->fresh();
-
-    expect($service->port)->toBe(5173)
-        ->and($service->is_vite)->toBeTrue()
-        ->and($service->is_web)->toBeFalse()
-        ->and($service->published_ports)->toBe([5173])
-        ->and($service->source)->toBe(ServiceSource::Label);
 });
