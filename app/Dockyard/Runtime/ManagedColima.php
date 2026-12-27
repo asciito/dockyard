@@ -76,6 +76,14 @@ class ManagedColima implements ContainerRuntime
         return $this->settings->machineMounts() ?: $this->fixedFolders();
     }
 
+    /**
+     * The machine is made without Colima's `--mount-inotify`.
+     */
+    public function reportsFileChanges(): bool
+    {
+        return false;
+    }
+
     public function notAnswering(): Message
     {
         return new Message('The Dockyard machine is not running. Open Dockyard to start it.');

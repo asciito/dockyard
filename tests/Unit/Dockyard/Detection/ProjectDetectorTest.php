@@ -54,6 +54,31 @@ it('reads the laravel version from the lockfile and the runtime from the manifes
     expect($stack->runtimeVersion)->toBe('8.3');
 });
 
+it('raises the php the project asks for to the one its locked packages need', function (string $lock, string $php) {
+    $path = $this->projectFolder('app', [
+        'composer.json' => '{"require":{"php":"^8.3","laravel/framework":"^13.0"}}',
+        'composer.lock' => $lock,
+    ]);
+
+    expect((new ProjectDetector)->phpVersion($path))->toBe($php);
+})->with([
+    'a newer one' => ['{"packages":[{"name":"a/a","require":{"php":">=8.4.1"}},{"name":"b/b","require":{"php":"^8.2"}}]}', '8.4.1'],
+    'only for development' => ['{"packages":[],"packages-dev":[{"name":"a/a","require":{"php":">=8.4"}}]}', '8.4'],
+    'an older one' => ['{"packages":[{"name":"a/a","require":{"php":"^8.1"}}]}', '8.3'],
+    'any of several' => ['{"packages":[{"name":"a/a","require":{"php":"~8.5.0 || ~8.2.0|^8.4"}}]}', '8.3'],
+    'an upper limit' => ['{"packages":[{"name":"a/a","require":{"php":"<8.6"}},{"name":"b/b","require":{"php":"*"}}]}', '8.3'],
+    'another shape' => ['{"packages":[{"name":"a/a","require":"php"},{"name":"b/b","require":{"php":8.4}},"c/c"]}', '8.3'],
+]);
+
+it('leaves the php to the default when composer.json does not ask for one', function () {
+    $path = $this->projectFolder('app', [
+        'composer.json' => '{"require":{"laravel/framework":"^13.0"}}',
+        'composer.lock' => '{"packages":[{"name":"a/a","require":{"php":"^8.2"}}]}',
+    ]);
+
+    expect((new ProjectDetector)->phpVersion($path))->toBeNull();
+});
+
 it('reads the node a laravel project asks for apart from its php', function () {
     $path = $this->projectFolder('app', [
         'composer.json' => '{"require":{"php":"^8.3","laravel/framework":"^12.0"}}',

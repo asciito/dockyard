@@ -147,6 +147,15 @@ final class ProjectCompose
     }
 
     /**
+     * Whether the project's own Vite config says how it looks for changes,
+     * so Dockyard's override leaves it alone.
+     */
+    public function setsPolling(Project $project): bool
+    {
+        return $this->templates->setsPolling($project->path);
+    }
+
+    /**
      * The services of the project that run Node as root in its folder and
      * that Dockyard's override leaves like that (NodeServices). The files
      * are read again, and the reading is not kept.

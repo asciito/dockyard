@@ -52,6 +52,40 @@ class ExternalDocker implements ContainerRuntime
      */
     public function sharedFolders(): ?array
     {
+        $config = $this->colimaConfig();
+
+        if ($config === null) {
+            return null;
+        }
+
+        $mounts = is_array($config['mounts'] ?? null) ? $config['mounts'] : [];
+        $locations = array_values(array_filter(array_map(
+            fn (mixed $mount) => is_array($mount) && is_string($mount['location'] ?? null) ? rtrim(HomeDirectory::expand($mount['location']), '/') : null,
+            $mounts,
+        )));
+
+        return $locations === [] ? [HomeDirectory::user()] : $locations;
+    }
+
+    /**
+     * A Colima of the user's only does with `mountInotify`, off by default.
+     * The other engines do it on their own.
+     */
+    public function reportsFileChanges(): bool
+    {
+        $config = $this->colimaConfig();
+
+        return $config === null || ($config['mountInotify'] ?? false) === true;
+    }
+
+    /**
+     * The colima.yaml of the user's Colima, or null when their Docker is
+     * another engine or the file is not valid.
+     *
+     * @return array<array-key, mixed>|null
+     */
+    private function colimaConfig(): ?array
+    {
         $folder = $this->context->colimaFolder();
 
         if ($folder === null) {
@@ -64,13 +98,7 @@ class ExternalDocker implements ContainerRuntime
             return null;
         }
 
-        $mounts = is_array($config) && is_array($config['mounts'] ?? null) ? $config['mounts'] : [];
-        $locations = array_values(array_filter(array_map(
-            fn (mixed $mount) => is_array($mount) && is_string($mount['location'] ?? null) ? rtrim(HomeDirectory::expand($mount['location']), '/') : null,
-            $mounts,
-        )));
-
-        return $locations === [] ? [HomeDirectory::user()] : $locations;
+        return is_array($config) ? $config : [];
     }
 
     public function notAnswering(): Message

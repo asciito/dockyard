@@ -218,3 +218,17 @@ test('a node service gets the command that works without root when its own does 
 
     expect($override['services']['vite']['command'])->toBe($command);
 });
+
+test('a node service looks for changes itself when the engine does not report them, unless the compose file decides', function (string $environment, bool $polls, array $expected) {
+    $report = $this->inspector->inspect($this->projectFolder('shop', ['compose.yaml' => "services:\n  vite:\n    image: node\n    environment: {$environment}\n"]));
+    $node = ['ids' => '501:20', 'services' => ['vite' => ['image' => 'node', 'command' => null]]];
+
+    $services = Yaml::parse((new ComposeOverride('dockyard'))->render(configured($report), 'shop', null, [80, 443], node: $node, polls: $polls))['services'];
+
+    expect($services['vite']['environment'])->toBe(['HOME' => '/tmp', ...$expected]);
+})->with([
+    'not reported' => ['{}', true, ['CHOKIDAR_USEPOLLING' => '1', 'CHOKIDAR_INTERVAL' => '300']],
+    'reported' => ['{}', false, []],
+    'set in a map' => ['{ CHOKIDAR_USEPOLLING: "0" }', true, []],
+    'set in a list' => ['["CHOKIDAR_USEPOLLING=0"]', true, []],
+]);

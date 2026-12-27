@@ -166,7 +166,7 @@ Solo reconoce tres stacks; qué supone para el usuario está en el [manual](../m
 
 | Orden | Stack | Se reconoce por | Versión |
 |---|---|---|---|
-| 1 | Laravel | `laravel/framework` en `require` o `require-dev` de `composer.json` (Statamic también lo pide, así que cuenta como Laravel) | La del paquete en `composer.lock` o su restricción; el runtime, de `require.php`, y el Node, de `.nvmrc`, `.node-version` o `engines.node` |
+| 1 | Laravel | `laravel/framework` en `require` o `require-dev` de `composer.json` (Statamic también lo pide, así que cuenta como Laravel) | La del paquete en `composer.lock` o su restricción; el runtime, de `require.php` o, si piden uno más nuevo, de los paquetes de `composer.lock`, y el Node, de `.nvmrc`, `.node-version` o `engines.node` |
 | 2 | WordPress | `johnpbloch/wordpress` o `roots/wordpress` en `composer.json`, o `wp-config.php`, `wp-config-sample.php` o `wp-content/` | La de `wp-includes/version.php`, solo si se reconoce por sus archivos (por `composer.json`, ninguna); el runtime, de `require.php` |
 | 3 | Vite | `vite` en `dependencies` o `devDependencies` de `package.json`, use o no Vue, React o Svelte (TypeScript si hay `tsconfig.json` o la dependencia `typescript`) | La restricción de `vite`; el runtime, de `.nvmrc`, `.node-version` o `engines.node` |
 

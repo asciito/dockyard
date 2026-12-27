@@ -297,3 +297,28 @@ test('a compose file of the user keeps the user its node service runs as', funct
 
     expect(file_get_contents(app(Paths::class)->override('shop')))->not->toContain('user:')->not->toContain('dockyard-node-modules');
 });
+
+test('the vite service of a compose file of the user also looks for changes itself, and nothing else in it changes', function () {
+    $this->useDockyardMachine();
+    $this->linked('shop', "services:\n  web:\n    image: nginx\n    ports: ['8080:80']\n  assets:\n    image: node:24\n    volumes: ['.:/app']\n    labels: { dockyard.vite: 'true' }\n  worker:\n    image: node:24\n    volumes: ['.:/app']\n");
+
+    $services = Yaml::parseFile(app(Paths::class)->override('shop'), Yaml::PARSE_CUSTOM_TAGS)['services'];
+
+    expect($services['assets']['environment'])->toBe(['CHOKIDAR_USEPOLLING' => '1', 'CHOKIDAR_INTERVAL' => '300'])
+        ->and($services['assets'])->not->toHaveKey('user')
+        ->and($services)->not->toHaveKey('worker')
+        ->and($services['web'])->not->toHaveKey('environment');
+});
+
+test('vite looks for changes itself in dockyard\'s machine, unless its own config decides', function (array $files, bool $polls) {
+    $this->useDockyardMachine();
+    $this->linkedWithGeneratedCompose('front', $files);
+
+    $override = file_get_contents(app(Paths::class)->override('front'));
+
+    expect(str_contains($override, 'CHOKIDAR_USEPOLLING'))->toBe($polls);
+})->with([
+    'without a config' => [[], true],
+    'a config that says nothing' => [['vite.config.js' => 'export default {}'], true],
+    'a config that decides' => [['vite.config.ts' => 'export default { server: { watch: { usePolling: true, interval: 300 } } }'], false],
+]);

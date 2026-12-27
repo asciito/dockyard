@@ -157,11 +157,28 @@ final class ProjectDetector
 
     /**
      * The PHP version the project asks for: `require.php` of composer.json,
-     * whatever framework it uses, if any.
+     * whatever framework it uses, if any, or the one its locked packages
+     * need when it is newer. Composer locks packages for the PHP it runs
+     * with, and those stop with an older one.
      */
     public function phpVersion(string $path): ?string
     {
-        return $this->constraint($this->json(rtrim($path, '/').'/composer.json')['require']['php'] ?? null);
+        $path = rtrim($path, '/');
+        $asked = $this->constraint($this->json("{$path}/composer.json")['require']['php'] ?? null);
+
+        if ($asked === null) {
+            return null;
+        }
+
+        foreach ($this->lockedPackages($path) as $package) {
+            $needed = $this->lowest($this->arrayOrEmpty($package['require'] ?? null)['php'] ?? null);
+
+            if ($needed !== null && version_compare($needed, $asked, '>')) {
+                $asked = $needed;
+            }
+        }
+
+        return $asked;
     }
 
     /**
@@ -207,10 +224,8 @@ final class ProjectDetector
      */
     private function lockedVersion(string $path, string $package): ?string
     {
-        $lock = $this->json("{$path}/composer.lock");
-
-        foreach ([...$this->arrayOrEmpty($lock['packages'] ?? null), ...$this->arrayOrEmpty($lock['packages-dev'] ?? null)] as $entry) {
-            if (! is_array($entry) || ($entry['name'] ?? null) !== $package) {
+        foreach ($this->lockedPackages($path) as $entry) {
+            if (($entry['name'] ?? null) !== $package) {
                 continue;
             }
 
@@ -220,6 +235,19 @@ final class ProjectDetector
         }
 
         return null;
+    }
+
+    /**
+     * The packages of composer.lock, also the ones only for development.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function lockedPackages(string $path): array
+    {
+        $lock = $this->json("{$path}/composer.lock");
+        $packages = [...$this->arrayOrEmpty($lock['packages'] ?? null), ...$this->arrayOrEmpty($lock['packages-dev'] ?? null)];
+
+        return array_values(array_filter($packages, is_array(...)));
     }
 
     /**
@@ -258,6 +286,31 @@ final class ProjectDetector
         }
 
         return $this->firstMatch('/(\d+(?:\.\d+){0,2})/', $value);
+    }
+
+    /**
+     * The lowest version a constraint allows: `^7.4 || ^8.2` gives 7.4. Null
+     * when one of its alternatives has no lower limit (`*`, `<9`).
+     */
+    private function lowest(mixed $constraint): ?string
+    {
+        if (! is_string($constraint)) {
+            return null;
+        }
+
+        $lowest = null;
+
+        foreach (preg_split('/\s*\|\|?\s*/', trim($constraint)) ?: [] as $alternative) {
+            $version = preg_match('/^[<!]/', $alternative) === 1 ? null : $this->constraint($alternative);
+
+            if ($version === null) {
+                return null;
+            }
+
+            $lowest = $lowest === null || version_compare($version, $lowest, '<') ? $version : $lowest;
+        }
+
+        return $lowest;
     }
 
     /**

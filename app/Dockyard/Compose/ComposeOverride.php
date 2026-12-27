@@ -32,7 +32,10 @@ use Symfony\Component\Yaml\Yaml;
  *     (GENERATED_VOLUME), so they can be found once the project is gone
  *     (LeftoverVolumes), and runs its Node services with the ids of this
  *     Mac's user, after giving them the `node_modules` volume
- *     (NodeServices).
+ *     (NodeServices);
+ *   - when the engine does not report the files that change on this Mac,
+ *     makes the Vite services look for them, also in a compose file of the
+ *     user's (POLLING).
  *
  * @phpstan-import-type Mapping from ComposeReport
  * @phpstan-import-type ServiceSummary from ComposeReport
@@ -49,6 +52,14 @@ final class ComposeOverride
     public const GENERATED_VOLUME = 'dev.dockyard.generated';
 
     /**
+     * The variables that make Vite look at the files every 300 ms instead of
+     * waiting for an event. They win over what vite.config says. Every 100,
+     * as it does by default, takes most of a core in a new Laravel project;
+     * every 300, half, almost all of it for vendor/.
+     */
+    private const POLLING = ['CHOKIDAR_USEPOLLING' => '1', 'CHOKIDAR_INTERVAL' => '300'];
+
+    /**
      * The override of $report, which must come from
      * ProjectServices::configure(), so it applies the user's choices.
      *
@@ -57,8 +68,9 @@ final class ComposeOverride
      * @param  array{profile: string, services: list<string>}|null  $shell  the shell profile and the services that get it
      * @param  bool  $generated  whether Dockyard generated the compose file
      * @param  array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}|null  $node  the `uid:gid` of this Mac's user and the services that run with it (NodeServices::runnableAsHost())
+     * @param  bool  $polls  whether the Vite services have to look for changes themselves (ContainerRuntime::reportsFileChanges())
      */
-    public function render(ComposeReport $report, string $alias, ?string $upstream, array $reservedPorts, ?array $tls = null, ?array $shell = null, bool $generated = false, ?array $node = null): string
+    public function render(ComposeReport $report, string $alias, ?string $upstream, array $reservedPorts, ?array $tls = null, ?array $shell = null, bool $generated = false, ?array $node = null, bool $polls = false): string
     {
         $report->assertConfigured();
         $key = $report->networkKey ?? $this->network;
@@ -113,6 +125,15 @@ final class ComposeOverride
             $services = $this->asHostUser($services, $node);
         }
 
+        // A Vite draft has no label: it is the site itself.
+        foreach ($polls ? array_unique([...$report->viteServices, ...array_keys($node['services'] ?? [])]) : [] as $service) {
+            $variables = $this->polling($report, $service);
+
+            if ($variables !== []) {
+                $services[$service]['environment'] = ($services[$service]['environment'] ?? []) + $variables;
+            }
+        }
+
         $override = [
             'services' => $services === [] ? new \ArrayObject : $services,
             'networks' => [$key => ['name' => $this->network, 'external' => true]],
@@ -159,6 +180,20 @@ final class ComposeOverride
         ];
 
         return $services;
+    }
+
+    /**
+     * POLLING, or nothing when the compose file already sets one of its
+     * variables: the override would win over it.
+     *
+     * @return array<string, string>
+     */
+    private function polling(ComposeReport $report, string $service): array
+    {
+        $variables = (array) ($report->raw['services'][$service]['environment'] ?? []);
+        $names = array_is_list($variables) ? array_map(fn (mixed $variable) => explode('=', (string) $variable)[0], $variables) : array_keys($variables);
+
+        return array_intersect(array_keys(self::POLLING), $names) === [] ? self::POLLING : [];
     }
 
     /**
