@@ -10,6 +10,7 @@ use App\Dockyard\Support\Paths;
 use App\Livewire\Addons\Index as AddonsIndex;
 use App\Livewire\Addons\Manage;
 use App\Livewire\Addons\Manage\Connection;
+use App\Livewire\Addons\Manage\Databases;
 use App\Livewire\Addons\Manage\Settings as AddonSettings;
 use App\Livewire\LaunchLayer;
 use App\Livewire\MenuBar\Panel;
@@ -233,6 +234,10 @@ it('costs what the table in interfaz.md says to poll', function (Testable $compo
     'panel: Conexión' => [
         fn () => Livewire::test(Connection::class, ['addon' => 'redis']),
         ['processes' => [], 'files' => 0, 'queries' => 1, 'host' => [], 'requests' => 0],
+    ],
+    'panel: Bases de datos' => [
+        fn () => Livewire::test(Databases::class, ['addon' => 'mysql-1']),
+        ['processes' => [], 'files' => 2, 'queries' => 2, 'host' => [], 'requests' => 0],
     ],
     'panel: Ajustes' => [
         fn () => Livewire::test(AddonSettings::class, ['addon' => 'redis']),

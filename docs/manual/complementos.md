@@ -83,7 +83,7 @@ Las credenciales se guardan en claro en tu Mac (ver [seguridad](seguridad.md#las
 
 ## Conectar un proyecto
 
-Pulsa el nombre del complemento o «Conexión» en su tarjeta. La pestaña **Conexión** tiene dos vistas: «Desde contenedores» y «Desde tu Mac». Cada una muestra el host, el puerto, las credenciales, la consola web si la hay y la URL de conexión, cada valor con su botón para copiarlo. Las contraseñas y la URL se ocultan hasta que pulsas el ojo. La contraseña de root de MySQL y MariaDB no sale aquí: está en **Ajustes** y en `dockyard addon show`.
+Pulsa el nombre del complemento o «Conexión» en su tarjeta. La pestaña **Conexión** tiene dos vistas: «Desde contenedores» y «Desde tu Mac». Cada una muestra el host, el puerto, las credenciales, la consola web si la hay y la URL de conexión, cada valor con su botón para copiarlo. Las contraseñas y la URL se ocultan hasta que pulsas el ojo. La contraseña de root de MySQL y MariaDB no sale aquí, porque no es para conectar una app: está en [**Bases de datos**](#el-administrador).
 
 Debajo va el bloque `.env` listo para pegar, con los nombres de variables de Laravel.
 
@@ -150,9 +150,20 @@ dockyard addon list                # todos, con su versión, sus puertos y su es
 
 El administrador tiene todos los permisos sobre todas las bases de datos del complemento. En MySQL y MariaDB es `root`, con su propia contraseña. En PostgreSQL es el usuario del complemento (`dockyard`), que la imagen crea como superusuario. Úsalo para administrar el servidor, no para conectar una app.
 
+Está al final de la pestaña **Bases de datos**: en MySQL y MariaDB, con su contraseña y su URL desde tu Mac, ocultas hasta que pulsas el ojo, y un botón que abre tu [cliente de base de datos](#abrir-en-un-cliente-de-base-de-datos) como `root`. La contraseña se cambia en **Ajustes**, con el límite de todas las [credenciales](#credenciales). En la terminal sale con `dockyard addon show`.
+
 ## Varias bases de datos
 
-Un complemento de MySQL, MariaDB o PostgreSQL empieza con una base de datos. Puedes crear más dentro, una por proyecto por ejemplo, sin otro contenedor. De momento, desde la terminal y con el complemento en marcha:
+Un complemento de MySQL, MariaDB o PostgreSQL empieza con una base de datos. Puedes crear más dentro, una por proyecto por ejemplo, sin otro contenedor. Están en la pestaña **Bases de datos** del complemento. Crear y eliminar piden que esté en marcha; ver las credenciales, no.
+
+![Bases de datos del complemento mysql: la inicial, blog y shop con sus usuarios, y el administrador root con su contraseña oculta.](../imagenes/addon-databases.png)
+
+1. **«Crear base de datos».** Pide el nombre y el usuario. Vacío, el usuario es el del complemento; uno nuevo recibe una contraseña generada.
+2. **Cada base de datos.** Con su usuario. «Inicial» es la que trae el complemento.
+3. **Sus acciones.** La llave muestra su conexión, con el mismo contenido que la pestaña **Conexión**; la tabla la abre en tu cliente de base de datos, y la papelera la elimina con sus datos, después de preguntar.
+4. **[El administrador](#el-administrador).** Con el botón que abre tu cliente con sus credenciales.
+
+En la terminal:
 
 ```bash
 dockyard db create mysql shop               # la base shop, para el usuario del complemento
@@ -162,11 +173,11 @@ dockyard db remove mysql blog               # borra la base con sus datos; pregu
 dockyard addon show mysql                   # la contraseña y las URL de cada una
 ```
 
-- **El usuario** recibe todos los permisos sobre esa base y sobre ninguna otra. Sin `--user` es el del complemento, que conserva su contraseña. Con `--user`, si el usuario es nuevo, Dockyard lo crea con una contraseña aleatoria; con `--password` te pide una en la terminal, sin mostrarla. Si ya lo creó Dockyard para otra base, solo suma los permisos y conserva su contraseña.
+- **El usuario** recibe todos los permisos sobre esa base y sobre ninguna otra. Si no das uno (`--user` en la terminal) es el del complemento, que conserva su contraseña. Si es nuevo, Dockyard lo crea con una contraseña aleatoria; con `--password` te pide una en la terminal, sin mostrarla; en la app siempre es generada. Si ya lo creó Dockyard para otra base, solo suma los permisos y conserva su contraseña.
 - **Los nombres** siguen las reglas de las [credenciales](#credenciales), con el límite de cada motor: 64 caracteres para una base y 32 para un usuario en MySQL, 64 para los dos en MariaDB y 63 en PostgreSQL.
 - **Nada se sobrescribe.** Si la base ya existe, o el usuario existe y no lo creó Dockyard, falla sin cambiar nada. Si un paso falla a medias, deshace lo que hizo o dice qué quedó.
-- **Al eliminar una base** se borra también su usuario si lo creó Dockyard y no lo usa otra. PostgreSQL desconecta antes a quien esté dentro. La base con la que empieza el complemento no se elimina así: va con los datos de todo el complemento. Las que creaste con SQL no aparecen en la lista ni se eliminan desde aquí.
-- **Si cambiaste las credenciales** en Ajustes después de crear los datos, el servidor conserva las primeras y Dockyard no puede entrar como administrador: la orden falla y lo dice. Vuelve a poner las primeras o reinicia los datos.
+- **Al eliminar una base** se borra también su usuario si lo creó Dockyard y no lo usa otra. La pregunta dice si el usuario se va con ella. PostgreSQL desconecta antes a quien esté dentro. La base con la que empieza el complemento no se elimina así: va con los datos de todo el complemento. Las que creaste con SQL no aparecen en la lista ni se eliminan desde Dockyard.
+- **Si cambiaste las credenciales** en Ajustes después de crear los datos, el servidor conserva las primeras y Dockyard no puede entrar como administrador: crear o eliminar falla y lo dice. Vuelve a poner las primeras o reinicia los datos.
 
 ## Consolas web
 
@@ -176,7 +187,7 @@ La consola pasa por el router: el complemento funciona sin él, pero su consola 
 
 ## Abrir en un cliente de base de datos
 
-Las tarjetas y el panel de las bases de datos llevan un botón con el nombre de tu cliente. Lo pulsas, confirmas y el cliente se abre ya conectado desde tu Mac, con las credenciales del complemento. Solo funciona con el complemento en marcha.
+Las tarjetas y el panel de las bases de datos llevan un botón con el nombre de tu cliente. Lo pulsas, confirmas y el cliente se abre ya conectado desde tu Mac, con las credenciales del complemento. En la pestaña **Bases de datos** puedes abrir cada base con su usuario o, en MySQL y MariaDB, entrar [como administrador](#el-administrador). Solo funciona con el complemento en marcha.
 
 | Cliente | Abre |
 |---|---|

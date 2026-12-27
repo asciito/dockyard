@@ -400,9 +400,20 @@ A Settings card, under Maintenance, with the [leftover volumes](../glossary.md#v
 - **Empty:** “No volumes left over.”. **Without Docker:** “Docker is not answering, so the volumes cannot be listed.”.
 - Only volumes Dockyard knows are its own are listed: the user's other volumes never appear.
 
+## Databases of an add-on
+
+The “Databases” section of the MySQL, MariaDB and PostgreSQL panel, between “Connection” and “Settings”. With it, the panel has four tabs; if they do not fit, they scroll sideways.
+
+- **Table:** “Database” (`strong`, monospaced, with the `badge` “Initial” on the one the add-on comes with), “User” and the row's actions: `sm` `square` buttons with their accessible name and their `tooltip`, `key` (its connection), `table-cells` (open in the client) and `trash` (`danger-ghost`). The initial one has no `trash`.
+- **Connection of a database:** a `modal` over the panel with the same content as the Connection section.
+- **Create:** “Create database” (`sm`, icon `plus`) opens an `sm` `modal` with “Name” and “User” (optional; the add-on's is the `placeholder`). The error goes in its field. On accepting it closes and goes on as an [operation](#operation-in-progress).
+- **Delete** is [confirmed](#confirming-destructive-actions) and says whether the user goes with it: “Delete the database blog?”, “It is deleted with all its data, and so is its user blog, which no other database uses. It cannot be undone.”.
+- **Administrator:** below, after a `separator`, with its details hidden like the other passwords and “Open in TablePlus”. It goes here and not in Connection because it is for managing the server, not for connecting an app. In PostgreSQL just a sentence: it is the add-on's user.
+- **When nothing can be changed** (stopped, with an operation in progress or without Docker), the buttons are disabled and a text under the header says why. The connection can always be seen.
+
 ## Confirming destructive actions
 
-What is confirmed is what **cannot be undone** or **cuts off something running**: removing a project, deleting an add-on, resetting its data, stopping all, stopping the Dockyard machine, applying changes to the machine, changing the mode, deleting the machine, renewing or deleting the local CA, deleting leftover volumes, cancelling an installation and updating the tools. What is reverted with a click is not confirmed (stopping a project, changing a setting).
+What is confirmed is what **cannot be undone** or **cuts off something running**: removing a project, deleting an add-on, resetting its data, deleting one of its databases, stopping all, stopping the Dockyard machine, applying changes to the machine, changing the mode, deleting the machine, renewing or deleting the local CA, deleting leftover volumes, cancelling an installation and updating the tools. What is reverted with a click is not confirmed (stopping a project, changing a setting).
 
 ```
 ┌ panel-sm ─────────────────────────────────┐

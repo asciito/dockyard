@@ -80,11 +80,11 @@ El botón del [cliente de base de datos](../glosario.md#cliente-de-base-de-datos
 
 ### Como administrador y en cada base de datos
 
-`connection()`, `connectionFromMac()`, `clientUrl()` y `Dockyard::openInDatabaseClient()` aceptan un [`DatabaseLogin`](../../app/Dockyard/Addons/DatabaseLogin.php) (base, usuario y contraseña) para entrar con otro usuario que el del complemento. Lo dan `AddonType::administrator()` (`root` en MySQL y MariaDB; en PostgreSQL, el usuario del complemento, que es superusuario) y `AddonDatabase::login()`.
+`connection()`, `connectionFromMac()`, `clientUrl()` y `Dockyard::openInDatabaseClient()` aceptan un [`DatabaseLogin`](../../app/Dockyard/Addons/DatabaseLogin.php) (base, usuario y contraseña) para entrar con otro usuario que el del complemento. Lo dan `AddonType::administrator()` (`root` en MySQL y MariaDB; en PostgreSQL, el usuario del complemento, que es superusuario) y `AddonDatabase::login()`. La sección «Bases de datos» del panel los usa para la conexión de cada base y para abrir el cliente (ver [interfaz.md](interfaz.md)).
 
 ## Las bases de datos de un complemento
 
-[`AddonDatabases`](../../app/Dockyard/Addons/AddonDatabases.php) crea y elimina bases de datos dentro de un complemento, y [`DatabaseServer`](../../app/Dockyard/Addons/DatabaseServer.php) ejecuta el SQL de cada motor como administrador, con el cliente de la propia imagen (`docker compose exec`). El complemento tiene que estar en marcha. Lo que ve el usuario está en el [manual](../manual/complementos.md#varias-bases-de-datos).
+[`AddonDatabases`](../../app/Dockyard/Addons/AddonDatabases.php) crea y elimina bases de datos dentro de un complemento, y [`DatabaseServer`](../../app/Dockyard/Addons/DatabaseServer.php) ejecuta el SQL de cada motor como administrador, con el cliente de la propia imagen (`docker compose exec`). El complemento tiene que estar en marcha. La app lo pide como una [operación](operaciones.md) del complemento (`OperationRequest::databaseCommand()`), que ejecuta `dockyard db`: sin entrada estándar, la contraseña de un usuario nuevo siempre es generada. Lo que ve el usuario está en el [manual](../manual/complementos.md#varias-bases-de-datos).
 
 | Paso | MySQL y MariaDB | PostgreSQL |
 |---|---|---|

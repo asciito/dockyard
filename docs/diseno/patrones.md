@@ -400,9 +400,20 @@ Una tarjeta de Ajustes, bajo Mantenimiento, con los [volúmenes sin dueño](../g
 - **Vacío:** «No hay volúmenes sin dueño.». **Sin Docker:** «Docker no responde, así que no se pueden listar los volúmenes.».
 - Solo se listan volúmenes que Dockyard sabe suyos: los demás volúmenes del usuario nunca aparecen.
 
+## Bases de datos de un complemento
+
+La sección «Bases de datos» del panel de MySQL, MariaDB y PostgreSQL, entre «Conexión» y «Ajustes». Con ella, el panel tiene cuatro pestañas; si no caben, desplazan en horizontal.
+
+- **Tabla:** «Base de datos» (`strong`, monoespaciado, con el `badge` «Inicial» en la que trae el complemento), «Usuario» y las acciones de la fila: botones `sm` `square` con su nombre accesible y su `tooltip`, `key` (su conexión), `table-cells` (abrir en el cliente) y `trash` (`danger-ghost`). La inicial no lleva `trash`.
+- **Conexión de una base:** un `modal` sobre el panel con el mismo contenido que la sección Conexión.
+- **Crear:** «Crear base de datos» (`sm`, icono `plus`) abre un `modal` `sm` con «Nombre» y «Usuario» (opcional; el del complemento es el `placeholder`). El error va en su campo. Al aceptar se cierra y sigue como [operación](#operación-en-curso).
+- **Eliminar** se [confirma](#confirmación-de-acciones-destructivas) y dice si el usuario se va con ella: «¿Eliminar la base de datos blog?», «Se borra con todos sus datos y con su usuario blog, que ninguna otra base de datos usa. No se puede deshacer.».
+- **Administrador:** debajo, tras un `separator`, con sus datos ocultos como las demás contraseñas y «Abrir en TablePlus». Va aquí y no en Conexión porque es para administrar el servidor, no para conectar una app. En PostgreSQL solo una frase: es el usuario del complemento.
+- **Sin poder cambiar nada** (detenido, con una operación en curso o sin Docker), los botones se desactivan y un texto bajo la cabecera dice por qué. La conexión se puede ver siempre.
+
 ## Confirmación de acciones destructivas
 
-Se confirma lo que **no se puede deshacer** o **corta algo en marcha**: quitar un proyecto, eliminar un complemento, reiniciar sus datos, detener todo, detener la máquina de Dockyard, aplicar cambios a la máquina, cambiar de modo, eliminar la máquina, renovar o eliminar la CA local, eliminar volúmenes sin dueño, cancelar una instalación y actualizar las herramientas. No se confirma lo que se revierte con un clic (detener un proyecto, cambiar un ajuste).
+Se confirma lo que **no se puede deshacer** o **corta algo en marcha**: quitar un proyecto, eliminar un complemento, reiniciar sus datos, eliminar una de sus bases de datos, detener todo, detener la máquina de Dockyard, aplicar cambios a la máquina, cambiar de modo, eliminar la máquina, renovar o eliminar la CA local, eliminar volúmenes sin dueño, cancelar una instalación y actualizar las herramientas. No se confirma lo que se revierte con un clic (detener un proyecto, cambiar un ajuste).
 
 ```
 ┌ panel-sm ─────────────────────────────────┐

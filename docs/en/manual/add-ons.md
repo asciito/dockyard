@@ -83,7 +83,7 @@ The credentials are stored in plain text on your Mac (see [security](security.md
 
 ## Connect a project
 
-Click the add-on's name or “Connection” on its card. The **Connection** tab has two views: “From containers” and “From your Mac”. Each one shows the host, the port, the credentials, the web console if there is one, and the connection URL, each value with its button to copy it. Passwords and the URL stay hidden until you click the eye. The MySQL and MariaDB root password doesn't show here: it is in **Settings** and in `dockyard addon show`.
+Click the add-on's name or “Connection” on its card. The **Connection** tab has two views: “From containers” and “From your Mac”. Each one shows the host, the port, the credentials, the web console if there is one, and the connection URL, each value with its button to copy it. Passwords and the URL stay hidden until you click the eye. The MySQL and MariaDB root password doesn't show here, because it isn't for connecting an app: it is in [**Databases**](#the-administrator).
 
 Below it is the `.env` block, ready to paste, with Laravel's variable names.
 
@@ -150,9 +150,20 @@ dockyard addon list                # all of them, with their version, their port
 
 The administrator has every right on every database of the add-on. In MySQL and MariaDB it is `root`, with its own password. In PostgreSQL it is the add-on's user (`dockyard`), which the image creates as a superuser. Use it to manage the server, not to connect an app.
 
+It is at the bottom of the **Databases** tab: in MySQL and MariaDB, with its password and its URL from your Mac, hidden until you click the eye, and a button that opens your [database client](#open-in-a-database-client) as `root`. The password is changed in **Settings**, with the limit of all the [credentials](#credentials). In the terminal it shows with `dockyard addon show`.
+
 ## Several databases
 
-A MySQL, MariaDB or PostgreSQL add-on starts with one database. You can create more inside, one per project for example, without another container. For now, from the terminal and with the add-on running:
+A MySQL, MariaDB or PostgreSQL add-on starts with one database. You can create more inside, one per project for example, without another container. They are in the add-on's **Databases** tab. Creating and deleting need it running; seeing the credentials doesn't.
+
+![Databases of the mysql add-on: the initial one, blog and shop with their users, and the administrator root with its password hidden.](../images/addon-databases.png)
+
+1. **“Create database”.** Asks for the name and the user. Left empty, the user is the add-on's; a new one gets a generated password.
+2. **Each database.** With its user. “Initial” is the one the add-on comes with.
+3. **Its actions.** The key shows its connection, with the same content as the **Connection** tab; the table opens it in your database client, and the trash can deletes it with its data, after asking.
+4. **[The administrator](#the-administrator).** With the button that opens your client with its credentials.
+
+In the terminal:
 
 ```bash
 dockyard db create mysql shop               # the database shop, for the add-on's user
@@ -162,11 +173,11 @@ dockyard db remove mysql blog               # deletes the database with its data
 dockyard addon show mysql                   # the password and the URLs of each one
 ```
 
-- **The user** gets every right on that database and on no other. Without `--user` it is the add-on's, which keeps its password. With `--user`, if the user is new, Dockyard creates it with a random password; with `--password` it asks you for one in the terminal, without showing it. If Dockyard already created it for another database, it only adds the rights and keeps its password.
+- **The user** gets every right on that database and on no other. If you don't give one (`--user` in the terminal) it is the add-on's, which keeps its password. If it is new, Dockyard creates it with a random password; with `--password` it asks you for one in the terminal, without showing it; in the app it is always generated. If Dockyard already created it for another database, it only adds the rights and keeps its password.
 - **The names** follow the rules of the [credentials](#credentials), with the limit of each engine: 64 characters for a database and 32 for a user in MySQL, 64 for both in MariaDB and 63 in PostgreSQL.
 - **Nothing is overwritten.** If the database already exists, or the user exists and Dockyard didn't create it, it fails without changing anything. If a step fails halfway, it undoes what it did or says what remained.
-- **Removing a database** also deletes its user if Dockyard created it and no other database uses it. PostgreSQL first disconnects whoever is inside. The database the add-on starts with isn't removed this way: it goes with the data of the whole add-on. The ones you created with SQL don't appear in the list and can't be removed from here.
-- **If you changed the credentials** in Settings after the data was created, the server keeps the first ones and Dockyard can't get in as the administrator: the command fails and says so. Put the first ones back or reset the data.
+- **Removing a database** also deletes its user if Dockyard created it and no other database uses it. The question says whether the user goes with it. PostgreSQL first disconnects whoever is inside. The database the add-on starts with isn't removed this way: it goes with the data of the whole add-on. The ones you created with SQL don't appear in the list and can't be removed from Dockyard.
+- **If you changed the credentials** in Settings after the data was created, the server keeps the first ones and Dockyard can't get in as the administrator: creating or removing fails and says so. Put the first ones back or reset the data.
 
 ## Web consoles
 
@@ -176,7 +187,7 @@ The console goes through the router: the add-on works without it, but its consol
 
 ## Open in a database client
 
-The cards and the panel of the databases have a button with the name of your client. You click it, confirm, and the client opens already connected from your Mac, with the add-on's credentials. It only works with the add-on running.
+The cards and the panel of the databases have a button with the name of your client. You click it, confirm, and the client opens already connected from your Mac, with the add-on's credentials. In the **Databases** tab you can open each database with its user or, in MySQL and MariaDB, get in [as the administrator](#the-administrator). It only works with the add-on running.
 
 | Client | Opens |
 |---|---|

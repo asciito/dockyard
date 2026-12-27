@@ -21,7 +21,7 @@
                 </dock:operation-failure>
             @endif
 
-            {{-- Connection and Settings are components of their own, mounted only while on screen. Both get $busy: it is reactive in every section, and one the panel does not pass would arrive as null. --}}
+            {{-- Connection, Databases and Settings are components of their own, mounted only while on screen. All get $busy: it is reactive in every section, and one the panel does not pass would arrive as null. --}}
             <dock:tab.panel name="connection">
                 @if ($panel === 'connection')
                     <livewire:addons.manage.connection
@@ -33,6 +33,20 @@
                     @include('livewire.addons.manage.loading')
                 @endif
             </dock:tab.panel>
+            @if ($model->type->isDatabase())
+                <dock:tab.panel name="databases">
+                    @if ($panel === 'databases')
+                        <livewire:addons.manage.databases
+                            :addon="$model->key"
+                            :busy="$busy"
+                            :client="$client"
+                            :key="'addon-databases-'.$model->key"
+                        />
+                    @else
+                        @include('livewire.addons.manage.loading')
+                    @endif
+                </dock:tab.panel>
+            @endif
             <dock:tab.panel name="settings">
                 @if ($panel === 'settings')
                     <livewire:addons.manage.settings
