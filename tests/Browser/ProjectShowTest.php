@@ -6,6 +6,8 @@
  * dialog that belongs to the page.
  */
 
+use App\Dockyard\Docker\Docker;
+use App\Dockyard\Operations\OperationKey;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 
@@ -34,6 +36,35 @@ it('opens the page dialog that changes the domain from the general tab', functio
         ->click('Cambiar dominio…')
         ->assertVisible('dialog[open]')
         ->assertSee('¿Cambiar el dominio de shop?')
+        ->assertNoJavaScriptErrors();
+});
+
+it('stops one service with the keyboard and takes the buttons away while it runs', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'running']], $this->operationLaunches());
+    $this->linked('shop');
+
+    visit(route('projects.show', 'shop'))
+        ->keys('[aria-label="Detener db"]', 'Enter')
+        ->assertSee('Deteniendo un servicio…')
+        ->assertScript(eventually("document.querySelector('[aria-label=\"Detener web\"]') === null"), true)
+        ->assertNoJavaScriptErrors();
+
+    $this->assertOperationLaunched(OperationKey::project('shop'), ['dockyard:service', '--', 'stop', 'db', 'shop']);
+});
+
+it('scrolls the containers inside their card when the window is narrow', function () {
+    $project = $this->linked('shop');
+    $this->fakeDocker(results: [$this->dockerCommand("'ps' '-a'*") => Process::result(json_encode([
+        'ID' => 'a1', 'State' => 'running', 'Status' => 'Up About an hour (unhealthy)',
+        'Image' => 'serversideup/php:8.4-fpm-nginx-alpine',
+        'ComposeProject' => $project->composeProjectName(), 'ComposeService' => 'web',
+    ]))]);
+    app(Docker::class)->forgetCache();
+
+    visit(route('projects.show', 'shop'))
+        ->resize(480, 700)
+        ->assertPresent('[aria-label="Detener web"]')
+        ->assertScript("(() => { const table = document.querySelector('table').parentElement; return table.scrollWidth > table.clientWidth; })()", true)
         ->assertNoJavaScriptErrors();
 });
 

@@ -1,8 +1,9 @@
 {{--
-    Start, or restart and stop, a project or an add-on. They call `start`,
-    `restart` and `stop` on the Livewire component, with `target` as their
-    argument when there is one. Whether they are offered at all is up to the
-    page: without Docker or during an operation it does not render them.
+    Start, or restart and stop, a project, one of its services or an add-on.
+    They call `start`, `restart` and `stop` on the Livewire component, with
+    `target` as their argument when there is one. Whether they are offered at
+    all is up to the page: without Docker or during an operation it does not
+    render them.
 --}}
 @props([
     'state' => null,

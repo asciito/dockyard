@@ -14,6 +14,11 @@
                     <dock:table.column>{{ __('Service') }}</dock:table.column>
                     <dock:table.column>{{ __('Image') }}</dock:table.column>
                     <dock:table.column align="end">{{ __('Status') }}</dock:table.column>
+                    @if ($lifecycle)
+                        <dock:table.column align="end">
+                            <span class="sr-only">{{ __('Actions') }}</span></dock:table.column
+                        >
+                    @endif
                 </dock:table.columns>
                 <dock:table.rows>
                     @foreach ($containers as $container)
@@ -33,6 +38,19 @@
                             <dock:table.cell align="end" class="text-small">
                                 {{ $container['status'] }}
                             </dock:table.cell>
+                            @if ($lifecycle)
+                                <dock:table.cell align="end">
+                                    @if ($container['service'] !== null)
+                                        <dock:lifecycle-buttons
+                                            :state="$container['dot']"
+                                            compact
+                                            :name="$container['service']"
+                                            :target="$container['service']"
+                                            class="justify-end"
+                                        />
+                                    @endif
+                                </dock:table.cell>
+                            @endif
                         </dock:table.row>
                     @endforeach
                 </dock:table.rows>

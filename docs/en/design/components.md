@@ -218,14 +218,14 @@ Related buttons joined together (Restart | Stop). Only with the `secondary` vari
 
 ### `lifecycle-buttons`
 
-Start, or restart and stop, a project or an add-on. It unifies the lifecycle actions of the detail header, of an add-on's panel and of the cards.
+Start, or restart and stop, a project, one of its services or an add-on. It unifies the lifecycle actions of the detail header, of an add-on's panel, of the cards and of the rows of the containers table.
 
 | Prop | Values | Default |
 |---|---|---|
 | `state` | the state of the project or add-on: `running`, `partial`, `stopped`, `unknown` | — |
 | `size` | `sm`, `md` | `md` |
-| `compact` | boolean: icon buttons, for the cards | `false` |
-| `name` | the name of the project or add-on; required with `compact` | — |
+| `compact` | boolean: icon buttons, for the cards and the rows of a table | `false` |
+| `name` | the name of the project, service or add-on; required with `compact` | — |
 | `target` | the argument of the actions (the slug or the key), when the Livewire component holds several | — |
 
 Stopped, “Start” (`primary`, `play` icon). In any other state, the `button.group` “Lifecycle” with “Restart” (`arrow-path`) and “Stop” (`stop`). With `compact`, square `ghost` `sm` buttons named after what they do (“Start shop”, “Restart shop”, “Stop shop”). They call `start`, `restart` and `stop` on the Livewire component, with `target` as the argument if there is one.
