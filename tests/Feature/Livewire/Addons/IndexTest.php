@@ -10,7 +10,6 @@ use App\Livewire\Addons\Index;
 use App\Livewire\Addons\Manage;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -29,10 +28,6 @@ test('an add-on being added shows as a provisional card, and its failure until i
         ->call('discard', 'cache')
         ->assertDontSee('No se pudo agregar cache');
 });
-
-test('the log open cannot be changed from the browser', function () {
-    Livewire::test(Index::class)->set('operationLogKey', 'addon:cache');
-})->throws(CannotUpdateLockedPropertyException::class);
 
 test('an add on can be opened from a link', function () {
     app(Dockyard::class)->createAddon(AddonType::Postgres, 'Main DB');

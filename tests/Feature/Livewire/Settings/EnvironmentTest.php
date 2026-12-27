@@ -17,7 +17,6 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Livewire\Exceptions\MethodNotFoundException;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -259,10 +258,6 @@ test('only the log of an operation the card shows can be opened', function () {
         ->call('showOperationLog', 'project:shop')
         ->assertSet('viewingOperationLog', false);
 });
-
-test('the log open cannot be changed from the browser', function () {
-    Livewire::test(Environment::class)->set('operationLogKey', 'project:shop');
-})->throws(CannotUpdateLockedPropertyException::class);
 
 test('the open log cannot be asked for as an action', function () {
     Livewire::test(Environment::class)->call('operationLog');

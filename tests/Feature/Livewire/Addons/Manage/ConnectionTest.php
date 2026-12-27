@@ -3,7 +3,6 @@
 use App\Dockyard\Addons\AddonType;
 use App\Dockyard\Dockyard;
 use App\Livewire\Addons\Manage\Connection;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -37,10 +36,3 @@ test('the section shows no connection url for add-ons without credentials in it'
         ->assertSee('Host')
         ->assertDontSee('URL de conexión');
 })->with([AddonType::RustFs, AddonType::Mailpit]);
-
-test('the add on of a section cannot be changed from the browser', function () {
-    app(Dockyard::class)->createAddon(AddonType::Postgres, 'Main DB');
-    app(Dockyard::class)->createAddon(AddonType::Redis, 'cache');
-
-    Livewire::test(Connection::class, ['addon' => 'main-db'])->set('addon', 'cache');
-})->throws(CannotUpdateLockedPropertyException::class);

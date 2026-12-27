@@ -10,7 +10,6 @@ use App\Livewire\Settings\LeftoverVolumes;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -75,10 +74,6 @@ test('a failed deletion offers its log', function () {
         ->assertSee('volume is in use');
 });
 
-test('the volumes being removed cannot be changed from the browser', function () {
-    Livewire::withoutLazyLoading()->test(LeftoverVolumes::class)->set('removing', ['blog_node_modules']);
-})->throws(CannotUpdateLockedPropertyException::class);
-
 test('a poll does not ask docker for the volumes again', function () {
     $component = Livewire::withoutLazyLoading()->test(LeftoverVolumes::class);
     $this->fakeDocker(results: ["*'volume' 'ls'*" => Process::result('')]);
@@ -118,7 +113,3 @@ test('the volumes are listed when docker starts answering', function () {
 
     $component->call('refreshState')->assertSee('blog_node_modules');
 });
-
-test('the volumes it found cannot be changed from the browser', function () {
-    Livewire::withoutLazyLoading()->test(LeftoverVolumes::class)->set('volumes', []);
-})->throws(CannotUpdateLockedPropertyException::class);

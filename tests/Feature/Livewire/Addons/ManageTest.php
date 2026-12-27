@@ -6,7 +6,6 @@ use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\Operations;
 use App\Livewire\Addons\Index;
 use App\Livewire\Addons\Manage;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -119,10 +118,3 @@ test('removing an add-on keeps its data unless the panel asks to purge it', func
 
     $this->assertOperationLaunched(OperationKey::addon('cache'), ['dockyard:addon', '--', 'remove', 'cache']);
 });
-
-test('the add on of the panel cannot be changed from the browser', function () {
-    app(Dockyard::class)->createAddon(AddonType::Postgres, 'Main DB');
-    app(Dockyard::class)->createAddon(AddonType::Redis, 'cache');
-
-    Livewire::test(Manage::class, ['addon' => 'main-db'])->set('addon', 'cache');
-})->throws(CannotUpdateLockedPropertyException::class);

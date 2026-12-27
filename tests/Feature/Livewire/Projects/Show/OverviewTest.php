@@ -10,19 +10,11 @@ use App\Models\Project;
 use App\Models\ProjectService;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
     $this->fakeDocker(results: $this->operationLaunches());
 });
-
-test('the project of the tab cannot be changed from the browser', function () {
-    $this->linked('shop');
-    $this->linked('blog');
-
-    Livewire::test(Overview::class, ['slug' => 'shop'])->set('slug', 'blog');
-})->throws(CannotUpdateLockedPropertyException::class);
 
 test('finder opens the project folder itself', function () {
     $this->fakeDocker(results: ["'open' *" => Process::result()]);

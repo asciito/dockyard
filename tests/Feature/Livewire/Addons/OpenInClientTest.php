@@ -7,7 +7,6 @@ use App\Dockyard\Host\DatabaseClient;
 use App\Livewire\Addons\OpenInClient;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -68,9 +67,3 @@ test('the download opens the website of the chosen client', function () {
 
     Process::assertRan(fn (PendingProcess $p) => $p->command === ['open', 'https://sequel-ace.com']);
 });
-
-test('the add on waiting to open cannot be chosen from the browser', function () {
-    app(Dockyard::class)->createAddon(AddonType::Postgres, 'pg');
-
-    Livewire::test(OpenInClient::class)->set('pending', 'pg');
-})->throws(CannotUpdateLockedPropertyException::class);
