@@ -37,28 +37,33 @@
         <div class="mb-2">{{ $breadcrumbs }}</div>
     @endisset
 
+    {{-- When the actions leave no room for the title, they go under it instead of squeezing it. --}}
     <div class="flex flex-wrap items-start gap-4">
-        @isset($leading)
-            <div class="shrink-0">{{ $leading }}</div>
-        @endisset
+        <div class="flex min-w-0 flex-1 basis-64 items-start gap-4">
+            @isset($leading)
+                <div class="shrink-0">{{ $leading }}</div>
+            @endisset
 
-        <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {{-- Takes the focus when the view changes without reloading (resources/js/dock/shell.js). --}}
-                <dock:heading :level="1" tabindex="-1" class="min-w-0 truncate outline-none" data-dock-page-title>
-                    {{ $title }}
-                </dock:heading>
-                @isset($meta)
-                    <div class="flex flex-wrap items-center gap-2">{{ $meta }}</div>
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {{-- Takes the focus when the view changes without reloading (resources/js/dock/shell.js). --}}
+                    <dock:heading :level="1" tabindex="-1" class="min-w-0 truncate outline-none" data-dock-page-title>
+                        {{ $title }}
+                    </dock:heading>
+                    @isset($meta)
+                        <div class="flex flex-wrap items-center gap-2">{{ $meta }}</div>
+                    @endisset
+                </div>
+                @isset($description)
+                    <div class="mt-1 text-small text-muted">{{ $description }}</div>
                 @endisset
             </div>
-            @isset($description)
-                <div class="mt-1 text-small text-muted">{{ $description }}</div>
-            @endisset
         </div>
 
         @isset($actions)
-            <div class="flex shrink-0 flex-wrap items-center gap-2">{{ $actions }}</div>
+            <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2" data-dock-page-actions>
+                {{ $actions }}
+            </div>
         @endisset
     </div>
 

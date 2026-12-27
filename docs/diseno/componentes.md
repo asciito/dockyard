@@ -1056,7 +1056,7 @@ La cabecera de una vista: ruta, título, estado y acciones; opcionalmente fija c
 | `tabs` (slot) | `dock:tabs`, al pie de la cabecera |
 | `sticky` | booleano: queda fija al desplazar |
 
-Con `sticky`, queda fija arriba de la ventana y al despegarse gana fondo `canvas`, borde inferior `subtle` y `shadow-xs` (`z-header`); `resources/js/dock/page-header.js` lo detecta y lo marca con `data-stuck`. El componente llega solo a los bordes del relleno de `app-shell`: las vistas no copian ese relleno con márgenes negativos. Por debajo de `lg`, en una ventana con barra lateral, deja `space-12` a la izquierda para el botón flotante de la barra lateral. Va lo primero de la vista y deja `space-6` debajo. El `h1` lleva `tabindex="-1"`: al cambiar de vista sin recargar (`wire:navigate`), `resources/js/dock/shell.js` le pasa el foco ([accesibilidad](accesibilidad.md#foco)).
+Con `sticky`, queda fija arriba de la ventana y al despegarse gana fondo `canvas`, borde inferior `subtle` y `shadow-xs` (`z-header`); `resources/js/dock/page-header.js` lo detecta y lo marca con `data-stuck`. Si las acciones no dejan sitio al título (la ventana mínima al 200 %), bajan a una línea propia debajo de él. El componente llega solo a los bordes del relleno de `app-shell`: las vistas no copian ese relleno con márgenes negativos. Por debajo de `lg`, en una ventana con barra lateral, deja `space-12` a la izquierda para el botón flotante de la barra lateral. Va lo primero de la vista y deja `space-6` debajo. El `h1` lleva `tabindex="-1"`: al cambiar de vista sin recargar (`wire:navigate`), `resources/js/dock/shell.js` le pasa el foco ([accesibilidad](accesibilidad.md#foco)).
 
 ```blade
 <dock:page-header :title="$project->name" sticky>
