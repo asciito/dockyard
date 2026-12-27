@@ -3,6 +3,7 @@
 namespace App\Desktop;
 
 use App\Desktop\Supervision\AppWatchdog;
+use App\Desktop\Supervision\BuildCacheSchedule;
 use App\Desktop\Supervision\ChangeBroadcaster;
 use App\Desktop\Supervision\MachineDropRecovery;
 use App\Desktop\Supervision\MenuBarQuit;
@@ -18,10 +19,11 @@ use App\Dockyard\Settings;
  * publish what Docker runs, start the Dockyard machine again when it drops,
  * check whether the sites of the running projects answer, broadcast
  * StateChanged when something changed (and announce the operations that
- * ended), capture the thumbnails that are due and carry out a quit
- * requested from the menu bar (stop everything, then quit). Each job
- * is its own class; this one runs them in order and starts the watchdog
- * (AppWatchdog) that tears everything down once the app is gone.
+ * ended), capture the thumbnails that are due, clean the build cache of the
+ * Dockyard machine and carry out a quit requested from the menu bar (stop
+ * everything, then quit). Each job is its own class; this one runs them in
+ * order and starts the watchdog (AppWatchdog) that tears everything down
+ * once the app is gone.
  */
 class Supervisor
 {
@@ -31,6 +33,7 @@ class Supervisor
         private readonly SiteCheckSchedule $siteChecks,
         private readonly ChangeBroadcaster $changes,
         private readonly ThumbnailSchedule $thumbnails,
+        private readonly BuildCacheSchedule $buildCache,
         private readonly MenuBarQuit $menuBarQuit,
         private readonly AppWatchdog $watchdog,
         private readonly Quit $quit,
@@ -66,11 +69,13 @@ class Supervisor
         $this->siteChecks->tick(publishing: $this->dockerStatus->publishing());
         $this->changes->tick();
         $this->thumbnails->tick();
+        $this->buildCache->tick();
         $this->menuBarQuit->tick();
     }
 
     public function stop(): void
     {
+        $this->buildCache->stop();
         $this->siteChecks->stop();
         $this->dockerStatus->stop();
         $this->changes->stop();

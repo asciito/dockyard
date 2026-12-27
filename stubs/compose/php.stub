@@ -1,12 +1,16 @@
 services:
   app:
-    # serversideup/php plus the intl, gd and imagick extensions. Add more to the
-    # RUN line, then rebuild with `dockyard compose up -d --build`.
+    # serversideup/php on Alpine, with bash and the intl, gd and imagick
+    # extensions. Add more to the RUN lines, programs with apk and extensions
+    # with install-php-extensions, then rebuild with
+    # `dockyard compose up -d --build`. For Debian, which takes twice the disk
+    # but has apt, take out -alpine and the apk line.
     build: &php
       context: .
       dockerfile_inline: |
-        FROM {{ php_image }}
+        FROM {{ php_image }}-alpine
         USER root
+        RUN apk add --no-cache bash
         RUN install-php-extensions intl gd imagick
         USER www-data
     volumes:

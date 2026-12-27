@@ -205,14 +205,15 @@ If you add a Laravel, WordPress or Vite folder without a compose file, Dockyard 
 
 | Project | What it brings up |
 |---|---|
-| Laravel | PHP with nginx (`serversideup/php`), with `public/` as the root and the `intl`, `gd` and `imagick` extensions. Also a `queue` service, which runs the queued jobs (Horizon if the project uses it), and a `scheduler` service, which runs the scheduled tasks. If it has `vite.config.*`, also a `vite` service with Node. |
+| Laravel | PHP with nginx (`serversideup/php`, on Alpine), with `public/` as the root and the `intl`, `gd` and `imagick` extensions. Also a `queue` service, which runs the queued jobs (Horizon if the project uses it), and a `scheduler` service, which runs the scheduled tasks. If it has `vite.config.*`, also a `vite` service with Node. |
 | WordPress | The official WordPress image with Apache. Its variables point to a `mysql` [add-on](../glossary.md#complemento) with example credentials: create a MySQL or MariaDB add-on and copy its credentials there (see [Add-ons](add-ons.md#connect-a-project)). |
 | Vite | Node with the project's package manager (npm, pnpm or yarn), which installs the dependencies and runs `dev`. |
 
 - **Images for the project's version.** The PHP or Node image is the one for the series the project asks for (`require.php` in `composer.json`; `.nvmrc`, `.node-version` or `engines.node`), if it is one that still gets fixes. If it doesn't ask for one, or asks for an older one, it gets the default; change it by hand if needed. In a Laravel project with Vite, a `vite` service that doesn't ask for a Node version gets the one for its version of Laravel: Node 24 for Laravel 13 and Node 22 for earlier ones.
 - **`node_modules` lives in a volume**, not in your folder: Linux binaries don't work on macOS. It survives stopping the project, so not everything is reinstalled on every start.
 - **Vite in Laravel** publishes its port only on the Mac, on the first free one from 15173, so that several projects with Vite can live together. With HTTPS, it serves at `https://<project>.localhost:<port>` with the site's certificate.
-- **More PHP extensions:** add them to the `RUN install-php-extensions` line of the compose file and rebuild with `dockyard compose up -d --build`.
+- **More PHP extensions:** add them to the `RUN install-php-extensions` line of the compose file and rebuild with `dockyard compose up -d --build`. Programs are installed with `apk add --no-cache`, on the `bash` line.
+- **If you need Debian** (a program that isn't in Alpine, or a binary made for glibc), take out `-alpine` from the `FROM` line and the `apk` line, and rebuild. It takes more than twice the disk. The compose files Dockyard generated before stay on Debian: to make them smaller, do the opposite change.
 - **The labels are already set:** the web service with `dockyard.service` and `dockyard.port`, and the Vite one with `dockyard.vite`.
 
 **Editing it.** In the Compose tab, “Generated compose file” card, edit the text and click “Save compose file” (“Discard changes” leaves it as it was). Dockyard checks that it is valid YAML, registers the project again with the service and port its labels mark, and asks you to restart it to apply it. Only generated compose files are edited from the app; a folder's is edited in the folder.
@@ -231,7 +232,7 @@ You don't need to touch them to use Dockyard. They are the [stubs](../glossary.m
 | `compose/*.stub` | The drafts for folders without a compose file | In the projects you register afterwards; [the ones you have](#the-generated-compose-file) don't change |
 
 - **The placeholders.** Dockyard fills in what goes between braces, like `{{ password }}`. In the add-ons and the router's compose file they all have to stay, except the image ones (`{{ image }}`, `{{ caddy_image }}`): replace them with another image if you want. Don't put quotes around a placeholder that has none: its value already brings them if it needs them.
-- **Updates.** A new version of Dockyard updates the ones you haven't touched and respects the ones you edited, which no longer get its changes. `dockyard doctor` says which ones they are.
+- **Updates.** A new version of Dockyard updates the ones you haven't touched and respects the ones you edited, which no longer get its changes: they also keep the image they had, even when the new one is smaller. `dockyard doctor` says which ones they are.
 - **Going back to the original.** Delete the file: Dockyard uses its own and puts it back there.
 - **If something is wrong** (a missing placeholder, YAML that isn't valid), what uses that file doesn't start and the error says which one it is. What was already running stays the same.
 

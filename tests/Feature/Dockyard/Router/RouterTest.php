@@ -63,7 +63,7 @@ test('the router and its helper containers run pinned images', function () {
 
     expect($images)->each->toMatch('/:v?\d+\.\d+\.\d+(-[a-z]+)?$/');
     expect(Yaml::parseFile($paths->routerCompose())['services']['caddy']['image'])->toBe($images['caddy']);
-    expect(file_get_contents($paths->snapshotDockerfile()))->toStartWith("FROM {$images['playwright']}\n");
+    expect(file_get_contents($paths->snapshotDockerfile()))->toStartWith("FROM {$images['node']}\n");
     expect(Yaml::parseFile($paths->routerCompose())['services'])->toHaveKeys(['caddy', 'snapshot'])->not->toHaveKey('certs');
     expect($paths->router().'/certs.Dockerfile')->not->toBeFile();
 });
@@ -81,14 +81,13 @@ test('the snapshot container installs playwright from its lockfile', function ()
     app(Router::class)->writeFiles();
 
     expect(file_get_contents($paths->snapshotDockerfile()))
-        ->toContain("COPY --chmod=0644 snapshot/package.json snapshot/package-lock.json ./\nRUN npm ci --ignore-scripts --no-audit --no-fund\n")
+        ->toContain("COPY --chmod=0644 snapshot/package.json snapshot/package-lock.json ./\nRUN npm ci --ignore-scripts --no-audit --no-fund")
+        ->toContain('RUN node node_modules/playwright-core/cli.js install --with-deps --only-shell')
         ->not->toContain('npm install');
     expect($paths->routerSnapshot('package.json'))->toBeFile();
     $lock = json_decode(file_get_contents($paths->routerSnapshot('package-lock.json')), true);
     $playwright = $lock['packages']['node_modules/playwright-core'];
     expect($playwright['integrity'])->toStartWith('sha512-');
-    // The browsers come with the image: playwright-core has to be the same version.
-    expect(config('dockyard.images.playwright'))->toContain(":v{$playwright['version']}-");
 });
 
 test('the router compose file is replaced while the caddyfile is rewritten in place', function () {
@@ -118,12 +117,34 @@ test('the snapshot image is built only when it is missing or was built from othe
     $router->snapshots([['slug' => 'shop', 'url' => 'http://shop.localhost', 'forwards' => []]]);
 
     $ranBuild = fn (PendingProcess $p) => str_ends_with(implode(' ', (array) $p->command), '--profile tools build snapshot');
+    // The image it replaces has no name left: only Dockyard's label says whose it is.
+    $removedOld = fn (PendingProcess $p) => array_slice((array) $p->command, 1) === ['image', 'prune', '--force', '--filter', 'label=dev.dockyard.inputs'];
     $built ? Process::assertRan($ranBuild) : Process::assertDidntRun($ranBuild);
+    $built ? Process::assertRan($removedOld) : Process::assertDidntRun($removedOld);
 })->with([
     'built from the same files' => ['{inputs}', false],
     'built from other files' => ['another-hash', true],
     'built before the label existed' => ['<no value>', true],
     'missing' => [null, true],
+]);
+
+test('a failed build leaves the image it was to replace, and one that cannot be removed does not stop the captures', function (string $failing, bool $captures) {
+    $this->fakeDocker(results: [
+        "*'image' 'inspect'*" => Process::result('another-hash'),
+        $failing => Process::result(errorOutput: 'no space left on device', exitCode: 1),
+        "*'run' '--rm' '-T' 'snapshot'*" => Process::result('{"name":"shop","error":"the page did not load"}'),
+    ]);
+    $capture = fn () => app(Router::class)->snapshots([['slug' => 'shop', 'url' => 'http://shop.localhost', 'forwards' => []]]);
+
+    $captures
+        ? expect($capture())->toBe(['shop' => 'the page did not load'])
+        : expect($capture)->toThrow(DockyardException::class, 'no space left on device');
+
+    $removal = fn (PendingProcess $p) => in_array('prune', (array) $p->command, true);
+    $captures ? Process::assertRan($removal) : Process::assertDidntRun($removal);
+})->with([
+    'the build fails' => ["*'build' 'snapshot'*", false],
+    'the removal fails' => ["*'image' 'prune'*", true],
 ]);
 
 test('a project that finds the router started while it waited leaves it alone', function () {

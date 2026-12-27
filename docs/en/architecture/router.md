@@ -32,8 +32,11 @@ Details of the `caddy` service:
 1. Computes the hash of what goes into the image: its Dockerfile and the files it copies (the capture script and the `package.json` with its lockfile).
 2. Reads the image's `dev.dockyard.inputs` label with `docker image inspect`, a local command that takes about 50 ms. The stack's compose file puts that label on every build (`build.labels`).
 3. If the image is missing or its label is different, it builds it with `docker compose --profile tools build snapshot`, in a separate step so the progress reaches the log.
+4. After a build that went well, it deletes the image it replaced: `docker image prune --force --filter label=dev.dockyard.inputs`. On a rebuild, the previous one is left without a name but stays on disk. Only those without a name that no container uses and that carry that label, which only Dockyard sets, go. If it can't be deleted, it is written to the log and the capture goes on.
 
 The image keeps its own origin, so it is also rebuilt if someone deleted it, if another version of Dockyard built it or if Docker changed context. Compose is not allowed to build a missing image during `run`: with its default policy, it would first try to download it from Docker Hub by its name.
+
+The base image doesn't stay as an image: BuildKit downloads it to its cache, which Dockyard only cleans in its own machine (see [container-environment.md](container-environment.md#the-build-cache)).
 
 ### Starting and stopping
 

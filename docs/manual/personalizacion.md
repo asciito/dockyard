@@ -205,14 +205,15 @@ Si agregas una carpeta Laravel, WordPress o Vite sin compose, Dockyard genera un
 
 | Proyecto | Qué levanta |
 |---|---|
-| Laravel | PHP con nginx (`serversideup/php`), con `public/` como raíz y las extensiones `intl`, `gd` e `imagick`. También un servicio `queue`, que ejecuta los jobs de la cola (Horizon si el proyecto lo usa), y un servicio `scheduler`, que lanza las tareas programadas. Si tiene `vite.config.*`, también un servicio `vite` con Node. |
+| Laravel | PHP con nginx (`serversideup/php`, sobre Alpine), con `public/` como raíz y las extensiones `intl`, `gd` e `imagick`. También un servicio `queue`, que ejecuta los jobs de la cola (Horizon si el proyecto lo usa), y un servicio `scheduler`, que lanza las tareas programadas. Si tiene `vite.config.*`, también un servicio `vite` con Node. |
 | WordPress | La imagen oficial de WordPress con Apache. Sus variables apuntan a un [complemento](../glosario.md#complemento) `mysql` con credenciales de ejemplo: crea un complemento MySQL o MariaDB y copia allí sus credenciales (ver [Complementos](complementos.md#conectar-un-proyecto)). |
 | Vite | Node con el gestor de paquetes del proyecto (npm, pnpm o yarn), que instala las dependencias y arranca `dev`. |
 
 - **Imágenes de la versión del proyecto.** La imagen de PHP o de Node es la de la serie que pide el proyecto (`require.php` de `composer.json`; `.nvmrc`, `.node-version` o `engines.node`), si es una de las que aún reciben correcciones. Si no la pide, o pide una más antigua, recibe la predeterminada; cámbiala a mano si hace falta. En un Laravel con Vite, el servicio `vite` que no pide una versión de Node recibe la de su versión de Laravel: Node 24 para Laravel 13 y Node 22 para las anteriores.
 - **`node_modules` vive en un volumen**, no en tu carpeta: los binarios de Linux no sirven en macOS. Sobrevive a detener el proyecto, así que no se reinstala todo en cada arranque.
 - **Vite en Laravel** publica su puerto solo en el Mac, en el primero libre desde el 15173, para que varios proyectos con Vite convivan. Con HTTPS, sirve en `https://<proyecto>.localhost:<puerto>` con el certificado del sitio.
-- **Más extensiones de PHP:** añádelas a la línea `RUN install-php-extensions` del compose y reconstruye con `dockyard compose up -d --build`.
+- **Más extensiones de PHP:** añádelas a la línea `RUN install-php-extensions` del compose y reconstruye con `dockyard compose up -d --build`. Los programas se instalan con `apk add --no-cache`, en la línea de `bash`.
+- **Si necesitas Debian** (un programa que no está en Alpine, o un binario hecho para glibc), quita `-alpine` de la línea `FROM` y la línea de `apk`, y reconstruye. Ocupa más del doble. Los composes que Dockyard generó antes siguen en Debian: para que ocupen menos, haz el cambio contrario.
 - **Las etiquetas ya vienen puestas:** el servicio web con `dockyard.service` y `dockyard.port`, y el de Vite con `dockyard.vite`.
 
 **Editarlo.** En la pestaña Compose, tarjeta «Compose generado», edita el texto y pulsa «Guardar compose» («Descartar cambios» lo deja como estaba). Dockyard comprueba que es YAML válido, vuelve a registrar el proyecto con el servicio y el puerto que marcan sus etiquetas y te pide reiniciarlo para aplicarlo. Solo los composes generados se editan desde la app; el de una carpeta se edita en la carpeta.
@@ -231,7 +232,7 @@ No hace falta tocarlas para usar Dockyard. Son los [stubs](../glosario.md#stub) 
 | `compose/*.stub` | Los borradores para carpetas sin compose | En los proyectos que registres después; [los que ya tienes](#el-compose-generado) no cambian |
 
 - **Los marcadores.** Dockyard rellena lo que va entre llaves, como `{{ password }}`. En los complementos y en el compose del router tienen que seguir todos, salvo los de la imagen (`{{ image }}`, `{{ caddy_image }}`): cámbialos por otra imagen si quieres. No pongas comillas alrededor de un marcador que no las tenga: su valor ya las trae si las necesita.
-- **Las actualizaciones.** Una versión nueva de Dockyard actualiza los que no has tocado y respeta los que editaste, que ya no reciben sus cambios. `dockyard doctor` dice cuáles son.
+- **Las actualizaciones.** Una versión nueva de Dockyard actualiza los que no has tocado y respeta los que editaste, que ya no reciben sus cambios: siguen también con la imagen que tenían, aunque la nueva ocupe menos. `dockyard doctor` dice cuáles son.
 - **Volver al original.** Borra el archivo: Dockyard usa el suyo y lo vuelve a dejar ahí.
 - **Si algo está mal** (un marcador que falta, un YAML que no es válido), lo que use ese archivo no arranca y el error dice cuál es. Lo que ya estaba en marcha sigue igual.
 

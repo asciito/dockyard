@@ -464,6 +464,8 @@ The definitions of the containers Dockyard uses are [stubs](../glossary.md#stub)
 - one that still has that hash was not touched and is replaced by the new version's;
 - any other was edited by the user and is never touched. Without the manifest, one that differs from the app's counts as edited. `dockyard doctor` lists the edited ones.
 
+An edited stub keeps the image it had even when the new version changes it: the placeholders it used keep their meaning. That is why `RouterStack` still gives a value to `{{ playwright_image }}`, which is no longer in the thumbnails' Dockerfile.
+
 **Filling in a stub.** `render()` replaces the placeholders in a single pass, so a value that looks like a placeholder stays as it is. The caller gives each value already safe for its place: in the add-ons, a whole YAML scalar, with quotes if it needs them. A stub that can't be read, lacks a required placeholder, has an unknown one or doesn't give a valid compose file throws a `DockyardException` with its path and how to go back to the original. It happens before anything is written. The YAML error quotes the stub, not the values, which may be passwords.
 
 ## Atomic writes

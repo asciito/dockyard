@@ -36,7 +36,7 @@ function snapshotInputs(string $dockerfile): string
 // A difference here, even in a space, is a file that changes on every Mac with
 // an update; in the Dockerfile, it also builds the snapshot image again.
 test('the compose file and the snapshot dockerfile are, byte for byte, the expected ones', function (array $settings, string $expected) {
-    config(['dockyard.images' => ['caddy' => 'caddy:2.11.9-alpine', 'playwright' => 'mcr.microsoft.com/playwright:v1.65.2-noble']]);
+    config(['dockyard.images' => ['caddy' => 'caddy:2.11.9-alpine', 'node' => 'node:24.23.0-slim']]);
     app(Dockyard::class)->updateSettings($settings);
     $paths = app(Paths::class);
     $dockerfile = file_get_contents(base_path('tests/Fixtures/router/snapshot.Dockerfile'));
@@ -60,6 +60,18 @@ test('an edited dockerfile stub builds the snapshot image again', function () {
     $dockerfile = file_get_contents($paths->snapshotDockerfile());
     expect($dockerfile)->toContain('fonts-noto')
         ->and(Yaml::parseFile($paths->routerCompose())['services']['snapshot']['build']['labels'])->toBe(['dev.dockyard.inputs' => snapshotInputs($dockerfile)]);
+});
+
+// The Dockerfile Dockyard shipped until it built on Node, with a line of the user's.
+test('a dockerfile stub edited while it built on the playwright image keeps that image, in the version of the lockfile', function () {
+    app(Stubs::class)->publish();
+    file_put_contents(app(Paths::class)->stub('router/snapshot.Dockerfile.stub'), "FROM {{ playwright_image }}\nRUN apt-get install -y fonts-noto\nWORKDIR /opt/snapshot\n");
+
+    app(Router::class)->writeFiles();
+
+    $lock = json_decode(file_get_contents(resource_path('router/snapshot/package-lock.json')), true);
+    expect(file_get_contents(app(Paths::class)->snapshotDockerfile()))
+        ->toBe("FROM mcr.microsoft.com/playwright:v{$lock['packages']['node_modules/playwright-core']['version']}-noble\nRUN apt-get install -y fonts-noto\nWORKDIR /opt/snapshot\n");
 });
 
 test('with a broken stub the router is not started, its files stay as they were and it can still be stopped', function () {

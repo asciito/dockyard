@@ -64,7 +64,7 @@ class ToolCommand extends DockyardCommand
     /**
      * One line before the tool's own output, on stderr and only in a
      * terminal, so pipes and scripts get the tool's output alone:
-     * `TOOL  composer install  (serversideup/php:8.4.28-cli)`.
+     * `TOOL  composer install  (serversideup/php:8.4.28-cli-alpine)`.
      */
     private function announce(string $command, string $where): void
     {

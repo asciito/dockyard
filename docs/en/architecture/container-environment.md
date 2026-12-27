@@ -99,6 +99,15 @@ The proposed values, the minimums and the caps, and what happens on a Mac that f
 - **What is wanted and what there is.** What is wanted is in `config.json` (`machine.cpu`, `machine.memory`, `machine.disk`, `machine.mounts`) and `start` passes it to Colima on every start; what there is is read from `colima list`. On a machine already created they are changed with `configure`.
 - **Fixed folders.** The user's home and, if it is outside it, Dockyard's are always shared (`ManagedColima::fixedFolders()`): `configure` adds them even if they are not requested, and Settings does not let you remove them.
 
+### The build cache
+
+Docker keeps what it downloads and the result of each build step so as not to repeat them, and on a machine with a 100 GB disk it lets that grow to about 74. In the Dockyard machine, the supervisor deletes what no build used in the last seven days: [`BuildCacheSchedule`](../../../app/Desktop/Supervision/BuildCacheSchedule.php) launches `docker buildx prune --builder default --force --filter until=168h` (`Dockyard::startCleaningBuildCache()`).
+
+- **When.** Once a day and never sooner than ten minutes after the app opens, so as not to compete with what starts then. While Docker does not answer, it waits for it to come back.
+- **Without blocking.** It is a separate process that the supervisor collects in a later *tick*. If it fails, it goes to the log and is tried the next day.
+- **What is lost.** Nothing that is running: images and volumes are not touched. A project that isn't built for a week takes longer on its next build.
+- **Only in managed mode.** In the user's Docker the cache is also that of their own builds and cannot be told apart, so Dockyard never cleans it. How to do it by hand is in the [manual](../manual/troubleshooting.md#docker-takes-a-lot-of-disk).
+
 ## Folders Docker does not see
 
 A project outside the folders the engine shares would start with an empty folder inside the container. `Runtimes::sees()` compares the folder with `sharedFolders()`, with the paths normalized; if the runtime does not say what it shares, it returns that it does see it. What registering and starting do with a folder it does not see is in [docker.md](../manual/docker.md#shared-folders).

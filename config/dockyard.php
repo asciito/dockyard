@@ -50,12 +50,14 @@ return [
     /*
     | Images of the router and its helper containers, pinned to an exact
     | version so a new release never changes what runs without an update of
-    | Dockyard. To upgrade one, change it here; the Playwright image must match
-    | the playwright-core version in resources/router/snapshot/package.json.
+    | Dockyard. To upgrade one, change it here. `node` is the base of the
+    | thumbnails image, which needs a Debian one: Playwright has no Chromium
+    | for Alpine. Playwright's version is not here: it is pinned in
+    | resources/router/snapshot/package.json, and it installs its own browser.
     */
     'images' => [
         'caddy' => 'caddy:2.11.9-alpine',
-        'playwright' => 'mcr.microsoft.com/playwright:v1.65.2-noble',
+        'node' => 'node:24.23.0-slim',
     ],
 
     /*
@@ -79,7 +81,9 @@ return [
     | once saved and Dockyard never rewrites it, so a new version here only
     | reaches new drafts. PHP and Node get the image of the series the project
     | asks for (composer.json, .nvmrc…) and the first one when it is not
-    | listed: only series that still get fixes are listed.
+    | listed: only series that still get fixes are listed. The stubs add
+    | `-alpine` to the PHP image, so each tag needs its Alpine variant; one the
+    | user edited before keeps the Debian image its apt lines count on.
     */
     'compose_images' => [
         'php' => [
@@ -114,15 +118,16 @@ return [
     /*
     | Images of the utility tools (`dockyard composer`, `node`, `npm`, `npx`),
     | run in a container that is removed when they end. Composer runs in the
-    | CLI variant of the PHP images, by series, the first one the default;
-    | Node, npm and npx in the Node images of compose_images.
+    | CLI variant of the PHP images, on Alpine (177 MB; 821 on Debian), by
+    | series, the first one the default; Node, npm and npx in the Node images
+    | of compose_images.
     */
     'tool_images' => [
         'php' => [
-            '8.4' => 'serversideup/php:8.4.28-cli',
-            '8.5' => 'serversideup/php:8.5.13-cli',
-            '8.3' => 'serversideup/php:8.3.37-cli',
-            '8.2' => 'serversideup/php:8.2.36-cli',
+            '8.4' => 'serversideup/php:8.4.28-cli-alpine',
+            '8.5' => 'serversideup/php:8.5.13-cli-alpine',
+            '8.3' => 'serversideup/php:8.3.37-cli-alpine',
+            '8.2' => 'serversideup/php:8.2.36-cli-alpine',
         ],
     ],
 

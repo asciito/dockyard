@@ -108,7 +108,7 @@ test('php projects get the image of their php version', function (string $php, ?
 
     $draft = $this->templates->render((new ProjectDetector)->detect($path), $path);
 
-    expect($draft)->toContain('FROM '.pinnedImage($this->images['php'], $series)."\n");
+    expect($draft)->toContain('FROM '.pinnedImage($this->images['php'], $series)."-alpine\n");
 })->with([
     'a listed version' => ['^8.2', '8.2'],
     'a version with no image' => ['^8.0', null],
@@ -160,7 +160,7 @@ test('the vite service of a laravel project gets the node of the version of lara
     $compose = Yaml::parse($this->templates->render((new ProjectDetector)->detect($path), $path));
 
     expect($compose['services']['vite']['image'])->toBe($this->images['node'][$series])
-        ->and($compose['services']['app']['build']['dockerfile_inline'])->toContain('FROM '.pinnedImage($this->images['php']));
+        ->and($compose['services']['app']['build']['dockerfile_inline'])->toContain('FROM '.pinnedImage($this->images['php']).'-alpine');
 })->with([
     'laravel 13' => ['13.44.1', '24'],
     'laravel 12' => ['12.4.1', '22'],

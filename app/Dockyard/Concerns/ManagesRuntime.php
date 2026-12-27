@@ -9,6 +9,7 @@ use App\Dockyard\Runtime\MachineStatus;
 use App\Dockyard\Runtime\Resources;
 use App\Dockyard\Runtime\RuntimeMode;
 use App\Dockyard\Support\Message;
+use Illuminate\Contracts\Process\InvokedProcess;
 
 /**
  * Dockyard's API for the container runtime: whose Docker it uses and the
@@ -230,6 +231,18 @@ trait ManagesRuntime
     {
         $this->assertMachineInUse();
         $this->machineRecovery->recover($output);
+    }
+
+    /**
+     * Start deleting, in the Dockyard machine, the build cache nothing has
+     * used for a week, without waiting for it. Null with the user's Docker:
+     * there the cache is also the one of the user's own builds.
+     *
+     * @throws DockyardException when there is no docker CLI
+     */
+    public function startCleaningBuildCache(): ?InvokedProcess
+    {
+        return $this->settings->runtimeMode() === RuntimeMode::Managed ? $this->docker->startPruningBuildCache(days: 7) : null;
     }
 
     /**

@@ -1,7 +1,7 @@
 {
     "name": "dockyard-snapshot",
     "private": true,
-    "description": "Captures site thumbnails inside the router's snapshot container. Its version must match the Playwright image in config/dockyard.php.",
+    "description": "Captures site thumbnails inside the router's snapshot container. The version of playwright-core also decides the Chromium the image installs.",
     "dependencies": {
         "playwright-core": "1.65.2"
     }

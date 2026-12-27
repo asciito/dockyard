@@ -10,6 +10,7 @@ use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Stubs;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The router's Compose project: its names, the compose file and the
@@ -30,6 +31,13 @@ class RouterStack
     private const SNAPSHOT_FILES = ['package.json', 'package-lock.json', 'snapshot.mjs'];
 
     /**
+     * Playwright's own image, 3.65 GB with three browsers, in the version of
+     * the lockfile: only a Dockerfile stub the user edited while Dockyard
+     * built on it asks for it.
+     */
+    private const PLAYWRIGHT_IMAGE = 'mcr.microsoft.com/playwright:v%s-noble';
+
+    /**
      * The label that records, on the snapshot image, the hash of what it was
      * built from (see ensureSnapshotImage()).
      */
@@ -37,7 +45,7 @@ class RouterStack
 
     /**
      * @param  array<string, string>  $containers  container name by role
-     * @param  array{caddy: string, playwright: string}  $images  pinned images (config dockyard.images)
+     * @param  array{caddy: string, node: string}  $images  pinned images (config dockyard.images)
      */
     public function __construct(
         private readonly Paths $paths,
@@ -126,7 +134,7 @@ class RouterStack
      * registry for the base image every time. The image carries the hash of
      * its Dockerfile and of the files it copies, so the check is one local
      * `docker image inspect`, and it also catches an image deleted or built
-     * by another version of Dockyard.
+     * by another version of Dockyard. The image it replaces is deleted.
      *
      * Compose is not left to build a missing image on `run`: by default it
      * would first try to pull it, by its name, from Docker Hub.
@@ -147,6 +155,24 @@ class RouterStack
 
         if ($build->failed()) {
             throw DockyardException::commandFailed($what, $build);
+        }
+
+        $this->removeSupersededImages();
+    }
+
+    /**
+     * Delete the snapshot images a build left without a name: Docker keeps
+     * them on disk for good. Only dangling images with the label the router's
+     * compose file puts on them, so never one of the user's, and Docker skips
+     * those a container still uses. The new image is ready by then, so
+     * failing here only leaves the old one for the next build.
+     */
+    private function removeSupersededImages(): void
+    {
+        $result = rescue(fn () => $this->docker->run(['image', 'prune', '--force', '--filter', 'label='.self::INPUTS_LABEL], timeout: 60));
+
+        if ($result?->failed()) {
+            Log::warning('The superseded thumbnail images could not be removed.', ['error' => trim($result->errorOutput())]);
         }
     }
 
@@ -210,15 +236,30 @@ class RouterStack
     }
 
     /**
-     * playwright-core installed from the lockfile, with the integrity hashes
-     * npm checks, and without running any package's install scripts. The
-     * script is copied, not mounted: Dockyard's files are 0600, and pwuser
-     * could not read a mounted one owned by the user wherever the Docker
-     * engine shares folders with their owner and mode (Colima's virtiofs). The copies are
-     * made readable for the same reason.
+     * Node with playwright-core from the lockfile, whose integrity hashes npm
+     * checks, without running any package's install scripts. playwright-core
+     * then installs the browser of its own version, so the lockfile is the
+     * only place that pins Playwright. The script is copied, not mounted:
+     * Dockyard's files are 0600, and pwuser could not read a mounted one
+     * owned by the user wherever the Docker engine shares folders with their
+     * owner and mode (Colima's virtiofs). The copies are made readable for
+     * the same reason.
      */
     private function snapshotDockerfile(): string
     {
-        return $this->stubs->render('router/snapshot.Dockerfile.stub', ['playwright_image' => $this->images['playwright']]);
+        return $this->stubs->render('router/snapshot.Dockerfile.stub', [
+            'node_image' => $this->images['node'],
+            'playwright_image' => sprintf(self::PLAYWRIGHT_IMAGE, $this->playwrightVersion()),
+        ]);
+    }
+
+    /**
+     * The version of playwright-core in the lockfile.
+     */
+    private function playwrightVersion(): string
+    {
+        $lock = json_decode($this->snapshotFile('package-lock.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        return $lock['packages']['node_modules/playwright-core']['version'];
     }
 }
