@@ -30,12 +30,4 @@ enum Tool: string
     {
         return $this->value;
     }
-
-    /**
-     * The tools, comma separated, for messages.
-     */
-    public static function names(): string
-    {
-        return implode(', ', array_column(self::cases(), 'value'));
-    }
 }

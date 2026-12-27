@@ -5,6 +5,7 @@ use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Exceptions\InvalidComposeException;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Warnings;
+use App\Models\Project;
 use Illuminate\Support\Facades\Process;
 use Symfony\Component\Yaml\Yaml;
 
@@ -13,6 +14,18 @@ beforeEach(function () {
 });
 
 const LARAVEL_COMPOSER = '{"require":{"laravel/framework":"^12.0"}}';
+
+/**
+ * Save $yaml as the generated compose of a project and register the project
+ * again with the upstream its labels pick, as the Compose tab does.
+ */
+function saveGeneratedCompose(string $slug, string $yaml): Project
+{
+    $dockyard = app(Dockyard::class);
+    $upstream = $dockyard->writeCompose($slug, $yaml);
+
+    return $dockyard->link($dockyard->project($slug)->path, upstreamService: $upstream['service'], upstreamPort: $upstream['port']);
+}
 
 test('a folder without compose cannot be linked as it is', function () {
     $path = $this->projectFolder('Landing', ['package.json' => '{"dependencies":{"vite":"^6"}}']);
@@ -40,7 +53,7 @@ test('saving a generated compose updates the upstream port', function () {
     $draft = $dockyard->draftCompose($path, 'landing');
     $dockyard->link($path, compose: $draft);
 
-    $dockyard->saveCompose('landing', str_replace('dockyard.port: "5173"', 'dockyard.port: "4000"', $draft));
+    saveGeneratedCompose('landing', str_replace('dockyard.port: "5173"', 'dockyard.port: "4000"', $draft));
 
     expect($dockyard->project('landing')->webService->port)->toBe(4000);
 });
@@ -75,7 +88,7 @@ test('saving a rejected compose keeps the one the project had', function () {
     $dockyard->link($path, compose: $draft);
     $kept = file_get_contents(app(Paths::class)->generatedCompose('landing'));
 
-    expect(fn () => $dockyard->saveCompose('landing', str_replace('dockyard.port: "5173"', 'dockyard.port: "99999"', $draft)))
+    expect(fn () => saveGeneratedCompose('landing', str_replace('dockyard.port: "5173"', 'dockyard.port: "99999"', $draft)))
         ->toThrow(InvalidComposeException::class);
 
     expect(file_get_contents(app(Paths::class)->generatedCompose('landing')))->toBe($kept);
@@ -163,7 +176,7 @@ test('saving a generated compose keeps its compose project', function () {
     $dockyard = app(Dockyard::class);
     $project = $this->linkedWithGeneratedCompose('docs');
 
-    $saved = $dockyard->saveCompose('docs', file_get_contents($dockyard->composeFile($project)));
+    $saved = saveGeneratedCompose('docs', file_get_contents($dockyard->composeFile($project)));
 
     expect($saved->composeProjectName())->toBe('docs-1');
 });
@@ -175,7 +188,7 @@ test('saving a generated compose after changing the name keeps the domain', func
     $dockyard->link($path, compose: $draft, https: false);
     $dockyard->update('landing', ['name' => 'Página de inicio']);
 
-    $saved = $dockyard->saveCompose('landing', $draft);
+    $saved = saveGeneratedCompose('landing', $draft);
 
     expect([$saved->slug, $saved->name])->toBe(['landing', 'Página de inicio']);
     expect($dockyard->projects()->keys()->all())->toBe(['landing']);
