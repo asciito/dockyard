@@ -78,6 +78,36 @@ pest()->tia()->watch([
 const ACCESSIBILITY_LEVEL = 2;
 
 /**
+ * A screen of the app in a real browser, in the light or the dark appearance.
+ *
+ * @param  array<string, mixed>  $parameters
+ */
+function screen(string $route, array $parameters, string $appearance): mixed
+{
+    $page = visit(route($route, $parameters));
+
+    return $appearance === 'dark' ? $page->inDarkMode() : $page;
+}
+
+/**
+ * The component gallery in a real browser, in the light or the dark appearance.
+ */
+function gallery(string $appearance): mixed
+{
+    return screen('gallery', [], $appearance);
+}
+
+/**
+ * A JavaScript expression that waits up to $seconds for the condition to hold, and gives whether it did.
+ */
+function eventually(string $condition, int $seconds = 2): string
+{
+    $limit = $seconds * 1000;
+
+    return "new Promise((resolve) => { const start = Date.now(); const check = () => (({$condition}) || Date.now() - start > {$limit}) ? resolve({$condition}) : requestAnimationFrame(check); check(); })";
+}
+
+/**
  * Messages as the CLI and the logs read them.
  *
  * @param  list<Message>  $messages

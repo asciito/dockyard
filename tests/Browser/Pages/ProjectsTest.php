@@ -1,9 +1,11 @@
 <?php
 
 /*
- * The real screens in a real browser (docs/diseno/accesibilidad.md#como-se-prueba):
+ * The project list in a real browser (docs/diseno/accesibilidad.md#como-se-prueba):
  * no accessibility issues of moderate impact or worse in light and dark, with
- * projects and add-ons in different states, so every state is on screen.
+ * projects in different states, with the dialog that adds one open and with
+ * the launch layer over the window. Moving to another view takes the focus to
+ * its heading.
  */
 
 use App\Dockyard\Addons\AddonType;
@@ -26,13 +28,6 @@ beforeEach(function () {
     $this->fakeDocker(['shop' => ['web' => 'running']]);
 });
 
-function screen(string $route, array $parameters, string $appearance): mixed
-{
-    $page = visit(route($route, $parameters));
-
-    return $appearance === 'dark' ? $page->inDarkMode() : $page;
-}
-
 it('has no accessibility issues on each screen', function (string $route, array $parameters, string $text, string $appearance) {
     $page = screen($route, $parameters, $appearance)
         ->assertSee($text)
@@ -41,33 +36,7 @@ it('has no accessibility issues on each screen', function (string $route, array 
     settled($page)->assertNoAccessibilityIssues(ACCESSIBILITY_LEVEL);
 })->with([
     'projects' => ['projects.index', [], 'shop'],
-    'project, general' => ['projects.show', ['slug' => 'shop'], 'Enrutamiento'],
-    'project, services' => ['projects.show', ['slug' => 'shop', 'tab' => 'services'], 'Servicios'],
-    'project, compose' => ['projects.show', ['slug' => 'shop', 'tab' => 'compose'], 'compose.yaml'],
-    'project, logs' => ['projects.show', ['slug' => 'shop', 'tab' => 'logs'], 'Logs'],
-    'project, activity' => ['projects.show', ['slug' => 'shop', 'tab' => 'activity'], 'Actividad'],
-    'project, caddy' => ['projects.show', ['slug' => 'shop', 'tab' => 'routing'], 'Configuración de Caddy'],
-    'add-ons' => ['addons.index', [], 'main-db'],
-    'add-on panel' => ['addons.index', ['addon' => 'main-db'], 'DB_CONNECTION'],
-    'add-on settings' => ['addons.index', ['addon' => 'main-db', 'panel' => 'settings'], 'Guardar'],
-    'settings' => ['settings', [], 'Entorno'],
-    'menu bar' => ['menubar', [], 'shop'],
-    'setup assistant, opened again' => ['onboarding', [], 'Comprobaciones'],
 ])->with(['light', 'dark']);
-
-it('has no accessibility issues on the first steps of the setup assistant', function (string $appearance) {
-    $this->freshInstallation();
-
-    $page = screen('onboarding', [], $appearance)
-        ->assertSee('Te damos la bienvenida a Dockyard')
-        ->assertNoJavaScriptErrors();
-
-    settled($page)->assertNoAccessibilityIssues(ACCESSIBILITY_LEVEL);
-
-    $page->click('Empezar')->assertSee('¿Qué Docker usa Dockyard?')->assertSee('Paso 1 de');
-
-    settled($page)->assertNoAccessibilityIssues(ACCESSIBILITY_LEVEL);
-})->with(['light', 'dark']);
 
 it('has no accessibility issues with the add-project dialog open', function (string $appearance) {
     $page = screen('projects.index', [], $appearance)
@@ -102,13 +71,4 @@ it('has no accessibility issues with the launch layer over the window, and keeps
     expect($page->script('document.activeElement.textContent.trim()'))->toBe('Seguir sin Docker');
 
     $page->click('Seguir sin Docker')->assertMissing('dialog[open]');
-})->with(['light', 'dark']);
-
-it('has no accessibility issues on the error screen', function (string $appearance) {
-    $page = visit('/projects/no-such-project');
-    $page = $appearance === 'dark' ? $page->inDarkMode() : $page;
-
-    $page->assertSee('Esta página no existe')->assertNoJavaScriptErrors();
-
-    settled($page)->assertNoAccessibilityIssues(ACCESSIBILITY_LEVEL);
 })->with(['light', 'dark']);
