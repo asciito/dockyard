@@ -2,6 +2,7 @@
 
 namespace App\Dockyard\Docker;
 
+use App\Dockyard\Support\ContainerStatus;
 use App\Dockyard\Support\FileLock;
 use App\Dockyard\Support\JsonFile;
 use App\Dockyard\Support\Paths;
@@ -14,7 +15,8 @@ use App\Dockyard\Support\Paths;
  *
  * The Compose projects that were running the last time Docker answered are
  * kept apart (`state/_last-running.json`): the Dockyard machine starts them
- * again when it comes back from a drop (MachineRecovery).
+ * again when it comes back from a drop (MachineRecovery). One whose
+ * container keeps restarting counts as running: nobody stopped it.
  *
  * The file is current only while its publisher holds `state/_docker.lock`.
  * The system frees the lock when the supervisor ends, however it ends, so
@@ -109,7 +111,7 @@ final class SharedDockerStatus
     {
         return array_map(strval(...), array_keys(array_filter(
             $containers,
-            fn (array $projectContainers) => collect($projectContainers)->contains(fn (array $container) => $container['state'] === 'running'),
+            fn (array $projectContainers) => array_any($projectContainers, fn (array $container) => ! ContainerStatus::isStopped($container)),
         )));
     }
 

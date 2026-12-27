@@ -50,13 +50,14 @@ abstract class Tab extends Component
 
     /**
      * Launch an operation on the project and let the page know, so its
-     * header shows it at once.
+     * header shows it at once. $target is the service it works on, when it
+     * is only one.
      *
      * @param  non-empty-list<string>  $command  artisan command and arguments
      */
-    protected function operateOnProject(OperationLabel $label, array $command): void
+    protected function operateOnProject(OperationLabel $label, array $command, ?string $target = null): void
     {
-        $this->operate(OperationKey::project($this->slug), $label, $command);
+        $this->operate(OperationKey::project($this->slug), $label, $command, target: $target);
         $this->dispatch(self::OPERATION_STARTED);
     }
 

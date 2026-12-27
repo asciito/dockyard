@@ -17,7 +17,7 @@
         <dock:text size="small" class="mt-2">{{ $blocker }}</dock:text>
     @endif
 
-    <dock:table :label="__('Databases of :name', ['name' => $model->name])" class="-mx-1 mt-3 -mb-1 p-1">
+    <dock:table :label="__('Databases of :name', ['name' => $model->name])" class="mt-3">
         <dock:table.columns>
             <dock:table.column>{{ __('Database') }}</dock:table.column>
             <dock:table.column>{{ __('User') }}</dock:table.column>

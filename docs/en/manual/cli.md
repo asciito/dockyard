@@ -207,7 +207,7 @@ These subcommands accept `--json` for use in scripts:
 
 - **Only JSON on the output.** With `--json`, standard output carries only the JSON; warnings and errors go to standard error, so a script can read it as it is.
 - **Exit code.** 0 if everything went well; 1 if it failed, with an `ERROR` message that says why. With [several names](#several-at-once), 1 if any of them failed. Options are checked before anything runs: an invalid combination (for example `secure --off --regenerate`, `link --all` with `--https` and `--no-https`, an out-of-range port or a command with nothing to change) fails at once, even while the app is working on the same thing, and without touching anything. An unknown action fails and lists the ones that exist. `doctor` exits with 1 if any check fails; warnings don't count. `exec`, `artisan` and `compose` exit with the code of the command they run.
-- **Statuses.** `list` and `addon list` say `running`, `partial`, `stopped` or, if Docker doesn't answer, `unknown`.
+- **Statuses.** `list` and `addon list` say `running`, `partial`, `stopped` or, if Docker doesn't answer, `unknown`. In the table, a note says how many services keep restarting and how many you stopped: `partial (1 restarting, 1 stopped by you)`.
 - **Slow steps.** While Docker or Caddy work, an area shows what is happening and its last lines, and when it finishes it is summed up in one line. If something fails, everything it wrote is printed.
 - **Colors.** Only in a terminal. `NO_COLOR` removes them and `FORCE_COLOR` forces them. Through a pipe, the text comes out without color codes.
 - **Another data folder.** If you set `DOCKYARD_HOME` in the terminal, the command uses that folder instead of the app's (see [data and backup](data-and-backup.md)).

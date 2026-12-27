@@ -8,6 +8,7 @@ use App\Livewire\Projects\Show\Overview;
 use App\Livewire\Projects\Show\Tab;
 use App\Models\Project;
 use App\Models\ProjectService;
+use App\View\Toast;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
@@ -174,6 +175,17 @@ test('a service that something else stopped shows what docker says of it', funct
     Livewire::test(Overview::class, ['slug' => 'shop'])->assertDontSee('Detenido por ti');
 });
 
+test('a service that keeps restarting says so and can be stopped', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'restarting']]);
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertViewHas('containers', fn (array $rows) => array_column($rows, 'dot', 'service') === ['web' => 'running', 'db' => 'partial'])
+        ->assertSee('Se reinicia en bucle')
+        ->assertSee('Detener db')
+        ->assertDontSee('Iniciar db');
+});
+
 test('a running service can be restarted and stopped, and a stopped one started', function (array $containers) {
     $this->fakeDocker(['shop' => $containers]);
     $this->linked('shop')->services()->where('name', 'db')->update(['stopped_by_user' => true]);
@@ -214,19 +226,21 @@ test('the buttons of a service go away while an operation works on the project',
         ->assertDontSeeHtml(['aria-label="Detener web"', 'aria-label="Reiniciar web"', 'aria-label="Iniciar db"']);
 });
 
-test('the buttons of a service launch their command as an operation of the project', function (string $action, string $service) {
+test('the buttons of a service launch their command as an operation of the project that names the service', function (string $action, string $service, string $started) {
     $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']], $this->operationLaunches());
     $this->linked('shop');
 
     Livewire::test(Overview::class, ['slug' => 'shop'])
         ->call($action, $service)
-        ->assertDispatched(Tab::OPERATION_STARTED);
+        ->assertDispatched(Tab::OPERATION_STARTED)
+        ->assertDispatched(Toast::EVENT, fn (string $event, array $params) => $params['text'] === $started);
 
     $this->assertOperationLaunched(OperationKey::project('shop'), ['dockyard:service', '--', $action, $service, 'shop']);
+    expect(app(Operations::class)->state(OperationKey::project('shop'))->target)->toBe($service);
 })->with([
-    'start' => ['start', 'db'],
-    'stop' => ['stop', 'web'],
-    'restart' => ['restart', 'web'],
+    'start' => ['start', 'db', 'Iniciando db…'],
+    'stop' => ['stop', 'web', 'Deteniendo web…'],
+    'restart' => ['restart', 'web', 'Reiniciando web…'],
 ]);
 
 test('a service without a row in the table launches nothing', function (string $action, string $service) {

@@ -95,6 +95,14 @@ test('the compose projects running are those with a running container, named as 
     expect(app(Docker::class)->runningComposeProjects())->toBe(['2024']);
 });
 
+test('what keeps restarting counts as started, but not as a running service', function () {
+    $this->fakeDocker(['shop' => ['web' => 'restarting', 'db' => 'exited']]);
+
+    expect(app(Docker::class)->runningComposeProjects())->toBe(['shop'])
+        ->and(app(Docker::class)->startedServices('shop'))->toBe(['web'])
+        ->and(app(Docker::class)->runningServices('shop'))->toBe([]);
+});
+
 test('the services running are those of the compose project with a running container', function () {
     $this->fakeDocker(['shop' => ['web' => 'running', 'vite' => 'running', 'db' => 'exited'], 'blog' => ['db' => 'running']]);
 

@@ -7,6 +7,7 @@ use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Exceptions\InvalidComposeException;
 use App\Dockyard\Runtime\MachineState;
 use App\Dockyard\Runtime\RuntimeMode;
+use App\Dockyard\Support\ContainerStatus;
 use App\Dockyard\Support\RunState;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Console\View\Components\Factory;
@@ -106,6 +107,23 @@ trait WritesOutput
         };
 
         return "<fg={$color}>{$value}</>";
+    }
+
+    /**
+     * The state of a project or add-on, with how many services keep
+     * restarting and how many the user stopped by hand:
+     * "partial (1 restarting, 1 stopped by you)".
+     */
+    protected function describedState(ContainerStatus $status): string
+    {
+        $stopped = $status->stoppedByUserCount();
+
+        $notes = array_filter([
+            $status->restarting > 0 ? "{$status->restarting} restarting" : null,
+            $stopped > 0 ? "{$stopped} stopped by you" : null,
+        ]);
+
+        return $this->coloredState($status->state).($notes === [] ? '' : ' ('.implode(', ', $notes).')');
     }
 
     /**

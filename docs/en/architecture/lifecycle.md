@@ -140,7 +140,7 @@ The first check takes the baseline and notifies every window once: a window that
 - **Only if it changes.** It compares with what the file already says and does not rewrite it if it is the same: every write refreshes every window.
 - **When it is valid.** The supervisor holds the [lock](../glossary.md#candado-de-archivo) `state/_docker.lock` while it publishes. The system releases it when the process ends, however it ends, so with the app closed or the supervisor dead the file is stale and whoever reads it asks Docker. If there are two supervisors, only the one holding the lock publishes.
 
-**What was running.** Every time Docker answers, it also saves in `state/_last-running.json` the Compose projects with some container running (`SharedDockerStatus::lastRunning()`). The machine recovery uses it.
+**What was running.** Every time Docker answers, it also saves in `state/_last-running.json` the Compose projects with some container running or that keeps restarting (`SharedDockerStatus::lastRunning()`). The machine recovery uses it.
 
 ### If the Dockyard machine stops
 
@@ -158,7 +158,7 @@ In managed mode, when the published state goes from “answers” to “does not
 
 [`SiteCheckSchedule`](../../../app/Desktop/Supervision/SiteCheckSchedule.php) checks whether the sites of the running projects answer and publishes it to `state/_sites.json` ([`SiteChecks`](../../../app/Dockyard/Projects/SiteChecks.php)), so that no window has to request a site: the app serves one request at a time, and a site that takes long to answer would hold up every click.
 
-- **Which ones.** The projects with some container running according to the published Docker state. One that just started is checked within the next second. The result of a project that stops or is removed is deleted, and that of all of them while Docker does not answer.
+- **Which ones.** The projects with some container running, or that keeps restarting, according to the published Docker state. One that just started is checked within the next second. The result of a project that stops or is removed is deleted, and that of all of them while Docker does not answer.
 - **How often.** Every 30 seconds while the site answers and every 5 while it does not. After two minutes in a row without answering it goes back to 30 seconds, so as not to start a PHP every few seconds while the app stays open in the menu bar.
 - **Without blocking.** It launches a child process, `dockyard:probe <slugs>` (`Operations::startArtisan()`), that requests every due site at once (`SitePreview::probeMany()`, with the same rules as a single check) and prints the result as JSON. The supervisor collects it in the following *ticks*, like the Docker listing. Only one batch runs at a time; if it takes more than 10 seconds, it terminates it and its sites count as “could not be checked”.
 - **Only if it changes.** The file is written again only when the result of a site changes (whether it answers, the status code, whether it could be checked), not when only the error text changes, which is different on every attempt. Each entry keeps since when that result holds (`since`), not the time of the last check: that way the windows do not all refresh every 30 seconds.

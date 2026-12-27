@@ -279,7 +279,7 @@ class Index extends Component
             'state' => $status->state,
             'running' => $status->running,
             'total' => $status->total,
-            'note' => $status->stoppedByUserNote(),
+            'note' => $status->note(),
             'url' => route('projects.show', $project->slug),
             'secured' => $dockyard->isSecured($project),
             'missing' => ! is_dir($project->path),

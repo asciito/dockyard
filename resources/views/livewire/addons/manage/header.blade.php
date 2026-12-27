@@ -1,6 +1,9 @@
 {{-- The panel's fixed header: the add-on's state, its actions and the sections. --}}
 <div class="flex flex-wrap items-center gap-2">
     <dock:status :state="$state" :operation="$busy ? $operation->labelText() : null" />
+    @if ($note)
+        <dock:text as="span" size="small">{{ $note }}</dock:text>
+    @endif
 </div>
 
 <div class="flex flex-wrap gap-2">
@@ -8,9 +11,7 @@
         <dock:lifecycle-buttons :state="$state" size="sm" />
     @endif
     @if ($client !== null)
-        <dock:tooltip
-            :content="$state->isRunning() ? __('Open the connection in :client', ['client' => $client]) : __('Start the add-on to connect')"
-        >
+        <dock:tooltip :content="$clientHint">
             <dock:button
                 size="sm"
                 icon="table-cells"
@@ -42,19 +43,11 @@
     </dock:button>
 </div>
 
-{{-- The four sections of a database do not fit at 200 % zoom: they scroll sideways, with room for the focus ring. --}}
-<div class="-m-1 overflow-x-auto p-1">
-    <dock:tabs
-        variant="segmented"
-        size="sm"
-        :label="__('Sections of :name', ['name' => $model->name])"
-        class="w-max min-w-full"
-    >
-        <dock:tab name="connection" icon="key">{{ __('Connection') }}</dock:tab>
-        @if ($model->type->isDatabase())
-            <dock:tab name="databases" icon="circle-stack">{{ __('Databases') }}</dock:tab>
-        @endif
-        <dock:tab name="settings" icon="adjustments-horizontal">{{ __('Settings') }}</dock:tab>
-        <dock:tab name="logs" icon="command-line">{{ __('Log') }}</dock:tab>
-    </dock:tabs>
-</div>
+<dock:tabs variant="segmented" size="sm" :label="__('Sections of :name', ['name' => $model->name])">
+    <dock:tab name="connection" icon="key">{{ __('Connection') }}</dock:tab>
+    @if ($model->type->isDatabase())
+        <dock:tab name="databases" icon="circle-stack">{{ __('Databases') }}</dock:tab>
+    @endif
+    <dock:tab name="settings" icon="adjustments-horizontal">{{ __('Settings') }}</dock:tab>
+    <dock:tab name="logs" icon="command-line">{{ __('Log') }}</dock:tab>
+</dock:tabs>

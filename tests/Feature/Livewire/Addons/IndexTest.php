@@ -1,6 +1,7 @@
 <?php
 
 use App\Dockyard\Addons\AddonType;
+use App\Dockyard\Docker\Docker;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
@@ -29,6 +30,22 @@ test('an add-on being added shows as a provisional card, and its failure until i
         ->assertSee('No se pudo agregar cache: Port 6379 is already in use.')
         ->call('discard', 'cache')
         ->assertDontSee('No se pudo agregar cache');
+});
+
+test('the card and the panel of an add-on that keeps restarting say so and offer to stop it', function () {
+    app(Dockyard::class)->createAddon(AddonType::Postgres, 'db');
+    $this->fakeDocker(['dockyard-addon-db' => ['postgres' => 'restarting']], $this->operationLaunches());
+    app(Docker::class)->forgetCache();
+
+    Livewire::test(Index::class)
+        ->assertSee('Se reinicia en bucle')
+        ->assertSee('Detener db')
+        ->assertDontSee('Iniciar db');
+
+    Livewire::test(Manage::class, ['addon' => 'db'])
+        ->assertSee('Se reinicia en bucle')
+        ->assertSeeHtml('wire:click="stop"')
+        ->assertDontSeeHtml('wire:click="start"');
 });
 
 test('each type of the catalog opens the dialog with it chosen', function (AddonType $type) {

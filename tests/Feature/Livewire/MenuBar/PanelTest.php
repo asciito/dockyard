@@ -169,3 +169,17 @@ test('the row of a project says how many services the user stopped', function ()
         ->assertSee('shop<span class="sr-only">, En ejecución</span>', false)
         ->assertSee('1 detenido por ti');
 });
+
+test('what keeps restarting says so in its row and can be stopped', function () {
+    app(Dockyard::class)->createAddon(AddonType::Redis, 'redis');
+    $this->fakeDocker(['shop' => ['web' => 'restarting'], 'dockyard-addon-redis' => ['redis' => 'restarting']], $this->operationLaunches());
+    app(Docker::class)->forgetCache();
+    $this->linked('shop');
+
+    Livewire::test(Panel::class)
+        ->assertSee('· 1 se reinicia en bucle')
+        ->assertSee('· Se reinicia en bucle')
+        ->call('toggleAddon', 'redis');
+
+    $this->assertOperationLaunched(OperationKey::addon('redis'), ['dockyard:addon', '--', 'down', 'redis']);
+});

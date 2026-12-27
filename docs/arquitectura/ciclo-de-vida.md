@@ -140,7 +140,7 @@ La primera comprobación toma la referencia y avisa una vez a todas las ventanas
 - **Solo si cambia.** Compara con lo que ya dice el archivo y no lo reescribe si es igual: cada escritura refresca todas las ventanas.
 - **Cuándo vale.** El supervisor tiene el [candado](../glosario.md#candado-de-archivo) `state/_docker.lock` mientras publica. El sistema lo suelta cuando el proceso termina, de cualquier forma que termine, así que con la app cerrada o el supervisor muerto el archivo queda caducado y quien lo lea pregunta a Docker. Si hay dos supervisores, solo publica el que tiene el candado.
 
-**Lo que estaba en marcha.** Cada vez que Docker responde, guarda además en `state/_last-running.json` los proyectos de Compose con algún contenedor en marcha (`SharedDockerStatus::lastRunning()`). Lo usa la recuperación de la máquina.
+**Lo que estaba en marcha.** Cada vez que Docker responde, guarda además en `state/_last-running.json` los proyectos de Compose con algún contenedor en marcha o que se reinicia en bucle (`SharedDockerStatus::lastRunning()`). Lo usa la recuperación de la máquina.
 
 ### Si la máquina de Dockyard se detiene
 
@@ -158,7 +158,7 @@ En modo administrado, cuando el estado publicado pasa de «responde» a «no res
 
 [`SiteCheckSchedule`](../../app/Desktop/Supervision/SiteCheckSchedule.php) comprueba si responden los sitios de los proyectos en marcha y lo publica en `state/_sites.json` ([`SiteChecks`](../../app/Dockyard/Projects/SiteChecks.php)), para que ninguna ventana tenga que pedir un sitio: la app atiende una petición a la vez, y un sitio que tarda en responder retendría cada clic.
 
-- **Cuáles.** Los proyectos con algún contenedor en marcha según el estado de Docker publicado. Uno que acaba de arrancar se comprueba en el siguiente segundo. El resultado de un proyecto que se detiene o se quita se borra, y el de todos mientras Docker no responde.
+- **Cuáles.** Los proyectos con algún contenedor en marcha, o que se reinicia en bucle, según el estado de Docker publicado. Uno que acaba de arrancar se comprueba en el siguiente segundo. El resultado de un proyecto que se detiene o se quita se borra, y el de todos mientras Docker no responde.
 - **Cada cuánto.** Cada 30 segundos mientras el sitio responde y cada 5 mientras no. Tras dos minutos seguidos sin responder vuelve a 30 segundos, para no arrancar un PHP cada pocos segundos mientras la app sigue abierta en la barra de menús.
 - **Sin bloquear.** Lanza un proceso hijo, `dockyard:probe <slugs>` (`Operations::startArtisan()`), que pide todos los sitios que tocan a la vez (`SitePreview::probeMany()`, con las mismas reglas que una comprobación suelta) e imprime el resultado en JSON. El supervisor lo recoge en los *ticks* siguientes, como el listado de Docker. Solo corre un lote a la vez; si tarda más de 10 segundos, lo termina y sus sitios quedan como «no se pudo comprobar».
 - **Solo si cambia.** El archivo se reescribe solo cuando cambia el resultado de un sitio (si responde, el código de estado, si se pudo comprobar), no cuando cambia solo el texto del error, que es distinto en cada intento. Cada entrada guarda desde cuándo vale ese resultado (`since`), no la hora de la última comprobación: así no se refrescan todas las ventanas cada 30 segundos.

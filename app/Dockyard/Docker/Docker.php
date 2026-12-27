@@ -630,9 +630,10 @@ class Docker
     }
 
     /**
-     * The Compose projects with a running container, asking Docker again,
-     * or none when Docker does not answer. Names are strings even when
-     * they look like numbers ("2024").
+     * The Compose projects that are running, asking Docker again, or none
+     * when Docker does not answer. One whose container keeps restarting
+     * counts: nobody stopped it. Names are strings even when they look like
+     * numbers ("2024").
      *
      * @return list<string>
      */
@@ -640,7 +641,7 @@ class Docker
     {
         return array_map(strval(...), array_keys(array_filter(
             $this->freshContainersByComposeProject(),
-            fn (array $containers) => array_any($containers, self::isRunning(...)),
+            fn (array $containers) => array_any($containers, self::isStarted(...)),
         )));
     }
 
@@ -655,6 +656,19 @@ class Docker
         $containers = $this->freshContainersByComposeProject()[$composeProject] ?? [];
 
         return self::servicesOf(array_filter($containers, self::isRunning(...)));
+    }
+
+    /**
+     * Like runningServices(), with the services whose container keeps
+     * restarting: something started them, and nobody stopped them since.
+     *
+     * @return list<string>
+     */
+    public function startedServices(string $composeProject): array
+    {
+        $containers = $this->freshContainersByComposeProject()[$composeProject] ?? [];
+
+        return self::servicesOf(array_filter($containers, self::isStarted(...)));
     }
 
     /**
@@ -685,6 +699,14 @@ class Docker
     private static function isRunning(array $container): bool
     {
         return $container['state'] === 'running';
+    }
+
+    /**
+     * @param  Container  $container
+     */
+    private static function isStarted(array $container): bool
+    {
+        return ! ContainerStatus::isStopped($container);
     }
 
     /**

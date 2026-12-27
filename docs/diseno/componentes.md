@@ -582,7 +582,7 @@ El estado de un proyecto o complemento como badge.
 | `state` | `running`, `partial`, `stopped`, `unknown`, `failed` |
 | `operation` | etiqueta de la operación en curso («Iniciando»), o nada |
 
-Con `operation`, gana la operación: badge `accent` con icono `loading` y el texto «<operación>…». Si no, el badge del mapa, con su punto y su palabra («En ejecución», «Parcial», «Detenido», «Docker no disponible», «Falló»).
+Con `operation`, gana la operación: badge `accent` con icono `loading` y el texto «<operación>…». La operación puede nombrar un servicio o una base de datos («Reiniciando queue»), así que se corta con «…» cuando no cabe y lleva el texto entero en `title`; en una fila, junto al nombre, la vista le pone un ancho máximo (`max-w-2/3` en las tarjetas). Si no, el badge del mapa, con su punto y su palabra («En ejecución», «Parcial», «Detenido», «Docker no disponible», «Falló»).
 
 ```blade
 <dock:status :state="$state" :operation="$operationLabel" />
@@ -603,7 +603,7 @@ El punto de estado solo, para filas densas (barra de menús, listas de contenedo
 
 `busy` late (opacidad de 1 a 0,4 en 1,5 s) mientras dura la operación; `ping` emite tres ondas de 1 s cuando el estado es `running` y el punto queda fijo. Con «reducir movimiento», los dos quedan fijos. El punto lleva `data-state` con su estado.
 
-**Avisos que no son un estado.** Un aviso junto a algo que no es un proyecto ni un complemento (la pestaña Compose cuando el compose tiene problemas) usa `state="partial"`, que tiene el color de aviso, con un `label` que dice qué pasa: `<dock:state-dot state="partial" size="sm" label=", el compose tiene problemas" />`. No hay un estado «aviso» propio: el mapa de estados es de proyectos y complementos.
+**Avisos que no son un estado.** Un aviso junto a algo que no es un proyecto ni un complemento (la pestaña Compose cuando el compose tiene problemas) usa `state="partial"`, que tiene el color de aviso, con un `label` que dice qué pasa: `<dock:state-dot state="partial" size="sm" label=", el compose tiene problemas" />`. También la fila de un contenedor que ni corre ni está detenido: «Se reinicia en bucle», «En pausa». No hay un estado «aviso» propio: el mapa de estados es de proyectos y complementos.
 
 **Accesibilidad:** siempre al lado de un texto que diga el estado, y entonces es decorativo (`aria-hidden`). Si no lo hay (barra lateral plegada), se le da `label`: lleva `role="img"` con ese `aria-label`. El punto no trae tooltip: si hace falta, quien lo usa lo envuelve en un [`tooltip`](#tooltip) con el mismo texto (el estado del router en la barra lateral plegada).
 
@@ -779,7 +779,7 @@ Tablas de datos: contenedores, puertos, variables.
 | `table.rows` y `table.row` | — |
 | `table.cell` | `align` (`start`, `end`: números tabulares), `variant` (`default`: texto `muted`; `strong`: texto `ink` y peso 500, la celda que nombra la fila) |
 
-Cabeceras en `caption` con peso 500 y `muted`, sin partir; celdas en `body`; filas separadas por `subtle`, relleno `space-3`. La primera y la última celda no tienen relleno lateral, para alinearse con el contenido de alrededor; en un `card.body flush` toman el de la tarjeta. Tampoco hay relleno sobre las cabeceras ni bajo la última fila: la tabla empieza y acaba donde su contenido, y en una tarjeta el margen de arriba y el de abajo son el de la tarjeta. Las cifras van alineadas a la derecha (`align="end"`). Las filas no cambian de fondo al pasar el puntero: no son pulsables.
+Cabeceras en `caption` con peso 500 y `muted`, sin partir; celdas en `body`; filas separadas por `subtle`, relleno `space-3`. La primera y la última celda no tienen relleno lateral, para alinearse con el contenido de alrededor; en un `card.body flush` toman el de la tarjeta. Tampoco hay relleno sobre las cabeceras ni bajo la última fila: la tabla empieza y acaba donde su contenido, y en una tarjeta el margen de arriba y el de abajo son el de la tarjeta. El contenedor que desplaza recorta lo que sale de él, así que llega 4 px más allá de la tabla, sin moverla, para que se vea entero el anillo de foco de un botón en el borde o en la última fila; la vista no añade nada. Las cifras van alineadas a la derecha (`align="end"`). Las filas no cambian de fondo al pasar el puntero: no son pulsables.
 
 ```blade
 <dock:table label="Contenedores">
@@ -808,7 +808,7 @@ Pestañas dentro de una vista (detalle de un proyecto, panel de un complemento).
 | `tab` | `name` (obligatorio y único en el grupo), `icon`, slot con el texto y, si hace falta, un `state-dot` o un `badge` |
 | `tab.panel` | `name` (obligatorio). Se pinta oculto y Alpine muestra el de la pestaña activa, así que un render de Livewire no cambia el panel a la vista |
 
-En `default`: texto `muted`, la activa en `ink` con una línea de 2 px en `accent` debajo; hover en `ink`. Si no caben, desplazan en horizontal.
+En `default`: texto `muted`, la activa en `ink` con una línea de 2 px en `accent` debajo; hover en `ink`. En las dos variantes, si no caben, desplazan en horizontal dentro de la lista, que recorta lo que sale: por eso el anillo de foco va por dentro de la pestaña (`focus-ring-inset`). `segmented` tiene el alto del tamaño, sin sitio para una barra de desplazamiento, así que no la muestra.
 
 ```blade
 <dock:tab.group wire:model.live="tab">
@@ -824,7 +824,7 @@ En un `flyout`, con las pestañas en la cabecera fija y los paneles en el cuerpo
 
 **Uso:** el grupo es un ámbito de Alpine que envuelve toda la vista: sus nombres internos empiezan por `tab` (`selectedTab`, `isTabSelected`…), así que la vista no usa variables de Alpine con esos nombres. Con `x-model`, la variable no puede llamarse `selectedTab`. Los ids de pestañas y paneles salen del `id` del grupo o, si no tiene, de su enlace (`wire:model`, `x-model` o `name`) como los de los controles, y no cambian entre renders de Livewire (el foco se queda en la pestaña).
 
-**Accesibilidad:** patrón de pestañas de WAI-ARIA: `role="tablist"`, `tab` con `aria-selected` y `aria-controls`, `tabpanel` con `aria-labelledby`. Foco itinerante: solo la pestaña activa está en el orden de tabulación; ← y → cambian de pestaña (activación automática), Inicio y Fin van a los extremos. Un punto dentro de una pestaña lleva texto oculto («, operación en curso»).
+**Accesibilidad:** patrón de pestañas de WAI-ARIA: `role="tablist"`, `tab` con `aria-selected` y `aria-controls`, `tabpanel` con `aria-labelledby`. Foco itinerante: solo la pestaña activa está en el orden de tabulación; ← y → cambian de pestaña (activación automática), Inicio y Fin van a los extremos, y la lista desplaza hasta que la pestaña se ve entera. Un punto dentro de una pestaña lleva texto oculto («, operación en curso»).
 
 ### `breadcrumbs`
 
@@ -1056,7 +1056,7 @@ La cabecera de una vista: ruta, título, estado y acciones; opcionalmente fija c
 | `tabs` (slot) | `dock:tabs`, al pie de la cabecera |
 | `sticky` | booleano: queda fija al desplazar |
 
-Con `sticky`, queda fija arriba de la ventana y al despegarse gana fondo `canvas`, borde inferior `subtle` y `shadow-xs` (`z-header`); `resources/js/dock/page-header.js` lo detecta y lo marca con `data-stuck`. El componente llega solo a los bordes del relleno de `app-shell`: las vistas no copian ese relleno con márgenes negativos. Por debajo de `lg`, en una ventana con barra lateral, deja `space-12` a la izquierda para el botón flotante de la barra lateral. Va lo primero de la vista y deja `space-6` debajo. El `h1` lleva `tabindex="-1"`: al cambiar de vista sin recargar (`wire:navigate`), `resources/js/dock/shell.js` le pasa el foco ([accesibilidad](accesibilidad.md#foco)).
+Con `sticky`, queda fija arriba de la ventana y al despegarse gana fondo `canvas`, borde inferior `subtle` y `shadow-xs` (`z-header`); `resources/js/dock/page-header.js` lo detecta y lo marca con `data-stuck`. Si las acciones no dejan sitio al título (la ventana mínima al 200 %), bajan a una línea propia debajo de él. El componente llega solo a los bordes del relleno de `app-shell`: las vistas no copian ese relleno con márgenes negativos. Por debajo de `lg`, en una ventana con barra lateral, deja `space-12` a la izquierda para el botón flotante de la barra lateral. Va lo primero de la vista y deja `space-6` debajo. El `h1` lleva `tabindex="-1"`: al cambiar de vista sin recargar (`wire:navigate`), `resources/js/dock/shell.js` le pasa el foco ([accesibilidad](accesibilidad.md#foco)).
 
 ```blade
 <dock:page-header :title="$project->name" sticky>

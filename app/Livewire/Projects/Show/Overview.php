@@ -207,30 +207,39 @@ class Overview extends Tab
         $rows = $this->containers(app(Dockyard::class)->status($this->project()));
 
         if (in_array($service, array_column($rows, 'service'), true)) {
-            $this->operateOnProject($label, OperationRequest::serviceCommand($this->slug, $service, $label));
+            $this->operateOnProject($label, OperationRequest::serviceCommand($this->slug, $service, $label), $service);
         }
     }
 
     /**
-     * The containers as the table shows them: running or stopped, with the
-     * word that says it next to the dot. A service the user stopped by hand
-     * says so instead of Docker's status, and keeps its row when it has no
-     * container, to start it again from there.
+     * The containers as the table shows them, with the word that says their
+     * state next to the dot. One that keeps restarting and a service the user
+     * stopped by hand say so instead of Docker's status, and the latter keeps
+     * its row when it has no container, to start it again from there.
      *
      * @return list<array{id: string, service: ?string, image: string, status: string, dot: string, word: string}>
      */
     private function containers(ContainerStatus $status): array
     {
         $rows = array_map(function (array $container) use ($status): array {
-            $state = $container['state'] === 'running' ? State::Running : State::Stopped;
+            [$state, $word] = match ($container['state']) {
+                'running' => [State::Running, State::Running->word()],
+                'restarting' => [State::Partial, __('Keeps restarting')],
+                'paused' => [State::Partial, __('Paused')],
+                default => [State::Stopped, State::Stopped->word()],
+            };
 
             return [
                 'id' => $container['id'],
                 'service' => $container['service'],
                 'image' => $container['image'],
-                'status' => in_array($container['service'], $status->stoppedByUser, true) ? __('Stopped by you') : $container['status'],
+                'status' => match (true) {
+                    in_array($container['service'], $status->stoppedByUser, true) => __('Stopped by you'),
+                    $container['state'] === 'restarting' => $word,
+                    default => $container['status'],
+                },
                 'dot' => $state->value,
-                'word' => $state->word(),
+                'word' => $word,
             ];
         }, $status->containers);
 

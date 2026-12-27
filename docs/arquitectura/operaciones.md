@@ -47,9 +47,9 @@ Cada operación tiene una clave. Solo puede haber una operación en curso por cl
 
 ## Etiquetas
 
-`OperationLabel` es un enum con una frase en inglés por operación («Starting», «Issuing the certificate»…). Esa frase es lo que se guarda en el estado y la clave con la que se traduce al mostrarla, con `lang/es.json`. `translated()` devuelve la traducción.
+`OperationLabel` es un enum con una frase en inglés por operación («Starting», «Issuing the certificate»…). Esa frase es lo que se guarda en el estado y la clave con la que se traduce al mostrarla, con `lang/es.json`. `translated()` devuelve la traducción. Una operación sobre un solo servicio de un proyecto o una sola base de datos de un complemento guarda además su nombre (`target`), y `translated()` lo nombra: «Deteniendo queue», «Creando la base de datos blog».
 
-`outcome()` da la frase del resultado, con el sujeto: «Se inició shop», «No se pudo iniciar shop». La usa la notificación del sistema (ver [Al terminar](#al-terminar)). Las frases están en [contenido.md](../diseno/contenido.md#notificaciones-del-sistema).
+`outcome()` da la frase del resultado, con el sujeto: «Se inició shop», «No se pudo iniciar shop», «Se detuvo queue de shop». Sin `target`, como en un estado que escribió una versión anterior, dice «un servicio» o «una base de datos». La usa la notificación del sistema (ver [Al terminar](#al-terminar)). Las frases están en [contenido.md](../diseno/contenido.md#notificaciones-del-sistema).
 
 ## Cómo se lanza
 
@@ -123,6 +123,7 @@ Los métodos de `Dockyard` que pueden tardar minutos llevan el atributo `#[Slow]
 | `successful`, `message` | El resultado, cuando termina. El mensaje se guarda como plantilla en inglés con sus parámetros (`Support\Message`), así que la interfaz lo lee en su idioma al mostrarlo y el CLI, en inglés (ver [traducciones](../guias/traducciones.md#mensajes-del-dominio)) |
 | `cancelled` | Si se canceló; una cancelada no salió bien ni mal |
 | `warnings` | Los [avisos](#avisos) de una operación que terminó bien, como el mensaje: una plantilla por aviso |
+| `target` | El servicio o la base de datos sobre la que actúa, cuando es una sola (`dispatch(target:)`) |
 | `step` | El paso en el que está, como plantilla, mientras corre; solo lo usa `launch`, que lo recibe al lanzarse (`dispatch(step:)`) y lo cambia con `Operations::step()`; se borra al terminar |
 
 `OperationState::fromArray()` deja fuera lo que no entiende: un archivo dañado se lee como si no hubiera operación.

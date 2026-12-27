@@ -108,6 +108,20 @@ function eventually(string $condition, int $seconds = 2): string
 }
 
 /**
+ * A JavaScript expression that is true when no container clips the focus
+ * ring (`focus-ring`: 2 px, 2 px away) of the element of $selector.
+ */
+function showsItsWholeFocusRing(string $selector): string
+{
+    return '(() => { const element = document.querySelector('.json_encode($selector).'); const ring = element.getBoundingClientRect(); '
+        .'for (let box = element.parentElement; box !== null; box = box.parentElement) { '
+        .'if (getComputedStyle(box).overflowX === "visible") { continue; } '
+        .'const clip = box.getBoundingClientRect(); '
+        .'if (ring.left - 4 < clip.left || ring.right + 4 > clip.right || ring.bottom + 4 > clip.bottom) { return false; } } '
+        .'return true; })()';
+}
+
+/**
  * Messages as the CLI and the logs read them.
  *
  * @param  list<Message>  $messages

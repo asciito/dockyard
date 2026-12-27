@@ -185,7 +185,7 @@ test('dispatch does not start an operation while another process holds its lock,
     Sleep::fake(syncWithCarbon: true);
     $lock = FileLock::acquire(app(Paths::class)->operationLock('project.shop'));
 
-    $launched = app(Operations::class)->dispatch(OperationKey::project('shop'), OperationLabel::Starting, ['dockyard:up', 'shop']);
+    $launched = app(Operations::class)->dispatch(OperationKey::project('shop'), OperationLabel::Starting, ['dockyard:up', 'shop'], target: 'queue');
 
     expect($launched)->toBeFalse();
     Process::assertNothingRan();
@@ -193,7 +193,8 @@ test('dispatch does not start an operation while another process holds its lock,
 
     expect($operation)
         ->failed()->toBeTrue()
-        ->label->toBe(OperationLabel::Starting);
+        ->label->toBe(OperationLabel::Starting)
+        ->target->toBe('queue');
     expect($operation->message?->english())->toBe('Another process is already working on this. Try again when it finishes.');
     $lock->release();
 });

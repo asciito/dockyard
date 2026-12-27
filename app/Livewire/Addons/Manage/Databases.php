@@ -142,10 +142,13 @@ class Databases extends Section
      */
     private function blocker(Dockyard $dockyard): ?string
     {
+        $status = $dockyard->addonStatus($this->addon());
+
         return match (true) {
             ! $dockyard->isDockerAvailable() => __('Docker is not responding. Start it to create, open or delete databases.'),
             $this->busy => __('You can create and delete databases when the operation in progress finishes.'),
-            ! $dockyard->addonStatus($this->addon())->state->isRunning() => __('Start :name to create, open or delete its databases.', ['name' => $this->addon()->name]),
+            $status->restarting > 0 => __(':name keeps restarting: its logs say why.', ['name' => $this->addon()->name]),
+            ! $status->state->isRunning() => __('Start :name to create, open or delete its databases.', ['name' => $this->addon()->name]),
             default => null,
         };
     }
@@ -170,7 +173,7 @@ class Databases extends Section
 
     private function operateOnDatabase(OperationLabel $label, string $database, ?string $username = null): void
     {
-        $this->operate(OperationKey::addon($this->addon), $label, OperationRequest::databaseCommand($this->addon, $database, $label, $username));
+        $this->operate(OperationKey::addon($this->addon), $label, OperationRequest::databaseCommand($this->addon, $database, $label, $username), target: $database);
         $this->dispatch(Index::CHANGED);
     }
 

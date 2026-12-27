@@ -49,7 +49,7 @@
                     <span title="{{ $card['path'] }}">{{ $card['path'] }}</span>
                 </dock:text>
             </div>
-            <dock:status :state="$card['state']" :operation="$card['working']" />
+            <dock:status :state="$card['state']" :operation="$card['working']" class="max-w-2/3" />
         </div>
 
         @if ($card['missing'])

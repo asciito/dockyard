@@ -40,6 +40,7 @@ test('fields that make no sense are left out', function () {
         'pid' => '4242',
         'successful' => 1,
         'message' => ['boom'],
+        'target' => ['queue'],
     ]);
 
     expect($state->toArray())->toBe(['running' => false]);
@@ -92,6 +93,25 @@ test('an operation launched from the app says so until it ends', function () {
         ->and($state->cancel()->notify)->toBeTrue()
         ->and(OperationState::fromArray($state->toArray()))->toEqual($state)
         ->and(OperationState::started(OperationLabel::Starting)->toArray())->not->toHaveKey('notify');
+});
+
+test('an operation keeps what it works on until it ends', function () {
+    $this->freezeSecond();
+    $state = OperationState::started(OperationLabel::StoppingService, target: 'queue')->withPid(4242)->withStep(null);
+
+    expect($state->toArray())->toHaveKey('target', 'queue')
+        ->and($state->finished(true)->target)->toBe('queue')
+        ->and($state->cancel()->target)->toBe('queue')
+        ->and(OperationState::fromArray($state->toArray()))->toEqual($state);
+});
+
+test('a state written before operations kept what they work on is still read', function () {
+    $state = OperationState::fromArray(['running' => true, 'label' => 'Stopping a service', 'started_at' => '2026-12-06T10:00:01+00:00']);
+
+    expect($state)
+        ->running->toBeTrue()
+        ->target->toBeNull()
+        ->and($state->labelText())->toBe('Deteniendo un servicio');
 });
 
 test('a date that is not a timestamp is left out', function (string $date) {

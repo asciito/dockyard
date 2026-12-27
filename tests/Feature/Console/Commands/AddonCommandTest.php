@@ -1,6 +1,7 @@
 <?php
 
 use App\Dockyard\Addons\AddonType;
+use App\Dockyard\Docker\Docker;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
@@ -108,6 +109,16 @@ test('addon list prints the add ons as json', function () {
         ->expectsOutputToContain('"name": "cache"')
         ->expectsOutputToContain('"state": "stopped"')
         ->expectsOutputToContain('"start_on_launch": false')
+        ->assertSuccessful();
+});
+
+test('addon list says that an add on keeps restarting', function () {
+    app(Dockyard::class)->createAddon(AddonType::Redis, 'cache');
+    $this->fakeDocker(['dockyard-addon-cache' => ['redis' => 'restarting']]);
+    app(Docker::class)->forgetCache();
+
+    $this->artisan('dockyard:addon', ['action' => 'list'])
+        ->expectsOutputToContain('partial (1 restarting)')
         ->assertSuccessful();
 });
 

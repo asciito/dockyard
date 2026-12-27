@@ -133,7 +133,8 @@ trait InteractsWithDesktop
      * its result is announced with a toast in this window when it ends
      * (OperationOutcomes), and with a notification if the window is not in
      * front. The toast that says it started names $subject when given
-     * («Agregando shop…»).
+     * («Agregando shop…»). $target is the service or the database it works
+     * on, when it is only one, which everything it says names.
      *
      * Nothing is launched while the same operation runs, and then nothing
      * is said: the view already shows it. When a command typed in the
@@ -143,11 +144,11 @@ trait InteractsWithDesktop
      *
      * @param  non-empty-list<string>  $command  artisan command and arguments
      */
-    protected function operate(OperationKey $key, OperationLabel $label, array $command, ?string $subject = null, ?Message $step = null, bool $announce = true): bool
+    protected function operate(OperationKey $key, OperationLabel $label, array $command, ?string $subject = null, ?Message $step = null, bool $announce = true, ?string $target = null): bool
     {
         $operations = app(Operations::class);
 
-        if (! $operations->dispatch($key, $label, $command, notify: true, step: $step)) {
+        if (! $operations->dispatch($key, $label, $command, notify: true, step: $step, target: $target)) {
             $refusal = OperationOutcome::of($key, $operations->state($key), app(Dockyard::class));
 
             if ($refusal !== null) {
@@ -159,7 +160,7 @@ trait InteractsWithDesktop
 
         if ($announce) {
             $started = $subject === null
-                ? __(':operation…', ['operation' => $label->translated()])
+                ? __(':operation…', ['operation' => $label->translated($target)])
                 : __(':operation :subject…', ['operation' => $label->translated(), 'subject' => $subject]);
 
             $this->notify($started, 'info');
