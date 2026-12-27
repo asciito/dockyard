@@ -259,6 +259,20 @@ test('a stopped project shows no site badge, even with a check left from before'
         ->assertDontSee('Verificando sitio');
 });
 
+test('a web service the user stopped does not make its site look broken', function (array $containers, string $stopped, bool $badge) {
+    $this->fakeDocker(['shop' => $containers], $this->operationLaunches());
+    $this->linked('shop')->services()->where('name', $stopped)->update(['stopped_by_user' => true]);
+    $this->recordSiteChecks(['shop' => ['reachable' => false, 'status' => 502, 'error' => null]]);
+
+    $page = Livewire::test(Show::class, ['slug' => 'shop']);
+
+    $badge ? $page->assertSee('Sin respuesta (502)') : $page->assertDontSee('Sin respuesta (502)');
+})->with([
+    'the web service' => [['web' => 'exited', 'db' => 'running'], 'web', false],
+    'another service' => [['web' => 'running', 'db' => 'exited'], 'db', true],
+    'the web service, running again' => [['web' => 'running', 'db' => 'running'], 'web', true],
+]);
+
 test('the page never requests the site, neither when it renders nor when it refreshes', function () {
     Http::fake();
     $this->fakeDocker(['shop' => ['web' => 'running']], $this->operationLaunches());

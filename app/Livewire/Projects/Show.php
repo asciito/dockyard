@@ -7,6 +7,7 @@ use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
+use App\Dockyard\Support\ContainerStatus;
 use App\Dockyard\Support\RunState;
 use App\Livewire\Concerns\InteractsWithDesktop;
 use App\Livewire\Concerns\ShowsDockerCallout;
@@ -162,7 +163,7 @@ class Show extends Component
             'active' => in_array($this->tab, self::TABS, true) ? $this->tab : 'overview',
             'state' => $state,
             'note' => $operation->running ? null : $status->stoppedByUserNote(),
-            'site' => $this->siteBadge($dockyard, $project, $state, $localTime),
+            'site' => $this->siteBadge($dockyard, $project, $status, $localTime),
             'operation' => $operation,
             'busy' => $operation->running,
             'failed' => $operation->failed(),
@@ -183,11 +184,14 @@ class Show extends Component
      * The badge that says whether the site answers, from the check the
      * supervisor published; null while no container runs, since the
      * supervisor checks only running projects (without Docker the state is
-     * unknown, so the Docker callout is all the page says).
+     * unknown, so the Docker callout is all the page says), and while the
+     * user keeps the web service stopped: that its site does not answer is
+     * not a failure.
      */
-    private function siteBadge(Dockyard $dockyard, Project $project, RunState $state, LocalTime $localTime): ?SiteBadge
+    private function siteBadge(Dockyard $dockyard, Project $project, ContainerStatus $status, LocalTime $localTime): ?SiteBadge
     {
-        if (! in_array($state, [RunState::Running, RunState::Partial], true)) {
+        if (! in_array($status->state, [RunState::Running, RunState::Partial], true)
+            || in_array($project->webService?->name, $status->stoppedByUser, true)) {
             return null;
         }
 

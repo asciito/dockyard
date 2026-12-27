@@ -98,7 +98,7 @@ Click a project in the list to open its view. The header shows its state, whethe
 
 | Tab | What it has |
 |---|---|
-| **Overview** | The containers and their state; “Routing”, with the display name, the web service and the container port; “Preview”, with the thumbnail; HTTPS and its certificate; “Start when Dockyard opens”; “Project”, with the compose file, which files gave it away and when it was added, and buttons to open the folder in Finder, in the editor or in the terminal; “Domain” and “Remove project”. |
+| **Overview** | The containers, their state and the buttons to start, restart or stop each service; “Routing”, with the display name, the web service and the container port; “Preview”, with the thumbnail; HTTPS and its certificate; “Start when Dockyard opens”; “Project”, with the compose file, which files gave it away and when it was added, and buttons to open the folder in Finder, in the editor or in the terminal; “Domain” and “Remove project”. |
 | **Services** | Each service of the compose file, with its address, its port and who decided each thing (“Source”), and “Configure” to change it. If there are port clashes, the “Host ports” card. |
 | **Compose** | The validation of the compose file, Dockyard's override, your custom override and, if it is generated, the compose file to edit it. |
 | **Logs** | The last 300 lines of the containers, live while the tab is open. |
@@ -134,13 +134,17 @@ All of this runs in the background: the card and the header say “Starting…�
 
 ### Stop a single service
 
+In the Overview tab, each row of the “Containers” table has the buttons of its service: restart and stop if it is running, start if it is stopped. They go away while an operation of the project runs or if Docker does not respond. A project you stopped as a whole has no containers and no rows: start it with “Start”, in the header.
+
+In the terminal, inside the folder:
+
 ```bash
 dockyard service stop queue      # stops only queue
 dockyard service start queue     # starts it, with the services it depends on
 dockyard service restart queue   # creates its container again
 ```
 
-The project stays “Running”, with a note next to it: “1 stopped by you”; in the containers table, the service says “Stopped by you”. What depends on it keeps running, and if it is the web service, the domain stops answering. Dockyard remembers it: when you open the app again or the machine is recovered, it stays stopped. Starting or restarting the whole project starts it again.
+The project stays “Running”, with a note next to it: “1 stopped by you”; in the containers table, the service says “Stopped by you”. What depends on it keeps running, and if it is the web service, the domain stops answering and the header doesn't count it as a failure. Dockyard remembers it: when you open the app again or the machine is recovered, it stays stopped. Starting or restarting the whole project starts it again.
 
 A service that stops some other way, with `docker stop` or because it failed, leaves the project “Partially running”.
 

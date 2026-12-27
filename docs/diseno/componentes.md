@@ -218,14 +218,14 @@ Botones relacionados pegados entre sí (Reiniciar | Detener). Solo con variante 
 
 ### `lifecycle-buttons`
 
-Iniciar, o reiniciar y detener, un proyecto o un complemento. Une las acciones del ciclo de vida de la cabecera del detalle, del panel de un complemento y de las tarjetas.
+Iniciar, o reiniciar y detener, un proyecto, uno de sus servicios o un complemento. Une las acciones del ciclo de vida de la cabecera del detalle, del panel de un complemento, de las tarjetas y de las filas de la tabla de contenedores.
 
 | Prop | Valores | Por defecto |
 |---|---|---|
 | `state` | el estado del proyecto o complemento: `running`, `partial`, `stopped`, `unknown` | — |
 | `size` | `sm`, `md` | `md` |
-| `compact` | booleano: botones de icono, para las tarjetas | `false` |
-| `name` | el nombre del proyecto o complemento; obligatorio con `compact` | — |
+| `compact` | booleano: botones de icono, para las tarjetas y las filas de una tabla | `false` |
+| `name` | el nombre del proyecto, servicio o complemento; obligatorio con `compact` | — |
 | `target` | el argumento de las acciones (el slug o la clave), cuando el componente Livewire lleva varios | — |
 
 Detenido, «Iniciar» (`primary`, icono `play`). En cualquier otro estado, `button.group` «Ciclo de vida» con «Reiniciar» (`arrow-path`) y «Detener» (`stop`). Con `compact`, botones `ghost` `sm` cuadrados con el nombre de lo que hacen («Iniciar shop», «Reiniciar shop», «Detener shop»). Llaman a `start`, `restart` y `stop` del componente Livewire, con `target` como argumento si lo hay.

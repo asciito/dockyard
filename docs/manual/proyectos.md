@@ -98,7 +98,7 @@ Pulsa un proyecto en la lista para abrir su vista. La cabecera muestra su estado
 
 | Pestaña | Qué tiene |
 |---|---|
-| **General** | Los contenedores y su estado; «Enrutamiento», con el nombre visible, el servicio web y el puerto del contenedor; «Vista previa», con la miniatura; HTTPS y su certificado; «Iniciar al abrir Dockyard»; «Proyecto», con el compose, qué archivos lo delataron y cuándo se agregó, y botones para abrir la carpeta en Finder, en el editor o en la terminal; «Dominio» y «Quitar proyecto». |
+| **General** | Los contenedores, su estado y los botones para iniciar, reiniciar o detener cada servicio; «Enrutamiento», con el nombre visible, el servicio web y el puerto del contenedor; «Vista previa», con la miniatura; HTTPS y su certificado; «Iniciar al abrir Dockyard»; «Proyecto», con el compose, qué archivos lo delataron y cuándo se agregó, y botones para abrir la carpeta en Finder, en el editor o en la terminal; «Dominio» y «Quitar proyecto». |
 | **Servicios** | Cada servicio del compose, con su dirección, su puerto y quién decidió cada cosa («Origen»), y «Configurar» para cambiarlo. Si hay choques de puertos, la tarjeta «Puertos del equipo». |
 | **Compose** | La validación del compose, el override de Dockyard, tu override personalizado y, si es generado, el compose para editarlo. |
 | **Logs** | Las últimas 300 líneas de los contenedores, en vivo mientras la pestaña está abierta. |
@@ -134,13 +134,17 @@ Todo esto corre en segundo plano: la tarjeta y la cabecera dicen «Iniciando…�
 
 ### Detener un solo servicio
 
+En la pestaña General, cada fila de la tabla «Contenedores» tiene los botones de su servicio: reiniciar y detener si está en marcha, iniciar si está detenido. Desaparecen mientras corre una operación del proyecto o si Docker no responde. Un proyecto que detuviste entero no tiene contenedores ni filas: inícialo con «Iniciar», en la cabecera.
+
+En la terminal, dentro de la carpeta:
+
 ```bash
 dockyard service stop queue      # detiene solo queue
 dockyard service start queue     # lo inicia, con los servicios de los que depende
 dockyard service restart queue   # crea su contenedor de nuevo
 ```
 
-El proyecto sigue «En ejecución», con una nota al lado: «1 detenido por ti»; en la tabla de contenedores, el servicio dice «Detenido por ti». Lo que depende de él sigue en marcha, y si es el servicio web, el dominio deja de responder. Dockyard lo recuerda: al volver a abrir la app o recuperar la máquina, sigue detenido. Iniciar o reiniciar el proyecto entero lo inicia otra vez.
+El proyecto sigue «En ejecución», con una nota al lado: «1 detenido por ti»; en la tabla de contenedores, el servicio dice «Detenido por ti». Lo que depende de él sigue en marcha, y si es el servicio web, el dominio deja de responder y la cabecera no lo cuenta como un fallo. Dockyard lo recuerda: al volver a abrir la app o recuperar la máquina, sigue detenido. Iniciar o reiniciar el proyecto entero lo inicia otra vez.
 
 Un servicio que se detiene de otra forma, con `docker stop` o porque falló, deja el proyecto en «Parcial».
 

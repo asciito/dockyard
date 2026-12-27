@@ -5,6 +5,7 @@ namespace App\Livewire\Projects\Show;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
+use App\Dockyard\Operations\OperationRequest;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Operations\OperationState;
 use App\Dockyard\Support\ContainerStatus;
@@ -17,9 +18,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * The General tab: the containers, where Caddy routes the project, its
- * thumbnail, HTTPS, starting it when Dockyard opens, the folder, the domain
- * and the removal.
+ * The General tab: the containers and the buttons of each service, where
+ * Caddy routes the project, its thumbnail, HTTPS, starting it when Dockyard
+ * opens, the folder, the domain and the removal.
  */
 class Overview extends Tab
 {
@@ -46,6 +47,21 @@ class Overview extends Tab
             'upstreamService' => $project->webService?->name,
             'upstreamPort' => $project->webService?->port,
         ]);
+    }
+
+    public function start(string $service): void
+    {
+        $this->controlService($service, OperationLabel::StartingService);
+    }
+
+    public function stop(string $service): void
+    {
+        $this->controlService($service, OperationLabel::StoppingService);
+    }
+
+    public function restart(string $service): void
+    {
+        $this->controlService($service, OperationLabel::RestartingService);
     }
 
     /**
@@ -157,6 +173,7 @@ class Overview extends Tab
         $capture = $operations->state(OperationKey::thumbnail($this->slug));
         $certificate = $dockyard->certificate($project);
         $expiresAt = $certificate['expires_at'] ?? null;
+        $docker = $dockyard->isDockerAvailable();
 
         return view('livewire.projects.show.overview', [
             'project' => $project,
@@ -170,13 +187,28 @@ class Overview extends Tab
             'captureError' => $this->captureError($capture),
             'certificate' => $certificate,
             'certificateExpiry' => $expiresAt !== null ? $localTime->date($expiresAt) : null,
-            'dockerAvailable' => $dockyard->isDockerAvailable(),
+            'dockerAvailable' => $docker,
+            'lifecycle' => $docker && ! $this->busy,
             'composeFile' => $report->file ? basename($report->file) : '—',
             'path' => PathMask::mask($project->path),
             'generated' => $dockyard->isGenerated($project),
             'evidence' => implode(', ', $dockyard->stack($project)->evidence) ?: '—',
             'poll' => $this->poll(),
         ]);
+    }
+
+    /**
+     * Start, stop or restart $service in the background, as the buttons of
+     * its row do. The name comes from the browser: one that has no row, so
+     * no buttons either, launches nothing.
+     */
+    private function controlService(string $service, OperationLabel $label): void
+    {
+        $rows = $this->containers(app(Dockyard::class)->status($this->project()));
+
+        if (in_array($service, array_column($rows, 'service'), true)) {
+            $this->operateOnProject($label, OperationRequest::serviceCommand($this->slug, $service, $label));
+        }
     }
 
     /**

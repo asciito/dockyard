@@ -173,3 +173,89 @@ test('a service that something else stopped shows what docker says of it', funct
 
     Livewire::test(Overview::class, ['slug' => 'shop'])->assertDontSee('Detenido por ti');
 });
+
+test('a running service can be restarted and stopped, and a stopped one started', function (array $containers) {
+    $this->fakeDocker(['shop' => $containers]);
+    $this->linked('shop')->services()->where('name', 'db')->update(['stopped_by_user' => true]);
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertSeeHtml(['aria-label="Reiniciar web"', 'aria-label="Detener web"', 'aria-label="Iniciar db"'])
+        ->assertDontSeeHtml(['aria-label="Iniciar web"', 'aria-label="Reiniciar db"', 'aria-label="Detener db"']);
+})->with([
+    'its container stopped' => [['web' => 'running', 'db' => 'exited']],
+    'no container' => [['web' => 'running']],
+]);
+
+test('each service of a stopped project that keeps its containers can be started', function () {
+    $this->fakeDocker(['shop' => ['web' => 'exited', 'db' => 'exited']]);
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertSeeHtml(['aria-label="Iniciar web"', 'aria-label="Iniciar db"']);
+});
+
+test('a container that belongs to no service has a row without buttons', function () {
+    $project = $this->linked('shop');
+    $container = json_encode(['ID' => 'a1', 'State' => 'running', 'ComposeProject' => $project->composeProjectName()]);
+    $this->fakeDocker(results: [$this->dockerCommand("'ps' '-a'*") => Process::result($container)]);
+    app(Docker::class)->forgetCache();
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertSeeHtml('wire:key="container-a1"')
+        ->assertDontSeeHtml('wire:click="stop(');
+});
+
+test('the buttons of a service go away while an operation works on the project', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']]);
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop', 'busy' => true])
+        ->assertSeeHtml('wire:key="container-')
+        ->assertDontSeeHtml(['aria-label="Detener web"', 'aria-label="Reiniciar web"', 'aria-label="Iniciar db"']);
+});
+
+test('the buttons of a service launch their command as an operation of the project', function (string $action, string $service) {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']], $this->operationLaunches());
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->call($action, $service)
+        ->assertDispatched(Tab::OPERATION_STARTED);
+
+    $this->assertOperationLaunched(OperationKey::project('shop'), ['dockyard:service', '--', $action, $service, 'shop']);
+})->with([
+    'start' => ['start', 'db'],
+    'stop' => ['stop', 'web'],
+    'restart' => ['restart', 'web'],
+]);
+
+test('a service without a row in the table launches nothing', function (string $action, string $service) {
+    $this->fakeDocker(['shop' => ['web' => 'running'], 'blog' => ['queue' => 'running']], $this->operationLaunches());
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->call($action, $service)
+        ->assertNotDispatched(Tab::OPERATION_STARTED);
+
+    $this->assertOperationNotLaunched();
+})->with(['start', 'stop', 'restart'])->with([
+    'made up' => 'nope',
+    'an option' => '--help',
+    'of another project' => 'queue',
+]);
+
+test('without docker no service can be started or stopped', function () {
+    $this->fakeDocker(results: [
+        "*'version'*" => Process::result(exitCode: 1),
+        "*'ps' '-a'*" => Process::result(exitCode: 1),
+        ...$this->operationLaunches(),
+    ]);
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertDontSeeHtml('wire:click="stop(')
+        ->call('stop', 'web')
+        ->assertNotDispatched(Tab::OPERATION_STARTED);
+
+    $this->assertOperationNotLaunched();
+});
