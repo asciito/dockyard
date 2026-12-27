@@ -106,17 +106,25 @@ function renderDock(string $template, array $data = []): HTMLDocument
 }
 
 /**
- * Wait for the entrance animations (a modal fades in), so contrast is measured on the
- * final colours. Endless animations, like a skeleton's shimmer, are left running.
+ * Bring a browser page to rest, so contrast is measured on the final colours. What was just
+ * shown gets two frames to start its entrance (a modal fades in, a toast slides in), and every
+ * animation that ends jumps to its end: waiting for them would take as long as the longest one
+ * on the page, like the three seconds of waves around a running state dot. Endless animations,
+ * like a skeleton's shimmer, are left running.
  */
 function settled(mixed $page): mixed
 {
     $page->script(<<<'JS'
-        Promise.all(
+        (async () => {
+            const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+            await frame();
+            await frame();
+
             document.getAnimations()
                 .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-                .map((animation) => animation.finished),
-        )
+                .forEach((animation) => animation.finish());
+        })()
         JS);
 
     return $page;
