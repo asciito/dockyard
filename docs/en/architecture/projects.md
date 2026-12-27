@@ -166,7 +166,7 @@ It only recognizes three stacks; what that means for the user is in the [manual]
 
 | Order | Stack | Recognized by | Version |
 |---|---|---|---|
-| 1 | Laravel | `laravel/framework` in `require` or `require-dev` of `composer.json` (Statamic requires it too, so it counts as Laravel) | The package's in `composer.lock` or its constraint; the runtime, from `require.php`, and Node, from `.nvmrc`, `.node-version` or `engines.node` |
+| 1 | Laravel | `laravel/framework` in `require` or `require-dev` of `composer.json` (Statamic requires it too, so it counts as Laravel) | The package's in `composer.lock` or its constraint; the runtime, from `require.php` or, when they ask for a newer one, from the packages of `composer.lock`, and Node, from `.nvmrc`, `.node-version` or `engines.node` |
 | 2 | WordPress | `johnpbloch/wordpress` or `roots/wordpress` in `composer.json`, or `wp-config.php`, `wp-config-sample.php` or `wp-content/` | The one in `wp-includes/version.php`, only when recognized by its files (by `composer.json`, none); the runtime, from `require.php` |
 | 3 | Vite | `vite` in `dependencies` or `devDependencies` of `package.json`, whether or not it uses Vue, React or Svelte (TypeScript if there is a `tsconfig.json` or the `typescript` dependency) | The `vite` constraint; the runtime, from `.nvmrc`, `.node-version` or `engines.node` |
 
