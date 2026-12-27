@@ -144,7 +144,7 @@ dockyard service start queue     # starts it, with the services it depends on
 dockyard service restart queue   # creates its container again
 ```
 
-The project stays “Running”, with a note next to it: “1 stopped by you”; in the containers table, the service says “Stopped by you”. What depends on it keeps running, and if it is the web service, the domain stops answering. Dockyard remembers it: when you open the app again or the machine is recovered, it stays stopped. Starting or restarting the whole project starts it again.
+The project stays “Running”, with a note next to it: “1 stopped by you”; in the containers table, the service says “Stopped by you”. What depends on it keeps running, and if it is the web service, the domain stops answering and the header doesn't count it as a failure. Dockyard remembers it: when you open the app again or the machine is recovered, it stays stopped. Starting or restarting the whole project starts it again.
 
 A service that stops some other way, with `docker stop` or because it failed, leaves the project “Partially running”.
 

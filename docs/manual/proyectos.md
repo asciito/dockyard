@@ -144,7 +144,7 @@ dockyard service start queue     # lo inicia, con los servicios de los que depen
 dockyard service restart queue   # crea su contenedor de nuevo
 ```
 
-El proyecto sigue «En ejecución», con una nota al lado: «1 detenido por ti»; en la tabla de contenedores, el servicio dice «Detenido por ti». Lo que depende de él sigue en marcha, y si es el servicio web, el dominio deja de responder. Dockyard lo recuerda: al volver a abrir la app o recuperar la máquina, sigue detenido. Iniciar o reiniciar el proyecto entero lo inicia otra vez.
+El proyecto sigue «En ejecución», con una nota al lado: «1 detenido por ti»; en la tabla de contenedores, el servicio dice «Detenido por ti». Lo que depende de él sigue en marcha, y si es el servicio web, el dominio deja de responder y la cabecera no lo cuenta como un fallo. Dockyard lo recuerda: al volver a abrir la app o recuperar la máquina, sigue detenido. Iniciar o reiniciar el proyecto entero lo inicia otra vez.
 
 Un servicio que se detiene de otra forma, con `docker stop` o porque falló, deja el proyecto en «Parcial».
 
