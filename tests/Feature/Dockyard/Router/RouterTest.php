@@ -117,12 +117,34 @@ test('the snapshot image is built only when it is missing or was built from othe
     $router->snapshots([['slug' => 'shop', 'url' => 'http://shop.localhost', 'forwards' => []]]);
 
     $ranBuild = fn (PendingProcess $p) => str_ends_with(implode(' ', (array) $p->command), '--profile tools build snapshot');
+    // The image it replaces has no name left: only Dockyard's label says whose it is.
+    $removedOld = fn (PendingProcess $p) => array_slice((array) $p->command, 1) === ['image', 'prune', '--force', '--filter', 'label=dev.dockyard.inputs'];
     $built ? Process::assertRan($ranBuild) : Process::assertDidntRun($ranBuild);
+    $built ? Process::assertRan($removedOld) : Process::assertDidntRun($removedOld);
 })->with([
     'built from the same files' => ['{inputs}', false],
     'built from other files' => ['another-hash', true],
     'built before the label existed' => ['<no value>', true],
     'missing' => [null, true],
+]);
+
+test('a failed build leaves the image it was to replace, and one that cannot be removed does not stop the captures', function (string $failing, bool $captures) {
+    $this->fakeDocker(results: [
+        "*'image' 'inspect'*" => Process::result('another-hash'),
+        $failing => Process::result(errorOutput: 'no space left on device', exitCode: 1),
+        "*'run' '--rm' '-T' 'snapshot'*" => Process::result('{"name":"shop","error":"the page did not load"}'),
+    ]);
+    $capture = fn () => app(Router::class)->snapshots([['slug' => 'shop', 'url' => 'http://shop.localhost', 'forwards' => []]]);
+
+    $captures
+        ? expect($capture())->toBe(['shop' => 'the page did not load'])
+        : expect($capture)->toThrow(DockyardException::class, 'no space left on device');
+
+    $removal = fn (PendingProcess $p) => in_array('prune', (array) $p->command, true);
+    $captures ? Process::assertRan($removal) : Process::assertDidntRun($removal);
+})->with([
+    'the build fails' => ["*'build' 'snapshot'*", false],
+    'the removal fails' => ["*'image' 'prune'*", true],
 ]);
 
 test('a project that finds the router started while it waited leaves it alone', function () {

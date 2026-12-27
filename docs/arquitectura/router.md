@@ -32,6 +32,7 @@ Detalles del servicio `caddy`:
 1. Calcula el hash de lo que entra en la imagen: su Dockerfile y los archivos que copia (el script de captura y el `package.json` con su lockfile).
 2. Lee la etiqueta `dev.dockyard.inputs` de la imagen con `docker image inspect`, un comando local que tarda unos 50 ms. El compose del stack pone esa etiqueta en cada build (`build.labels`).
 3. Si la imagen falta o su etiqueta es otra, la construye con `docker compose --profile tools build snapshot`, en un paso aparte para que el progreso llegue al log.
+4. Tras un build que salió bien, borra la imagen que sustituyó: `docker image prune --force --filter label=dev.dockyard.inputs`. Al reconstruir, la anterior se queda sin nombre pero sigue en el disco. Solo caen las que no tienen nombre, no usa ningún contenedor y llevan esa etiqueta, que solo pone Dockyard. Si no se puede borrar, se anota en el log y la captura sigue.
 
 La imagen guarda su propio origen, así que también se reconstruye si alguien la borró, si la construyó otra versión de Dockyard o si Docker cambió de contexto. No se deja que Compose construya en el `run` una imagen que falta: con su política por defecto, antes intentaría descargarla de Docker Hub por su nombre.
 

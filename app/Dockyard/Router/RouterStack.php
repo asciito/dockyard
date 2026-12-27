@@ -10,6 +10,7 @@ use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Stubs;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The router's Compose project: its names, the compose file and the
@@ -133,7 +134,7 @@ class RouterStack
      * registry for the base image every time. The image carries the hash of
      * its Dockerfile and of the files it copies, so the check is one local
      * `docker image inspect`, and it also catches an image deleted or built
-     * by another version of Dockyard.
+     * by another version of Dockyard. The image it replaces is deleted.
      *
      * Compose is not left to build a missing image on `run`: by default it
      * would first try to pull it, by its name, from Docker Hub.
@@ -154,6 +155,24 @@ class RouterStack
 
         if ($build->failed()) {
             throw DockyardException::commandFailed($what, $build);
+        }
+
+        $this->removeSupersededImages();
+    }
+
+    /**
+     * Delete the snapshot images a build left without a name: Docker keeps
+     * them on disk for good. Only dangling images with the label the router's
+     * compose file puts on them, so never one of the user's, and Docker skips
+     * those a container still uses. The new image is ready by then, so
+     * failing here only leaves the old one for the next build.
+     */
+    private function removeSupersededImages(): void
+    {
+        $result = rescue(fn () => $this->docker->run(['image', 'prune', '--force', '--filter', 'label='.self::INPUTS_LABEL], timeout: 60));
+
+        if ($result?->failed()) {
+            Log::warning('The superseded thumbnail images could not be removed.', ['error' => trim($result->errorOutput())]);
         }
     }
 
