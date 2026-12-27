@@ -107,13 +107,14 @@ final class Project extends Model
     }
 
     /**
-     * Every project with its web service, sorted by name and keyed by slug.
+     * Every project with its web service and the services the user stopped,
+     * sorted by name and keyed by slug.
      *
      * @return Collection<string, self>
      */
     public static function allByName(): Collection
     {
-        return self::query()->with('webService')->sortedByName()->get()->keyBy('slug');
+        return self::query()->with(['webService', 'servicesStoppedByUser'])->sortedByName()->get()->keyBy('slug');
     }
 
     /**
@@ -159,6 +160,17 @@ final class Project extends Model
     public function services(): HasMany
     {
         return $this->hasMany(ProjectService::class);
+    }
+
+    /**
+     * The services the user stopped by hand, also the ones that something
+     * other than Dockyard started since: ContainerStatus tells them apart.
+     *
+     * @return HasMany<ProjectService, $this>
+     */
+    public function servicesStoppedByUser(): HasMany
+    {
+        return $this->services()->where('stopped_by_user', true);
     }
 
     /**

@@ -24,6 +24,9 @@
 
             <x-slot:meta>
                 <dock:status :state="$state" :operation="$busy ? $operation->labelText() : null" />
+                @if ($note)
+                    <dock:text as="span" size="small">{{ $note }}</dock:text>
+                @endif
                 @if ($site)
                     <div class="inline-flex items-center">
                         <span>

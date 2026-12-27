@@ -212,6 +212,9 @@ Tres partes, en este orden, y las dos primeras en la misma frase:
 | Iniciando | Se inició shop | No se pudo iniciar shop | Started shop / Could not start shop |
 | Deteniendo | Se detuvo shop | No se pudo detener shop | Stopped / Could not stop |
 | Reiniciando | Se reinició shop | No se pudo reiniciar shop | Restarted / Could not restart |
+| Iniciando un servicio | Se inició un servicio de shop | No se pudo iniciar un servicio de shop | Started a service of shop / Could not start… |
+| Deteniendo un servicio | Se detuvo un servicio de shop | No se pudo detener un servicio de shop | Stopped a service of shop / Could not stop… |
+| Reiniciando un servicio | Se reinició un servicio de shop | No se pudo reiniciar un servicio de shop | Restarted a service of shop / Could not restart… |
 | Eliminando (proyecto) | — | No se pudo quitar shop | Could not remove shop |
 | Eliminando (complemento) | — | No se pudo eliminar mysql | Could not delete mysql |
 | Aplicando cambios | Se aplicaron los cambios en mysql | No se pudieron aplicar los cambios en mysql | Applied the changes to mysql / Could not apply… |

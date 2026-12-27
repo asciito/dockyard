@@ -205,3 +205,17 @@ test('the lifecycle buttons of a project that is not registered launch nothing',
 
     $this->assertOperationNotLaunched();
 })->with(['start', 'stop', 'restart']);
+
+test('the card of a project says how many services the user stopped and stays running', function (array $stopped, string $note) {
+    $this->fakeDocker(['shop' => ['web' => 'running', ...array_fill_keys($stopped, 'exited')]]);
+    $this->linked('shop', compose: "services:\n  web:\n    image: nginx\n    expose: ['80']\n  db:\n    image: postgres\n  queue:\n    image: php\n")
+        ->services()->whereIn('name', $stopped)->update(['stopped_by_user' => true]);
+
+    Livewire::test(Index::class)
+        ->assertSee($note)
+        ->assertSee('En ejecución')
+        ->assertDontSee('Parcial');
+})->with([
+    'one' => [['db'], '1 detenido por ti'],
+    'several' => [['db', 'queue'], '2 detenidos por ti'],
+]);

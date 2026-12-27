@@ -151,7 +151,8 @@ class Show extends Component
         $operation = $operations->state(OperationKey::project($this->slug));
         $warned = $operation->warned();
         $docker = $dockyard->isDockerAvailable();
-        $state = $dockyard->status($project)->state;
+        $status = $dockyard->status($project);
+        $state = $status->state;
 
         return view('livewire.projects.show', [
             'project' => $project,
@@ -160,6 +161,7 @@ class Show extends Component
             'secured' => $dockyard->isSecured($project),
             'active' => in_array($this->tab, self::TABS, true) ? $this->tab : 'overview',
             'state' => $state,
+            'note' => $operation->running ? null : $status->stoppedByUserNote(),
             'site' => $this->siteBadge($dockyard, $project, $state, $localTime),
             'operation' => $operation,
             'busy' => $operation->running,

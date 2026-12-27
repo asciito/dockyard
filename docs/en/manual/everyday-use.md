@@ -13,7 +13,7 @@ Then it starts, in the background and in this order:
 3. **The [add-ons](../glossary.md#complemento) marked** with [“Start when Dockyard opens”](../glossary.md#iniciar-al-abrir).
 4. **The marked [projects](../glossary.md#proyecto),** last, because they usually need their database.
 
-Each one starts as if you pressed its “Start” button: its card says “Starting…” and you can cancel it. One that fails doesn't stop the others.
+Each one starts as if you pressed its “Start” button: its card says “Starting…” and you can cancel it. The services [you stopped](projects.md#stop-a-single-service) stay stopped. One that fails doesn't stop the others.
 
 If there is nothing to start (the router doesn't start on open, nothing is marked and you use your own Docker), Dockyard does none of this.
 

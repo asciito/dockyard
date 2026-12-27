@@ -196,6 +196,7 @@ erDiagram
         boolean is_vite
         json published_ports "puertos del equipo liberados o cambiados"
         string source "detected, label o user"
+        boolean stopped_by_user "detenido a mano"
     }
     addons {
         string key UK "identificador en Docker y archivos"
@@ -212,7 +213,7 @@ Las tres llevan además `id`, `created_at` y `updated_at`.
 | Tabla | Modelo | Qué guarda | Qué no se repite | Más detalle |
 |---|---|---|---|---|
 | `projects` | [`Project`](../../app/Models/Project.php) | Un proyecto: su identidad, su carpeta, con qué compose corre (`ComposeSource`), su [proyecto de Compose](../glosario.md#proyecto-de-compose) si no es el slug, HTTPS, si se inicia al abrir Dockyard (`start_on_launch`) y el [stack](../glosario.md#stack) detectado con su hora. | `slug` y `path` | [proyectos.md](proyectos.md#qué-se-guarda), [detección del stack](proyectos.md#detección-del-stack) |
-| `project_services` | [`ProjectService`](../../app/Models/ProjectService.php) | Lo que Dockyard sabe de cada servicio del compose: si es el servicio web y en qué puerto escucha, un subdominio extra, si es Vite, los puertos del equipo que liberó o cambió y de dónde sale esa configuración (`ServiceSource`: el usuario, las etiquetas `dockyard.*` o la detección, en ese orden de prioridad). Se borra con su proyecto. | El nombre dentro de un proyecto; un solo servicio web por proyecto | [proyectos.md](proyectos.md#qué-se-guarda) |
+| `project_services` | [`ProjectService`](../../app/Models/ProjectService.php) | Lo que Dockyard sabe de cada servicio del compose: si es el servicio web y en qué puerto escucha, un subdominio extra, si es Vite, los puertos del equipo que liberó o cambió y de dónde sale esa configuración (`ServiceSource`: el usuario, las etiquetas `dockyard.*` o la detección, en ese orden de prioridad), y si el usuario lo detuvo a mano. Se borra con su proyecto. | El nombre dentro de un proyecto; un solo servicio web por proyecto | [proyectos.md](proyectos.md#qué-se-guarda) |
 | `addons` | [`Addon`](../../app/Models/Addon.php) | Un complemento: clave, nombre en la red, tipo, versión, puertos, credenciales en claro y si se inicia al abrir Dockyard (`start_on_launch`). | `key` y `name` | [complementos.md](complementos.md#una-instancia) |
 
 Lo que no se repite lo garantiza la base con índices únicos, así que tampoco dos procesos a la vez pueden registrar el mismo proyecto ni crear dos complementos con el mismo nombre. El de un solo servicio web es un [índice parcial](../glosario.md#indice-parcial) (`WHERE is_web = 1`), escrito en SQL porque el constructor de esquemas de Laravel no los tiene. Dos reglas no caben en un índice y las aplica el código: un nombre no se repite entre proyectos y complementos, y la carpeta se guarda normalizada (con [`FolderPath`](../../app/Dockyard/Support/FolderPath.php), ver [proyectos.md](proyectos.md#encontrar-el-proyecto-de-una-carpeta)).

@@ -28,7 +28,7 @@ Every operation has a key. There can only be one operation running per key: a pr
 
 | Key | Command | Who launches it |
 |---|---|---|
-| `project:<slug>` | `dockyard:up`, `down`, `restart`, `secure` (also with `--off` or `--regenerate`), `apply`, `update`, `rename`, `unlink` and `link`, with `-- <slug>` or `-- <folder>` | The project list (also several at once, with its [bulk actions](../design/patterns.md#bulk-actions): one operation per project), its detail view and the menu bar panel |
+| `project:<slug>` | `dockyard:up`, `down`, `restart`, `resume`, `service`, `secure` (also with `--off` or `--regenerate`), `apply`, `update`, `rename`, `unlink` and `link`, with `-- <slug>` or `-- <folder>` | The project list (also several at once, with its [bulk actions](../design/patterns.md#bulk-actions): one operation per project), its detail view and the menu bar panel |
 | `thumbnail:<slug>` | `dockyard:snapshot -- <slug>` | “Capture now”, in the project view (see [thumbnails.md](thumbnails.md#when-it-is-captured)) |
 | `thumbnails` | `dockyard:snapshot --all --stale` | The [supervisor](../glossary.md#supervisor), only when some thumbnail is due |
 | `addon:<key>` | `dockyard:addon -- up`, `down`, `restart`, `reset` or `remove <key>` | The [add-ons](../glossary.md#complemento) page and the menu bar panel |
@@ -72,7 +72,7 @@ sequenceDiagram
     P->>D: on exit, the system releases the lock
 ```
 
-1. **`InteractsWithDesktop::operate()`** ([app/Livewire/Concerns/InteractsWithDesktop.php](../../../app/Livewire/Concerns/InteractsWithDesktop.php)) calls `Operations::dispatch()` with `notify: true`, which says whether it launched the process. If it did, it shows a toast with the label and, if one is passed, the subject (“Adding shop…”), and tells `OperationOutcomes` so that it gives the outcome when it finishes (see [When it finishes](#when-it-finishes)). If it launched nothing because the operation was already running, it says nothing: the view already shows it. If a terminal command prevented it, it shows the failure that `dispatch()` wrote in a `danger` toast. Starting, stopping or restarting a project, an add-on or the router goes through `controlProject()`, `controlAddon()` and `controlRouter()`, which ask [`OperationRequest`](../../../app/Dockyard/Operations/OperationRequest.php) for the command: it is the only place that says which command runs each of those operations, and Dockyard's startup and the machine's recovery take it from there too.
+1. **`InteractsWithDesktop::operate()`** ([app/Livewire/Concerns/InteractsWithDesktop.php](../../../app/Livewire/Concerns/InteractsWithDesktop.php)) calls `Operations::dispatch()` with `notify: true`, which says whether it launched the process. If it did, it shows a toast with the label and, if one is passed, the subject (“Adding shop…”), and tells `OperationOutcomes` so that it gives the outcome when it finishes (see [When it finishes](#when-it-finishes)). If it launched nothing because the operation was already running, it says nothing: the view already shows it. If a terminal command prevented it, it shows the failure that `dispatch()` wrote in a `danger` toast. Starting, stopping or restarting a project, an add-on or the router goes through `controlProject()`, `controlAddon()` and `controlRouter()`, which ask [`OperationRequest`](../../../app/Dockyard/Operations/OperationRequest.php) for the command: it is the only place that says which command runs each of those operations, and Dockyard's startup and the machine's recovery take it from there too. Starting, stopping or restarting a single service is an operation of its project: `serviceCommand()` gives its command, with the labels `StartingService`, `StoppingService` and `RestartingService`.
 2. **`dispatch()`** takes the key's [lock](#the-lock) while it writes, so that two simultaneous launches do not start two processes. If it does not get it, it launches nothing: operations are not queued.
    - If the operation is already running, it leaves it as it is.
    - If the lock is held by a process that is not an operation (a command typed in the terminal), it writes the operation as failed with the `Operations::busy()` message, so that the interface says why nothing happened.
@@ -254,7 +254,7 @@ Every command that changes something takes the lock of its operations with `Dock
 
 | Command | Lock |
 |---|---|
-| `up`, `down`, `restart`, `secure`, `apply`, `update`, `unlink` | `project:<slug>` (`holdProject()`) |
+| `up`, `down`, `restart`, `resume`, `service` (except `list`), `secure`, `apply`, `update`, `unlink` | `project:<slug>` (`holdProject()`) |
 | `link` | `project:<slug>` with the slug the project will have, the same one adding it in the app uses |
 | `rename` | `project:<slug>` of the old slug and, if the domain changes, also that of the new one |
 | `addon up`, `down`, `restart`, `reset`, `remove` | `addon:<key>` |

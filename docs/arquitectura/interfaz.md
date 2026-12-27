@@ -108,9 +108,9 @@ Por eso las ventanas no preguntan a Docker: si responde y qué corre salen de `s
 
 | Pantalla | Procesos | Archivos abiertos | Consultas a la base | Comprobaciones del sistema | Peticiones HTTP |
 |---|---|---|---|---|---|
-| Proyectos | 0 | 4 | 2 | 0 | 0 |
-| Detalle de un proyecto: la cabecera | 0 | 7 | 3 | 0 | 0 |
-| Detalle: pestaña General | 0 | 5 | 3 | 0 | 0 |
+| Proyectos | 0 | 4 | 3 | 0 | 0 |
+| Detalle de un proyecto: la cabecera | 0 | 7 | 4 | 0 | 0 |
+| Detalle: pestaña General | 0 | 5 | 4 | 0 | 0 |
 | Detalle: pestaña Servicios | 0 | 4 | 7 | 0 | 0 |
 | Detalle: pestaña Compose | 0 | 3 | 3 | 0 | 0 |
 | Detalle: pestaña Actividad | 0 | 2 | 1 | 0 | 0 |
@@ -123,15 +123,16 @@ Por eso las ventanas no preguntan a Docker: si responde y qué corre salen de `s
 | Ajustes: Entorno de contenedores | 0 | 1 | 0 | 0 | 0 |
 | Ajustes: Mantenimiento | 0 | 2 | 0 | 0 | 0 |
 | Ajustes: Volúmenes sin dueño | 0 | 2 | 0 | 0 | 0 |
-| Panel de la barra de menús | 0 | 4 | 4 | 0 | 0 |
+| Panel de la barra de menús | 0 | 4 | 5 | 0 | 0 |
 | Estado del router (barra lateral) | 0 | 2 | 0 | 0 | 0 |
 | Capa de arranque, tras un arranque que salió bien | 0 | 1 | 0 | 0 | 0 |
 
+- **El estado de un proyecto** cuesta una consulta en cada pantalla que lo muestra: los servicios que el usuario detuvo a mano. Las listas la hacen una vez para todos los proyectos.
 - **Archivos abiertos:** leer el estado de Docker abre dos (`_docker.lock` para saber si vale y `_docker.json`), en lugar de lanzar dos procesos. Cada apertura de un archivo del home o de un proyecto, también la segunda del mismo archivo; `config.json` se abre una vez por petición, porque `Settings` guarda lo que leyó mientras el archivo no cambie. No cuenta los listados con `glob()` ni la base SQLite.
 - **Comprobaciones del sistema:** las llamadas a `Host` que en la app consultan el DNS, abren un socket o leen archivos del sistema; en los tests están simuladas.
 - **Consultas a la base:** el test sondea un minuto después de registrar los proyectos, como en la app. En el mismo segundo, `ProjectDetector::changedSince()` daría los archivos por cambiados y volvería a detectar el stack, con dos `update` de más.
 - **Entorno, en Ajustes,** comprueba el entorno (Docker, la confianza en la CA, el DNS, el comando `dockyard` y dónde está el home) al entrar, al pulsar «Volver a comprobar» y cuando cambia algo de lo que depende: Docker empieza o deja de responder, o termina una operación de la CA o del comando. Lo que encontró se guarda en el componente (`$environment`, bloqueado); un sondeo solo lo vuelve a pintar. Si Docker no respondió al comprobar, no le pregunta por el router: la fila «Router (Caddy)» queda en «Falta» y sin botones. Entorno de contenedores pregunta a Colima por la máquina al entrar, al pulsar «Volver a comprobar» y cuando termina una operación de la máquina, igual que Entorno; un sondeo solo lee `config.json` (el modo): los recursos y las carpetas se guardan en el componente con lo demás que encontró. Mantenimiento lee el estado de Docker para saber si «Detener todo» se puede pulsar; las dos partes suman 4 archivos por aviso, y Preferencias no sondea. Volúmenes sin dueño pregunta a Docker por los volúmenes al entrar, al pulsar «Volver a comprobar», cuando termina un borrado y cuando Docker empieza o deja de responder; lo que encontró se guarda en el componente (`$volumes`, bloqueado), y un sondeo solo lee el estado de Docker y el de la operación `volumes`.
-- **El detalle** suma la cabecera y la pestaña a la vista: con General, 13 archivos y 6 consultas por aviso. La cabecera lee además la comprobación de los sitios (`_sites.json`, y otra vez `_docker.lock` para saber si vale). Cada lectura del compose lee además los ajustes de los servicios (`project_services`), para aplicar lo que eligió el usuario: una consulta más por componente. Con el CLI de Docker, en lugar de leer el compose se calcula la huella de sus archivos y del `.env` y se usa el [modelo resuelto](../glosario.md#modelo-resuelto) guardado: los mismos archivos, sin procesos mientras no cambian. Cada pestaña es un componente que solo se monta a la vista; la cabecera y la pestaña leen el proyecto cada una por su cuenta.
+- **El detalle** suma la cabecera y la pestaña a la vista: con General, 13 archivos y 8 consultas por aviso. La cabecera lee además la comprobación de los sitios (`_sites.json`, y otra vez `_docker.lock` para saber si vale). Cada lectura del compose lee además los ajustes de los servicios (`project_services`), para aplicar lo que eligió el usuario: una consulta más por componente. Con el CLI de Docker, en lugar de leer el compose se calcula la huella de sus archivos y del `.env` y se usa el [modelo resuelto](../glosario.md#modelo-resuelto) guardado: los mismos archivos, sin procesos mientras no cambian. Cada pestaña es un componente que solo se monta a la vista; la cabecera y la pestaña leen el proyecto cada una por su cuenta.
 - **Complementos** hace una sola consulta: el alta es un componente aparte. El alta y el diálogo del cliente de base de datos no leen nada mientras están cerrados; la página y el panel leen qué cliente se eligió al montarse, no en cada sondeo. Con el panel abierto se suman el panel y su sección a la vista: con Conexión, 5 archivos y 3 consultas por aviso.
 - **Proyectos** tiene el alta en un componente aparte, que no lee nada mientras está cerrado.
 - **La capa de arranque** está en el layout de la ventana y sondea cada 5 segundos en todas las páginas. Lo normal es que solo lea el estado de `launch`; solo mientras ese arranque prepara Docker, o si falló, lee además el estado de Docker para decidir si cubre la ventana (ver [ciclo-de-vida.md](ciclo-de-vida.md#la-capa-de-arranque)).

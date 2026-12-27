@@ -132,6 +132,18 @@ HTTPS y el certificado se explican en [HTTPS y dominios](https-y-dominios.md); e
 
 Todo esto corre en segundo plano: la tarjeta y la cabecera dicen «Iniciando…» o «Deteniendo…» y la pestaña Actividad muestra la salida. En la lista puedes marcar varios proyectos y usar «Iniciar», «Reiniciar» o «Detener» para todos a la vez.
 
+### Detener un solo servicio
+
+```bash
+dockyard service stop queue      # detiene solo queue
+dockyard service start queue     # lo inicia, con los servicios de los que depende
+dockyard service restart queue   # crea su contenedor de nuevo
+```
+
+El proyecto sigue «En ejecución», con una nota al lado: «1 detenido por ti»; en la tabla de contenedores, el servicio dice «Detenido por ti». Lo que depende de él sigue en marcha, y si es el servicio web, el dominio deja de responder. Dockyard lo recuerda: al volver a abrir la app o recuperar la máquina, sigue detenido. Iniciar o reiniciar el proyecto entero lo inicia otra vez.
+
+Un servicio que se detiene de otra forma, con `docker stop` o porque falló, deja el proyecto en «Parcial».
+
 ### Iniciar al abrir Dockyard
 
 El interruptor «[Iniciar al abrir Dockyard](../glosario.md#iniciar-al-abrir)», en la pestaña General, inicia el proyecto cada vez que abres la app, después del router y de los complementos marcados. En la terminal, `dockyard autostart` lo activa y `dockyard autostart --off` lo quita. Qué pasa al abrir la app está en [Uso diario](uso-diario.md#al-abrir-dockyard).

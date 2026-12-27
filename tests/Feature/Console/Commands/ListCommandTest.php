@@ -36,3 +36,12 @@ test('list without projects says how to add one', function () {
         ->expectsOutputToContain('No projects registered yet.')
         ->assertSuccessful();
 });
+
+test('list says next to the state how many services the user stopped', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']]);
+    $this->linked('shop', https: false)->services()->where('name', 'db')->update(['stopped_by_user' => true]);
+
+    $this->artisan('dockyard:list')
+        ->expectsOutputToContain('running (1 stopped by you)')
+        ->assertSuccessful();
+});

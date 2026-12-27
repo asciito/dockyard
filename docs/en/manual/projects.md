@@ -132,6 +132,18 @@ HTTPS and the certificate are explained in [HTTPS and domains](https-and-domains
 
 All of this runs in the background: the card and the header say “Starting…” or “Stopping…” and the Activity tab shows the output. In the list you can check several projects and use “Start”, “Restart” or “Stop” for all of them at once.
 
+### Stop a single service
+
+```bash
+dockyard service stop queue      # stops only queue
+dockyard service start queue     # starts it, with the services it depends on
+dockyard service restart queue   # creates its container again
+```
+
+The project stays “Running”, with a note next to it: “1 stopped by you”; in the containers table, the service says “Stopped by you”. What depends on it keeps running, and if it is the web service, the domain stops answering. Dockyard remembers it: when you open the app again or the machine is recovered, it stays stopped. Starting or restarting the whole project starts it again.
+
+A service that stops some other way, with `docker stop` or because it failed, leaves the project “Partially running”.
+
 ### Start when Dockyard opens
 
 The “[Start when Dockyard opens](../glossary.md#iniciar-al-abrir)” switch, in the Overview tab, starts the project every time you open the app, after the router and the marked add-ons. In the terminal, `dockyard autostart` turns it on and `dockyard autostart --off` turns it off. What happens when the app opens is in [Everyday use](everyday-use.md#when-dockyard-opens).

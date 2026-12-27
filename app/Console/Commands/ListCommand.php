@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Dockyard\Dockyard;
-use App\Dockyard\Support\RunState;
+use App\Dockyard\Support\ContainerStatus;
 use App\Models\Project;
 
 /**
@@ -20,7 +20,8 @@ class ListCommand extends DockyardCommand
     public function handle(Dockyard $dockyard): int
     {
         return $this->perform('Projects listed', function () use ($dockyard) {
-            $rows = $dockyard->projects()->map(fn (Project $project) => [
+            $projects = $dockyard->projects();
+            $rows = $projects->map(fn (Project $project) => [
                 'slug' => $project->slug,
                 'url' => $dockyard->url($project),
                 'stack' => $dockyard->stack($project)->label(),
@@ -41,9 +42,19 @@ class ListCommand extends DockyardCommand
                 return;
             }
 
-            $this->table(['Project', 'URL', 'Stack', 'State', 'Path'], $rows->map(fn (array $row) => [
-                $row['slug'], $row['url'], $row['stack'], $this->coloredState(RunState::from($row['state'])), $row['path'],
-            ])->all());
+            $this->table(['Project', 'URL', 'Stack', 'State', 'Path'], $projects->map(fn (Project $project) => [
+                $project->slug, $dockyard->url($project), $dockyard->stack($project)->label(), $this->state($dockyard->status($project)), $project->path,
+            ])->values()->all());
         });
+    }
+
+    /**
+     * The state, with how many services the user stopped by hand.
+     */
+    private function state(ContainerStatus $status): string
+    {
+        $stopped = $status->stoppedByUserCount();
+
+        return $this->coloredState($status->state).($stopped > 0 ? " ({$stopped} stopped by you)" : '');
     }
 }

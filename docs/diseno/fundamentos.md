@@ -182,7 +182,7 @@ Un solo mapa para badges, puntos e iconos: ningún otro sitio decide qué color 
 | Detenido | «Detenido» | `neutral` | `surface-sunken` + `muted` |
 | Docker no disponible | «Docker no disponible» | `neutral` | `surface-sunken` + `muted` |
 
-Una operación en curso tiene prioridad sobre el estado. Éxito y error se distinguen por su palabra y su icono (`check-circle` frente a `x-circle`), no por el tono.
+Una operación en curso tiene prioridad sobre el estado. Un proyecto con servicios que el usuario detuvo a mano sigue «En ejecución», y una nota `muted` junto al estado dice cuántos: «1 detenido por ti». Éxito y error se distinguen por su palabra y su icono (`check-circle` frente a `x-circle`), no por el tono.
 
 ### Colores de marca (monogramas)
 

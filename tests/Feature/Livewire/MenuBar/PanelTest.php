@@ -160,3 +160,12 @@ test('a project opens on its page in the main window', function () {
 test('a project that does not exist opens nothing', function () {
     Livewire::test(Panel::class)->call('openProject', 'ghost')->assertNoRedirect();
 });
+
+test('the row of a project says how many services the user stopped', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']]);
+    $this->linked('shop')->services()->where('name', 'db')->update(['stopped_by_user' => true]);
+
+    Livewire::test(Panel::class)
+        ->assertSee('shop<span class="sr-only">, En ejecución</span>', false)
+        ->assertSee('1 detenido por ti');
+});

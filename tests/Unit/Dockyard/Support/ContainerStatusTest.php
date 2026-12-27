@@ -26,3 +26,19 @@ test('the state follows how many containers are running', function (array $state
     'some running' => [['running', 'exited'], RunState::Partial, 1],
     'all running' => [['running', 'running'], RunState::Running, 2],
 ]);
+
+test('a service the user stopped is left out while none of its containers runs', function (string $state, RunState $expected, array $stoppedByUser) {
+    $container = fn (string $service, string $state) => [
+        'id' => $service, 'name' => "shop-{$service}-1", 'service' => $service, 'state' => $state, 'status' => '', 'image' => 'nginx', 'ports' => '',
+    ];
+
+    $status = ContainerStatus::summarize([$container('web', 'running'), $container('db', $state)], ['db']);
+
+    expect($status->state)->toBe($expected)
+        ->and($status->stoppedByUser)->toBe($stoppedByUser)
+        ->and([$status->running, $status->total])->toBe([$state === 'running' ? 2 : 1, 2]);
+})->with([
+    'stopped' => ['exited', RunState::Running, ['db']],
+    'running again' => ['running', RunState::Running, []],
+    'restarting on its own' => ['restarting', RunState::Partial, []],
+]);

@@ -352,6 +352,7 @@ class Dockyard
      * issues the certificate when HTTPS has none that covers the domain, and
      * writes the site and the override again. After issuing one, it asks
      * macOS to trust the local CA last; a refusal is left in Warnings.
+     * The services the user had stopped by hand start too.
      *
      * @throws DockyardException
      */
@@ -359,6 +360,19 @@ class Dockyard
     public function start(string $slug, ?callable $output = null): Project
     {
         return $this->runner->start($slug, $output);
+    }
+
+    /**
+     * start() when no one asked for this project now: Dockyard opened, or
+     * its machine started again. The services the user stopped by hand stay
+     * stopped.
+     *
+     * @throws DockyardException
+     */
+    #[Slow]
+    public function resume(string $slug, ?callable $output = null): Project
+    {
+        return $this->runner->resume($slug, $output);
     }
 
     /**
@@ -385,7 +399,8 @@ class Dockyard
     }
 
     /**
-     * Whether the project runs; unknown when Docker does not answer.
+     * Whether the project runs, leaving out the services the user stopped by
+     * hand (see ContainerStatus); unknown when Docker does not answer.
      */
     public function status(Project $project): ContainerStatus
     {

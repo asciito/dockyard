@@ -194,21 +194,23 @@ class Panel extends Component
     }
 
     /**
-     * The row of a project: its state, or the operation that works on it,
-     * and the button that starts or stops it when it can.
+     * The row of a project: its state, with the services the user stopped by
+     * hand, or the operation that works on it, and the button that starts or
+     * stops it when it can.
      *
      * @return ProjectRow
      */
     private function projectRow(Dockyard $dockyard, Operations $operations, Project $project, bool $canAct): array
     {
-        $state = $dockyard->status($project)->state;
+        $status = $dockyard->status($project);
+        $state = $status->state;
         $operation = $operations->state(OperationKey::project($project->slug));
 
         return [
             'slug' => $project->slug,
             'name' => $project->name,
             'state' => $operation->running ? 'busy' : $state,
-            'meta' => $operation->running ? __(':operation…', ['operation' => $operation->labelText()]) : null,
+            'meta' => $operation->running ? __(':operation…', ['operation' => $operation->labelText()]) : $status->stoppedByUserNote(),
             'busy' => $operation->running,
             'toggle' => $canAct && ! $operation->running ? $this->toggleButton($state, $project->name) : null,
             'url' => $dockyard->url($project),

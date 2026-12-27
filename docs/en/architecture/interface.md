@@ -108,9 +108,9 @@ That is why the windows do not ask Docker: whether it answers and what is runnin
 
 | Screen | Processes | Files opened | Database queries | System checks | HTTP requests |
 |---|---|---|---|---|---|
-| Projects | 0 | 4 | 2 | 0 | 0 |
-| A project's detail: the header | 0 | 7 | 3 | 0 | 0 |
-| Detail: Overview tab | 0 | 5 | 3 | 0 | 0 |
+| Projects | 0 | 4 | 3 | 0 | 0 |
+| A project's detail: the header | 0 | 7 | 4 | 0 | 0 |
+| Detail: Overview tab | 0 | 5 | 4 | 0 | 0 |
 | Detail: Services tab | 0 | 4 | 7 | 0 | 0 |
 | Detail: Compose tab | 0 | 3 | 3 | 0 | 0 |
 | Detail: Activity tab | 0 | 2 | 1 | 0 | 0 |
@@ -123,15 +123,16 @@ That is why the windows do not ask Docker: whether it answers and what is runnin
 | Settings: Container runtime | 0 | 1 | 0 | 0 | 0 |
 | Settings: Maintenance | 0 | 2 | 0 | 0 | 0 |
 | Settings: Leftover volumes | 0 | 2 | 0 | 0 | 0 |
-| Menu bar panel | 0 | 4 | 4 | 0 | 0 |
+| Menu bar panel | 0 | 4 | 5 | 0 | 0 |
 | Router status (sidebar) | 0 | 2 | 0 | 0 | 0 |
 | Launch layer, after a successful startup | 0 | 1 | 0 | 0 | 0 |
 
+- **A project's state** costs one query on each screen that shows it: the services the user stopped by hand. The lists make it once for every project.
 - **Files opened:** reading the Docker state opens two (`_docker.lock` to know whether it is valid and `_docker.json`), instead of launching two processes. Every opening of a file of the home or of a project counts, also the second one of the same file; `config.json` is opened once per request, because `Settings` keeps what it read while the file does not change. It does not count listings with `glob()` or the SQLite database.
 - **System checks:** the calls to `Host` that in the app query DNS, open a socket or read system files; in the tests they are simulated.
 - **Database queries:** the test polls one minute after registering the projects, as in the app. In the same second, `ProjectDetector::changedSince()` would consider the files changed and detect the stack again, with two extra `update`s.
 - **Environment, in Settings,** checks the environment (Docker, trust in the CA, DNS, the `dockyard` command and where the home is) on entering, on clicking “Check again” and when something it depends on changes: Docker starts or stops answering, or an operation of the CA or of the command finishes. What it found is kept in the component (`$environment`, locked); a poll only repaints it. If Docker did not answer when it checked, it does not ask Docker about the router: the “Router (Caddy)” row stays at “Missing”, without buttons. Container runtime asks Colima about the machine on entering, on clicking “Check again” and when a machine operation finishes, like Environment; a poll only reads `config.json` (the mode): the resources and the folders are kept in the component with the rest of what it found. Maintenance reads the Docker state to know whether “Stop all” can be clicked; the two parts add up to 4 files per notice, and Preferences does not poll. Leftover volumes asks Docker for the volumes on entering, on clicking “Check again”, when a deletion finishes and when Docker starts or stops answering; what it found is kept in the component (`$volumes`, locked), and a poll only reads the Docker state and the state of the `volumes` operation.
-- **The detail** adds up the header and the visible tab: with Overview, 13 files and 6 queries per notice. The header also reads the check of the sites (`_sites.json`, and `_docker.lock` again to know whether it is valid). Each read of the compose file also reads the services' settings (`project_services`), to apply what the user chose: one more query per component. With the Docker CLI, instead of reading the compose file, the fingerprint of its files and of the `.env` is computed and the stored [resolved model](../glossary.md#modelo-resuelto) is used: the same files, without processes while they do not change. Each tab is a component that is only mounted when visible; the header and the tab each read the project on their own.
+- **The detail** adds up the header and the visible tab: with Overview, 13 files and 8 queries per notice. The header also reads the check of the sites (`_sites.json`, and `_docker.lock` again to know whether it is valid). Each read of the compose file also reads the services' settings (`project_services`), to apply what the user chose: one more query per component. With the Docker CLI, instead of reading the compose file, the fingerprint of its files and of the `.env` is computed and the stored [resolved model](../glossary.md#modelo-resuelto) is used: the same files, without processes while they do not change. Each tab is a component that is only mounted when visible; the header and the tab each read the project on their own.
 - **Add-ons** makes a single query: adding is a separate component. Adding and the database client dialog read nothing while they are closed; the page and the panel read which client was chosen when they mount, not on every poll. With the panel open, the panel and its visible section are added: with Connection, 5 files and 3 queries per notice.
 - **Projects** has adding in a separate component, which reads nothing while it is closed.
 - **The launch layer** is in the window's layout and polls every 5 seconds on every page. Normally it only reads the state of `launch`; only while that startup is preparing Docker, or if it failed, does it also read the Docker state to decide whether it covers the window (see [lifecycle.md](lifecycle.md#the-launch-layer)).

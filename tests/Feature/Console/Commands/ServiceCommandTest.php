@@ -63,7 +63,7 @@ test('service reset lets the compose file decide again', function () {
 
 test('service refuses an unknown action', function () {
     $this->artisan('dockyard:service', ['action' => 'nope', 'slug' => 'shop'])
-        ->expectsOutputToContain('Unknown action. Use list, set or reset.')
+        ->expectsOutputToContain('Unknown action. Use list, start, stop, restart, set or reset.')
         ->assertFailed();
 });
 
@@ -73,7 +73,7 @@ test('the unknown action reason reads in Spanish without an English connector', 
     app()->setLocale('es');
 
     expect(app(Operations::class)->state(OperationKey::project('shop'))->message?->localized())
-        ->toBe('Acción desconocida. Usa list, set o reset.');
+        ->toBe('Acción desconocida. Usa list, start, stop, restart, set o reset.');
 });
 
 test('service set moves a host port or stops publishing it', function () {
@@ -163,3 +163,40 @@ test('service set refuses a published port out of range and changes nothing', fu
     'a new port out of range' => [['--publish' => ['3306:70000']]],
     'a zero port to unpublish after a valid move' => [['--publish' => ['3306:3307'], '--unpublish' => ['0']]],
 ]);
+
+test('service starts, stops or restarts one service of the project', function (string $action, array $compose, string $summary) {
+    $this->fakeDocker(['dockyard' => ['caddy' => 'running'], 'shop' => ['app' => 'running', 'panel' => 'running']]);
+
+    $this->artisan('dockyard:service', ['action' => $action, 'service' => 'panel', 'slug' => 'shop', '--operation' => 'project:shop'])->assertSuccessful();
+
+    $this->assertComposeRan('shop', $compose);
+    expect(app(Operations::class)->state(OperationKey::project('shop'))->message?->english())->toBe($summary);
+})->with([
+    'start' => ['start', ['up', '-d', 'panel'], 'panel of shop started'],
+    'stop' => ['stop', ['stop', 'panel'], 'panel of shop stopped'],
+    'restart' => ['restart', ['up', '-d', '--force-recreate', 'panel'], 'panel of shop restarted'],
+]);
+
+test('service does not touch a project the app is working on', function (string $action) {
+    $this->startOperation(OperationKey::project('shop'));
+
+    $this->artisan('dockyard:service', ['action' => $action, 'service' => 'panel', 'slug' => 'shop'])
+        ->expectsOutputToContain('Dockyard is already working on shop. Try again when it finishes.')
+        ->assertFailed();
+
+    $this->assertComposeDidntRun('shop');
+})->with(['start', 'stop', 'restart']);
+
+test('service asks for the service it acts on, naming the action', function (string $action) {
+    $this->artisan('dockyard:service', ['action' => $action, 'slug' => 'shop'])
+        ->expectsOutputToContain("Name the service: `dockyard service {$action} <service>`.")
+        ->assertFailed();
+})->with(['start', 'stop', 'restart', 'set', 'reset']);
+
+test('service list says which services the user stopped', function () {
+    $this->fakeDocker(['shop' => ['app' => 'running', 'panel' => 'exited']]);
+    app(Dockyard::class)->stopService('shop', 'panel');
+
+    $this->artisan('dockyard:service', ['slug' => 'shop'])->expectsOutputToContain('stopped by you')->assertSuccessful();
+    $this->artisan('dockyard:service', ['slug' => 'shop', '--json' => true])->expectsOutputToContain('"stopped_by_you": true')->assertSuccessful();
+});

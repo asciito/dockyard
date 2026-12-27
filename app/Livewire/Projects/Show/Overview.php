@@ -7,6 +7,7 @@ use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Operations\OperationState;
+use App\Dockyard\Support\ContainerStatus;
 use App\Models\Project;
 use App\View\Components\Dock\State;
 use App\View\LocalTime;
@@ -159,7 +160,7 @@ class Overview extends Tab
 
         return view('livewire.projects.show.overview', [
             'project' => $project,
-            'containers' => $this->containers($dockyard->status($project)->containers),
+            'containers' => $this->containers($dockyard->status($project)),
             'services' => array_keys($report->services),
             'route' => $this->route($project->domain(), $project->webService ? $report->upstreamHost($project->slug, $project->webService->name) : null, $project->webService?->port),
             'url' => $dockyard->url($project),
@@ -180,25 +181,42 @@ class Overview extends Tab
 
     /**
      * The containers as the table shows them: running or stopped, with the
-     * word that says it next to the dot.
+     * word that says it next to the dot. A service the user stopped by hand
+     * says so instead of Docker's status, and keeps its row when it has no
+     * container, to start it again from there.
      *
-     * @param  list<array{id: string, service: ?string, state: string, status: string, image: string}>  $containers
      * @return list<array{id: string, service: ?string, image: string, status: string, dot: string, word: string}>
      */
-    private function containers(array $containers): array
+    private function containers(ContainerStatus $status): array
     {
-        return array_map(function (array $container): array {
+        $rows = array_map(function (array $container) use ($status): array {
             $state = $container['state'] === 'running' ? State::Running : State::Stopped;
 
             return [
                 'id' => $container['id'],
                 'service' => $container['service'],
                 'image' => $container['image'],
-                'status' => $container['status'],
+                'status' => in_array($container['service'], $status->stoppedByUser, true) ? __('Stopped by you') : $container['status'],
                 'dot' => $state->value,
                 'word' => $state->word(),
             ];
-        }, $containers);
+        }, $status->containers);
+
+        // Without any container the project is stopped, and the card says so.
+        $withoutContainer = $rows === [] ? [] : array_diff($status->stoppedByUser, array_column($rows, 'service'));
+
+        foreach ($withoutContainer as $service) {
+            $rows[] = [
+                'id' => $service,
+                'service' => $service,
+                'image' => '—',
+                'status' => __('Stopped by you'),
+                'dot' => State::Stopped->value,
+                'word' => State::Stopped->word(),
+            ];
+        }
+
+        return $rows;
     }
 
     /**

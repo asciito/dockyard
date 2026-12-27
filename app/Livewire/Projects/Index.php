@@ -29,7 +29,7 @@ use Livewire\Component;
  * stop several at once. Adding one (Projects\Create) is a component of its
  * own.
  *
- * @phpstan-type ProjectCard array{project: Project, stack: DetectedStack, state: RunState, running: int, total: int, url: string, secured: bool, missing: bool, thumbnail: ?string, path: string, busy: bool, working: ?string, notice: ?array{variant: string, message: string}, lifecycle: bool}
+ * @phpstan-type ProjectCard array{project: Project, stack: DetectedStack, state: RunState, running: int, total: int, note: ?string, url: string, secured: bool, missing: bool, thumbnail: ?string, path: string, busy: bool, working: ?string, notice: ?array{variant: string, message: string}, lifecycle: bool}
  */
 class Index extends Component
 {
@@ -279,6 +279,7 @@ class Index extends Component
             'state' => $status->state,
             'running' => $status->running,
             'total' => $status->total,
+            'note' => $status->stoppedByUserNote(),
             'url' => route('projects.show', $project->slug),
             'secured' => $dockyard->isSecured($project),
             'missing' => ! is_dir($project->path),

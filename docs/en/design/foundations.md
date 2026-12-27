@@ -182,7 +182,7 @@ A single map for badges, dots and icons: no other place decides which color a st
 | Stopped | “Stopped” | `neutral` | `surface-sunken` + `muted` |
 | Docker unavailable | “Docker unavailable” | `neutral` | `surface-sunken` + `muted` |
 
-An operation in progress takes priority over the status. Success and error are told apart by their word and their icon (`check-circle` versus `x-circle`), not by hue.
+An operation in progress takes priority over the status. A project with services the user stopped by hand stays “Running”, and a `muted` note next to the status says how many: “1 stopped by you”. Success and error are told apart by their word and their icon (`check-circle` versus `x-circle`), not by hue.
 
 ### Brand colors (monograms)
 
