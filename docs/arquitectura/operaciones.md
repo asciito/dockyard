@@ -250,7 +250,7 @@ Agregar un proyecto o un complemento lanza la operación antes de que exista lo 
 
 Los comandos del CLI corren en primer plano, sin `--operation`: no escriben estado ni log, y su salida va a la terminal. La app no los ve como operaciones en curso; ve sus efectos (el registro que cambia, los contenedores que arrancan) por la misma huella y por `docker events`.
 
-Todo comando que cambia algo toma el candado de sus operaciones con `DockyardCommand::hold()` y lo tiene hasta terminar:
+Todo comando que cambia algo toma el candado de sus operaciones con `DockyardCommand::hold()` y lo tiene hasta terminar o, con varios objetivos (`up shop blog`), hasta pasar al siguiente:
 
 | Comando | Candado |
 |---|---|
@@ -269,5 +269,5 @@ Todo comando que cambia algo toma el candado de sus operaciones con `DockyardCom
 
 - Si la app tiene una operación en curso sobre lo mismo, el comando termina con «Dockyard is already working on shop. Try again when it finishes.» y no hace nada.
 - Si es la app la que intenta lanzar una operación mientras el comando corre, la operación queda fallida con `busy()`, y la vista lo dice.
-- Lanzados por la app (`--operation`), ya tienen el candado de esa operación (`claim()`) y no lo toman otra vez; los demás, sí. Por eso `rename` lanzado desde la app también toma el del slug nuevo: así nadie registra ese dominio mientras se mueve.
+- Lanzados por la app (`--operation`), ya tienen el candado de esa operación (`claim()`) y no lo toman otra vez; los demás, sí. Por eso `rename` lanzado desde la app también toma el del slug nuevo: así nadie registra ese dominio mientras se mueve. Una operación es de un solo objetivo: con varios, el comando no hace nada y la deja fallida.
 - Los que preguntan antes (`link` con compose propio, `unlink`, `addon reset`, `addon remove --purge`, `volumes remove`, `ca rotate` y `ca remove`) toman el candado después de la respuesta, para no dejar a la app esperando mientras el usuario lee.

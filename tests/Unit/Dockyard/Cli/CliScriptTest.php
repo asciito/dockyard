@@ -63,6 +63,18 @@ test('autostart passes the folder it runs in', function () {
     expect(runCliScript($this->dir, 'autostart', '--off'))->toBe(['dockyard:autostart', "--cwd={$this->dir}", '--off']);
 });
 
+test('the commands that take several names pass them all', function (array $arguments, array $artisan) {
+    $artisan = str_replace('{dir}', $this->dir, $artisan);
+
+    expect(runCliScript($this->dir, ...$arguments))->toBe($artisan);
+})->with([
+    'up' => [['up', 'shop', 'blog'], ['dockyard:up', '--cwd={dir}', 'shop', 'blog']],
+    'stop' => [['stop', 'shop', 'blog'], ['dockyard:down', '--cwd={dir}', 'shop', 'blog']],
+    'restart' => [['restart', 'shop', 'blog'], ['dockyard:restart', '--cwd={dir}', 'shop', 'blog']],
+    'apply' => [['apply', 'shop', 'blog'], ['dockyard:apply', '--cwd={dir}', 'shop', 'blog']],
+    'addon up' => [['addon', 'up', 'mysql', 'redis'], ['dockyard:addon', 'up', 'mysql', 'redis']],
+]);
+
 test('the folder goes before the arguments, so a -- typed by the user cannot turn it into one', function (array $arguments, array $artisan) {
     $artisan = str_replace('{dir}', $this->dir, $artisan);
 

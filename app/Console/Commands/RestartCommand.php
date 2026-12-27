@@ -7,15 +7,15 @@ use App\Dockyard\Dockyard;
 use App\Models\Project;
 
 /**
- * Stops a project and starts it again, under one lock.
+ * Stops each project given and starts it again, under one lock.
  */
 class RestartCommand extends DockyardCommand
 {
     protected $signature = 'dockyard:restart';
 
-    protected array $sharedParameters = ['slug', 'cwd', 'operation'];
+    protected array $sharedParameters = ['slugs', 'cwd', 'operation'];
 
-    protected $description = 'Restart a project';
+    protected $description = 'Restart one or more projects';
 
     protected function offersToLink(): bool
     {

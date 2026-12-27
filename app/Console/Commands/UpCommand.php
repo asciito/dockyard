@@ -6,16 +6,16 @@ use App\Dockyard\Dockyard;
 use App\Models\Project;
 
 /**
- * Starts a project with `docker compose up -d`, and the router first when it
- * is not running.
+ * Starts each project given with `docker compose up -d`, and the router
+ * first when it is not running.
  */
 class UpCommand extends DockyardCommand
 {
     protected $signature = 'dockyard:up';
 
-    protected array $sharedParameters = ['slug', 'cwd', 'operation'];
+    protected array $sharedParameters = ['slugs', 'cwd', 'operation'];
 
-    protected $description = 'Start a project (and the router if needed)';
+    protected $description = 'Start one or more projects (and the router if needed)';
 
     protected function offersToLink(): bool
     {

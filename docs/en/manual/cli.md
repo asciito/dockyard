@@ -36,6 +36,17 @@ Dockyard never looks up a project by the folder's name: a folder with the same n
 
 **In a folder with a compose file that isn't registered**, `up`, `restart`, `exec`, `artisan`, `shell`, `compose`, `ps` and `logs` ask whether to register it with its compose file and, if you say yes, carry on. They only ask in an interactive terminal and without a slug. The other subcommands don't offer it.
 
+### Several at once
+
+`up`, `down`, `restart` and `apply` accept several slugs, and `addon up`, `addon down` and `addon restart`, several add-ons:
+
+```bash
+dockyard up shop blog             # starts both, from any folder
+dockyard addon restart mysql redis
+```
+
+They go one after another, and each result comes under the name of what it is about. If one fails, the rest go on, and the command ends with code 1. A repeated name counts once. The other subcommands, and the other actions of `addon`, act on a single one: with extra names they fail without doing anything.
+
 How it works inside: [architecture/cli.md](../architecture/cli.md).
 
 ## Subcommands
@@ -46,15 +57,15 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard link {path?} --name= --service= --port= --https --no-https --force --all` | Registers the current folder, or the one you give, as a project; with `--all`, registers at once the subfolders that have a compose file of their own. |
 | `dockyard check {path?} --name=` | Reviews the current folder as `link` would (stack, compose file and name) without registering anything. |
 | `dockyard list --json` | Lists the registered projects and their status. |
-| `dockyard up {slug?}` | Starts the project and, if needed, the [router](../glossary.md#router). |
-| `dockyard down {slug?}` | Stops the project and deletes its containers; named volumes are kept. |
-| `dockyard restart {slug?}` | Stops the project and starts it again. |
+| `dockyard up {slug?*}` | Starts the project, or [several](#several-at-once), and, if needed, the [router](../glossary.md#router). |
+| `dockyard down {slug?*}` | Stops the project and deletes its containers; named volumes are kept. |
+| `dockyard restart {slug?*}` | Stops the project and starts it again. |
 | `dockyard rename {name} {slug?}` | Changes the project's name and, with it, its slug and its domain. |
 | `dockyard update {slug?} --name= --service= --port=` | Changes the display name, the web service or its port, without touching the domain. |
 | `dockyard service {action=list} {service?} {slug?} --web --host= --port= --vite --no-vite --publish= --unpublish= --json` | Shows how Dockyard routes each service of the project and changes it (`set`) or returns it to what the compose file says (`reset`), without touching your compose file. |
 | `dockyard unlink {slug?} --keep-running --force` | Removes the project from Dockyard and stops it; its folder is not touched. |
 | `dockyard secure {slug?} --off --regenerate` | Turns on HTTPS for the project, turns it off (`--off`) or issues it a new certificate (`--regenerate`). |
-| `dockyard apply {slug?}` | Validates the project's Caddy [custom directives](../glossary.md#directivas-personalizadas) and applies them only if Caddy accepts them. |
+| `dockyard apply {slug?*}` | Validates the project's Caddy [custom directives](../glossary.md#directivas-personalizadas) and applies them only if Caddy accepts them. |
 | `dockyard cancel {slug?} --addon=` | Cancels the [operation](../glossary.md#operacion) in progress of a project or an add-on; what it already did is not undone. |
 | `dockyard autostart {slug?} --addon= --off` | Marks a project, or an add-on, to [start when Dockyard opens](../glossary.md#iniciar-al-abrir); `--off` unmarks it. |
 | `dockyard snapshot {slug?} --all --stale` | Captures the site's [thumbnail](../glossary.md#miniatura), only if it answers. |
@@ -62,7 +73,7 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard artisan {args?*} --service= --user= --interactive --tty` | Runs `php artisan` in the web container of a Laravel project, at the project's root. |
 | `dockyard compose {args?*}` | Runs any `docker compose` subcommand on the current folder's project, with the configuration Dockyard adds. |
 | `dockyard router {action=status}` | Shows the router's status or starts it (`up`), stops it (`down`), reloads it (`reload`) or writes its configuration again (`sync`). |
-| `dockyard addon {action=list} {addon?} --name= --tag= --port= --start --purge --force --json` | Lists, shows, creates, starts, stops or restarts add-ons, resets their data or deletes them. |
+| `dockyard addon {action=list} {addon?*} --name= --tag= --port= --start --purge --force --json` | Lists, shows, creates, starts, stops or restarts add-ons, resets their data or deletes them. |
 | `dockyard teardown` | Stops all projects, the add-ons and the router ([teardown](../glossary.md#teardown)). |
 | `dockyard volumes {action=list} {volume?*} --all --force --json` | Lists the [leftover volumes](../glossary.md#volumen-sin-dueno) or deletes them with their data. |
 | `dockyard ca {action=create} --no-trust --force` | Creates the [local CA](../glossary.md#ca-local) and asks macOS and Firefox to trust it; also `trust`, `untrust`, `rotate` and `remove`. |
@@ -190,7 +201,7 @@ These subcommands accept `--json` for use in scripts:
 | `doctor` | The checks and their result |
 
 - **Only JSON on the output.** With `--json`, standard output carries only the JSON; warnings and errors go to standard error, so a script can read it as it is.
-- **Exit code.** 0 if everything went well; 1 if it failed, with an `ERROR` message that says why. Options are checked before anything runs: an invalid combination (for example `secure --off --regenerate`, `link --all` with `--https` and `--no-https`, an out-of-range port or a command with nothing to change) fails at once, even while the app is working on the same thing, and without touching anything. An unknown action fails and lists the ones that exist. `doctor` exits with 1 if any check fails; warnings don't count. `exec`, `artisan` and `compose` exit with the code of the command they run.
+- **Exit code.** 0 if everything went well; 1 if it failed, with an `ERROR` message that says why. With [several names](#several-at-once), 1 if any of them failed. Options are checked before anything runs: an invalid combination (for example `secure --off --regenerate`, `link --all` with `--https` and `--no-https`, an out-of-range port or a command with nothing to change) fails at once, even while the app is working on the same thing, and without touching anything. An unknown action fails and lists the ones that exist. `doctor` exits with 1 if any check fails; warnings don't count. `exec`, `artisan` and `compose` exit with the code of the command they run.
 - **Statuses.** `list` and `addon list` say `running`, `partial`, `stopped` or, if Docker doesn't answer, `unknown`.
 - **Slow steps.** While Docker or Caddy work, an area shows what is happening and its last lines, and when it finishes it is summed up in one line. If something fails, everything it wrote is printed.
 - **Colors.** Only in a terminal. `NO_COLOR` removes them and `FORCE_COLOR` forces them. Through a pipe, the text comes out without color codes.

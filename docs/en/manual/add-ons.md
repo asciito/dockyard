@@ -178,6 +178,7 @@ In the terminal:
 dockyard addon up mysql          # or start
 dockyard addon down mysql        # or stop
 dockyard addon restart mysql
+dockyard addon up mysql redis    # several, also with down and restart
 dockyard autostart --addon=mysql        # start it when Dockyard opens
 dockyard autostart --addon=mysql --off  # stop doing so
 ```

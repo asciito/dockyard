@@ -196,16 +196,16 @@ ${Y}Available commands:${N}
             (--all [folder]: register every subfolder that has one)
   ${G}check${N}     Check the current folder as link would, without registering it
   ${G}list${N}      [ls|status] List registered projects
-  ${G}up${N}        [start] Start a project, and the router if needed
-  ${G}down${N}      [stop] Stop a project and remove its containers
-  ${G}restart${N}   Restart a project
+  ${G}up${N}        [start] Start one or more projects, and the router if needed
+  ${G}down${N}      [stop] Stop one or more projects and remove their containers
+  ${G}restart${N}   Restart one or more projects
   ${G}rename${N}    [mv] Give a project another name, and with it another domain
   ${G}update${N}    Change the name, web service or port of a project
   ${G}service${N}   [services] Route the project's services: list, set or reset (the compose file is not touched)
   ${G}unlink${N}    [forget] Remove a project from Dockyard (its folder is not touched)
   ${G}secure${N}    Enable HTTPS for a project, or issue a new certificate
   ${G}unsecure${N}  Disable HTTPS for a project
-  ${G}apply${N}     Validate and apply the custom Caddy directives (~/.dockyard/custom/<slug>.caddy)
+  ${G}apply${N}     Validate and apply the custom Caddy directives (~/.dockyard/custom/<slug>.caddy) of one or more projects
   ${G}cancel${N}    Cancel the operation running on a project or an add-on
   ${G}autostart${N} Start a project (or an add-on with --addon) when Dockyard opens; --off undoes it
   ${G}snapshot${N}  [thumb] Capture a thumbnail of the site (only while it answers)
@@ -224,7 +224,7 @@ ${Y}Available commands:${N}
   ${G}tool${N}      Run a tool by name, also one the project defines; the list without one
  ${Y}router and add-ons${N}
   ${G}router${N}    Manage the router: up, down, status, reload or sync
-  ${G}addon${N}     [addons] Manage add-ons: list, show (connection and credentials), create, up, down, restart, reset or remove
+  ${G}addon${N}     [addons] Manage add-ons: list, show (connection and credentials), create, up, down, restart, reset or remove (up, down and restart take several)
   ${G}teardown${N}  Stop every project, add-on and the router
   ${G}volumes${N}   The volumes removed add-ons and generated projects left: list, or remove (deletes their data)
  ${Y}certificates and settings${N}

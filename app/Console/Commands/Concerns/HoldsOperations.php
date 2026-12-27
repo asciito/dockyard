@@ -12,12 +12,13 @@ use App\Models\Project;
 /**
  * The locks of a `dockyard:*` command (DockyardCommand): the operation the
  * app spawned it for (`--operation=`), whose outcome it reports, and what
- * the command changes (hold()), all released when it ends.
+ * the command changes (hold()), released when it ends or, with several
+ * targets, before it goes on to the next one.
  */
 trait HoldsOperations
 {
     /**
-     * The locks of what this command changes (hold()), released when it ends.
+     * The locks of what this command is changing (hold()).
      *
      * @var list<FileLock>
      */
@@ -58,17 +59,19 @@ trait HoldsOperations
         foreach ($this->heldLocks as $held) {
             $held->release();
         }
+
+        $this->heldLocks = [];
     }
 
     /**
-     * The project this command changes (project()), kept off the app and
-     * other commands until this command ends (hold()).
+     * The project this command changes ($slug, else the one it was given:
+     * project()), kept off the app and other commands (hold()).
      *
      * @throws DockyardException when an operation or another command is working on the project
      */
-    protected function holdProject(): Project
+    protected function holdProject(?string $slug = null): Project
     {
-        $project = $this->project();
+        $project = $this->project($slug);
         $this->hold(OperationKey::project($project->slug), $project->name);
 
         return $project;
@@ -76,7 +79,8 @@ trait HoldsOperations
 
     /**
      * Keep what $key names off the app and other commands until this command
-     * ends: take the lock its operations take. A command the app spawned for
+     * ends or goes on to its next target (DockyardCommand::performOnEach()):
+     * take the lock its operations take. A command the app spawned for
      * that operation already holds it (claimOperation()).
      *
      * @param  string  $subject  what $key names, for the message when it is busy
@@ -138,7 +142,7 @@ trait HoldsOperations
     /**
      * The project the command acts on (ResolvesProjects::project()).
      */
-    abstract protected function project(): Project;
+    abstract protected function project(?string $slug = null): Project;
 
     /**
      * The option $name, or null (DockyardCommand::optionIfDefined()).

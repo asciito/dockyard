@@ -1073,6 +1073,8 @@
     "Unapplied changes": "Cambios sin aplicar",
     "Unencrypted; browsers warn about it.": "Sin cifrar; los navegadores avisan.",
     "Unknown action. Use :actions.": "Acción desconocida. Usa :actions.",
+    "--operation works on exactly one target, and :count were given.": "--operation trabaja sobre un solo objetivo, y se dieron :count.",
+    "`addon :action` does not take several names: only up, down and restart do.": "`addon :action` no admite varios nombres: solo up, down y restart.",
     "Unknown setting. Use one of: :keys.": "Ajuste desconocido. Usa uno de estos: :keys.",
     "Update macOS in System Settings → General → Software Update, then open Dockyard again.": "Actualiza macOS en Ajustes del Sistema → General → Actualización de software y vuelve a abrir Dockyard.",
     "Updated the registration of :subject": "Se actualizó el registro de :subject",

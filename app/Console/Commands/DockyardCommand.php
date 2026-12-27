@@ -18,6 +18,7 @@ use App\Models\Addon;
 use App\Models\Project;
 use Illuminate\Console\Command;
 use PDOException;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -46,10 +47,11 @@ abstract class DockyardCommand extends Command
     /**
      * The parameters many commands share, declared here once and added
      * after the command's own signature: `{slug?}` (the project, else the
-     * one in the working folder), `--cwd=` (the folder the `dockyard`
-     * script ran in) and `--operation=` (the app's operation).
+     * one in the working folder), or `slugs` for the commands that take
+     * several (`{slug?*}`), `--cwd=` (the folder the `dockyard` script ran
+     * in) and `--operation=` (the app's operation).
      *
-     * @var list<'slug'|'cwd'|'operation'>
+     * @var list<'slug'|'slugs'|'cwd'|'operation'>
      */
     protected array $sharedParameters = [];
 
@@ -61,6 +63,10 @@ abstract class DockyardCommand extends Command
 
         if (in_array('slug', $this->sharedParameters, true)) {
             $definition->addArgument(new InputArgument('slug', InputArgument::OPTIONAL, 'Project slug (defaults to the project in the current folder)'));
+        }
+
+        if (in_array('slugs', $this->sharedParameters, true)) {
+            $definition->addArgument(new InputArgument('slug', InputArgument::OPTIONAL | InputArgument::IS_ARRAY, 'Project slugs (default to the project in the current folder)'));
         }
 
         if (in_array('cwd', $this->sharedParameters, true)) {
@@ -232,6 +238,8 @@ abstract class DockyardCommand extends Command
             return self::SUCCESS;
         } catch (Throwable $e) {
             $this->showFailure($e);
+            // They belong to what failed, not to the next target of the command.
+            $this->laravel->make(Warnings::class)->pull();
             // What Dockyard did not expect is told in its own words; the error itself is in the log.
             $this->finishOperation(false, $e instanceof DockyardException ? $e->reason : new Message('Dockyard ran into an unexpected problem', detail: $e->getMessage()));
 
@@ -240,9 +248,44 @@ abstract class DockyardCommand extends Command
     }
 
     /**
-     * Run a slow action over the project the command changes, the one given
-     * as `{slug?}` or the one in the working folder, as perform() runs it:
-     * the project is held while $work changes it (changeHeld()).
+     * Run $work once for each target, in order, as perform() runs it, and
+     * return the worst exit code: a failure does not stop the rest. The
+     * locks one target takes are released before the next one, and with
+     * several, each result goes under the name of its target. The app
+     * follows one operation, so with `--operation=` there can only be one.
+     *
+     * @template TTarget of string|null
+     *
+     * @param  non-empty-list<TTarget>  $targets
+     * @param  callable(TTarget): (Summary|Message|string|null|void)  $work
+     */
+    private function performOnEach(string $label, array $targets, callable $work): int
+    {
+        $several = count($targets) > 1;
+
+        if ($several && $this->launchedByTheApp()) {
+            return $this->perform($label, fn () => throw new DockyardException('--operation works on exactly one target, and :count were given.', ['count' => count($targets)]));
+        }
+
+        $exitCode = self::SUCCESS;
+
+        foreach ($targets as $target) {
+            if ($several) {
+                $this->line('  <options=bold>'.OutputFormatter::escape((string) $target).'</>');
+            }
+
+            $exitCode = max($exitCode, $this->perform($label, fn () => $work($target)));
+            $this->releaseHeldLocks();
+        }
+
+        return $exitCode;
+    }
+
+    /**
+     * Run a slow action over each project the command changes, the ones
+     * given as `{slug?*}` or the one in the working folder, as
+     * performOnEach() runs it: each project is held while $work changes it
+     * (changeHeld()).
      *
      * @param  string  $status  what is happening, with `:name` for the project's name: "Starting :name"
      * @param  callable(Project, callable(string): void): Project  $work
@@ -250,7 +293,11 @@ abstract class DockyardCommand extends Command
      */
     protected function performOnProject(string $label, string $status, callable $work, callable $result): int
     {
-        return $this->perform($label, fn () => $this->changeHeld($this->holdProject(...), $status, $work, $result));
+        return $this->performOnEach(
+            $label,
+            $this->slugs() ?: [null],
+            fn (?string $slug) => $this->changeHeld(fn () => $this->holdProject($slug), $status, $work, $result),
+        );
     }
 
     /**
@@ -294,19 +341,24 @@ abstract class DockyardCommand extends Command
     /**
      * Run the action the `action` argument names, as perform() runs it:
      * $actions gives the label and the work of each action, by name, and
-     * `list|ls` answers to both. An unknown action fails with the names
-     * it knows, the aliases left out.
+     * `list|ls` answers to both. An action that takes several targets gives
+     * them too, and its work runs once for each (performOnEach()). An
+     * unknown action fails with the names it knows, the aliases left out.
      *
-     * @param  array<string, array{string, callable(): mixed}>  $actions
+     * @param  array<string, array{string, callable(): mixed}|array{string, callable(string): mixed, non-empty-list<string>}>  $actions
      */
     protected function dispatchAction(array $actions): int
     {
         $action = (string) $this->argumentIfDefined('action');
 
-        foreach ($actions as $names => [$label, $work]) {
-            if (in_array($action, explode('|', $names), true)) {
-                return $this->perform($label, $work);
+        foreach ($actions as $names => $definition) {
+            if (! in_array($action, explode('|', $names), true)) {
+                continue;
             }
+
+            return isset($definition[2])
+                ? $this->performOnEach($definition[0], $definition[2], $definition[1])
+                : $this->perform($definition[0], $definition[1]);
         }
 
         $known = array_map(fn (string $names) => explode('|', $names)[0], array_keys($actions));

@@ -7,16 +7,16 @@ use App\Dockyard\Dockyard;
 use App\Models\Project;
 
 /**
- * Stops a project with `docker compose down` and removes its containers.
- * Its volumes stay.
+ * Stops each project given with `docker compose down` and removes its
+ * containers. Its volumes stay.
  */
 class DownCommand extends DockyardCommand
 {
     protected $signature = 'dockyard:down';
 
-    protected array $sharedParameters = ['slug', 'cwd', 'operation'];
+    protected array $sharedParameters = ['slugs', 'cwd', 'operation'];
 
-    protected $description = 'Stop a project and remove its containers';
+    protected $description = 'Stop one or more projects and remove their containers';
 
     public function handle(Dockyard $dockyard): int
     {
