@@ -134,7 +134,7 @@ Todo esto corre en segundo plano: la tarjeta y la cabecera dicen «Iniciando…�
 
 ### Detener un solo servicio
 
-En la pestaña General, cada fila de la tabla «Contenedores» tiene los botones de su servicio: reiniciar y detener si está en marcha, iniciar si está detenido. Desaparecen mientras corre una operación del proyecto o si Docker no responde. Un proyecto que detuviste entero no tiene contenedores ni filas: inícialo con «Iniciar», en la cabecera.
+En la pestaña General, cada fila de la tabla «Contenedores» tiene los botones de su servicio: reiniciar y detener si está en marcha, iniciar si está detenido. Mientras corre una operación del proyecto no se pueden pulsar, y el icono del que pulsaste gira hasta que termina. Si Docker no responde, no aparecen. Un proyecto que detuviste entero no tiene contenedores ni filas: inícialo con «Iniciar», en la cabecera.
 
 En la terminal, dentro de la carpeta:
 

@@ -227,15 +227,18 @@ Start, or restart and stop, a project, one of its services or an add-on. It unif
 | `compact` | boolean: icon buttons, for the cards and the rows of a table | `false` |
 | `name` | the name of the project, service or add-on; required with `compact` | — |
 | `target` | the argument of the actions (the slug or the key), when the Livewire component holds several | — |
+| `disabled` | boolean, with `compact`: the buttons stay in place, disabled | `false` |
+| `running` | the action in progress, with `compact`: `start`, `restart`, `stop`. Its button shows as [loading](#button) and does not change until it ends | — |
 
 Stopped, “Start” (`primary`, `play` icon). In any other state, the `button.group` “Lifecycle” with “Restart” (`arrow-path`) and “Stop” (`stop`). With `compact`, square `ghost` `sm` buttons named after what they do (“Start shop”, “Restart shop”, “Stop shop”). They call `start`, `restart` and `stop` on the Livewire component, with `target` as the argument if there is one.
 
-Whether they are offered (Docker responds and there is no operation running, [operation in progress](patterns.md#operation-in-progress), point 2) is decided by the page: when not, it isn't drawn.
+Whether they are offered (Docker responds and there is no operation running, [operation in progress](patterns.md#operation-in-progress), point 2) is decided by the page: when not, it isn't drawn. In the rows of a table, during an operation they stay with `disabled`, so the table neither empties nor changes width, and `running` marks the button of the one in progress.
 
 ```blade
 <dock:lifecycle-buttons :state="$state" />
 <dock:lifecycle-buttons :state="$state" size="sm" />
 <dock:lifecycle-buttons :state="$card['state']" compact :name="$project->name" :target="$project->slug" />
+<dock:lifecycle-buttons :state="$container['dot']" compact :name="$service" :target="$service" :disabled="$working" running="restart" />
 ```
 
 **Accessibility:** that of `button` and `button.group`. The icon buttons carry the project name in their accessible name, because in a list of cards “Start” alone doesn't say which one.

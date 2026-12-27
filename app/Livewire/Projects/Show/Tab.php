@@ -16,7 +16,8 @@ use Livewire\Component;
  * poll reads just what that tab shows, and each tab refreshes on its own:
  * on the supervisor's notices and on its fallback poll. The page tells it
  * whether the project has an operation running ($busy), so the actions
- * that would start another one go away wherever the first was launched.
+ * that would start another one are not available wherever the first was
+ * launched.
  */
 abstract class Tab extends Component
 {

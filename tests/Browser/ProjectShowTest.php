@@ -39,14 +39,15 @@ it('opens the page dialog that changes the domain from the general tab', functio
         ->assertNoJavaScriptErrors();
 });
 
-it('stops one service with the keyboard and takes the buttons away while it runs', function () {
+it('stops one service with the keyboard and keeps the buttons in place, disabled, while it runs', function () {
     $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'running']], $this->operationLaunches());
     $this->linked('shop');
 
     visit(route('projects.show', 'shop'))
         ->keys('[aria-label="Detener db"]', 'Enter')
         ->assertSee('Deteniendo db…')
-        ->assertScript(eventually("document.querySelector('[aria-label=\"Detener web\"]') === null"), true)
+        ->assertScript(eventually("document.querySelector('[aria-label=\"Detener db\"]')?.matches(':disabled[aria-busy=\"true\"]')"), true)
+        ->assertScript("document.querySelector('[aria-label=\"Detener web\"]').matches(':disabled:not([aria-busy])')", true)
         ->assertNoJavaScriptErrors();
 
     $this->assertOperationLaunched(OperationKey::project('shop'), ['dockyard:service', '--', 'stop', 'db', 'shop']);

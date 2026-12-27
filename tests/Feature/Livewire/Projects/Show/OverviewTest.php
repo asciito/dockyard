@@ -3,6 +3,7 @@
 use App\Dockyard\Docker\Docker;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
+use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
 use App\Livewire\Projects\Show\Overview;
 use App\Livewire\Projects\Show\Tab;
@@ -11,6 +12,7 @@ use App\Models\ProjectService;
 use App\View\Toast;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -217,13 +219,32 @@ test('a container that belongs to no service has a row without buttons', functio
         ->assertDontSeeHtml('wire:click="stop(');
 });
 
-test('the buttons of a service go away while an operation works on the project', function () {
+test('while an operation works on the project, the buttons of every service stay, disabled, and the one that runs says so', function (OperationLabel $label, ?string $service, ?string $working) {
     $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']]);
     $this->linked('shop');
+    $this->startOperation(OperationKey::project('shop'), $label, $service);
+
+    $html = Livewire::test(Overview::class, ['slug' => 'shop', 'busy' => true])->html();
+
+    $buttons = collect(['Reiniciar web', 'Detener web', 'Iniciar db'])
+        ->mapWithKeys(fn (string $name) => [$name => Str::match('/<button[^>]*aria-label="'.$name.'"[^>]*>/', $html)]);
+    expect($buttons->every(fn (string $button) => preg_match('/\sdisabled[\s=>]/', $button) === 1))->toBeTrue();
+    expect($buttons->filter(fn (string $button) => str_contains($button, 'aria-busy="true"'))->keys()->all())->toBe($working === null ? [] : [$working]);
+})->with([
+    'restarting a service' => [OperationLabel::RestartingService, 'web', 'Reiniciar web'],
+    'stopping a service' => [OperationLabel::StoppingService, 'web', 'Detener web'],
+    'starting a service' => [OperationLabel::StartingService, 'db', 'Iniciar db'],
+    'restarting the project' => [OperationLabel::Restarting, null, null],
+]);
+
+test('a service without its container for a moment keeps the button that is restarting it', function () {
+    $this->fakeDocker(['shop' => ['web' => 'exited', 'db' => 'running']]);
+    $this->linked('shop');
+    $this->startOperation(OperationKey::project('shop'), OperationLabel::RestartingService, 'web');
 
     Livewire::test(Overview::class, ['slug' => 'shop', 'busy' => true])
-        ->assertSeeHtml('wire:key="container-')
-        ->assertDontSeeHtml(['aria-label="Detener web"', 'aria-label="Reiniciar web"', 'aria-label="Iniciar db"']);
+        ->assertSeeHtml('aria-label="Reiniciar web"')
+        ->assertDontSeeHtml('aria-label="Iniciar web"');
 });
 
 test('the buttons of a service launch their command as an operation of the project that names the service', function (string $action, string $service, string $started) {

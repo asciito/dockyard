@@ -46,6 +46,8 @@
                                             compact
                                             :name="$container['service']"
                                             :target="$container['service']"
+                                            :disabled="$working"
+                                            :running="$container['running']"
                                             class="justify-end"
                                         />
                                     @endif
