@@ -13,7 +13,7 @@ You don't need to install anything beforehand: not Homebrew, not Docker, not [mk
 
 ## Download and install
 
-1. Download the [DMG](../glossary.md#dmg) of the latest version from the [repository's releases page](https://github.com/asciito/dockyard/releases). It is named `Dockyard-<version>-arm64.dmg`; for example, `Dockyard-0.2.0-arm64.dmg`.
+1. Download the [DMG](../glossary.md#dmg) of the latest version from the [repository's releases page](https://github.com/asciito/dockyard/releases). It is named `Dockyard-<version>-arm64.dmg`; for example, `Dockyard-0.3.0-arm64.dmg`.
 2. Open it and drag **Dockyard** to the **Applications** folder.
 3. Remove the quarantine mark, as explained in [Open an unsigned app](#open-an-unsigned-app). While the app is not signed, macOS won't open it without this step.
 4. Open Dockyard from Applications. The first time, the setup assistant opens: follow [First run](first-run.md).
