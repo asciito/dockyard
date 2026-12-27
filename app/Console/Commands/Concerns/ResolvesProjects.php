@@ -18,12 +18,23 @@ use function Laravel\Prompts\confirm;
 trait ResolvesProjects
 {
     /**
-     * The project given as `{slug?}`, else the one registered for the
-     * folder the command ran in.
+     * The slugs the command was given, each one once: none or one with
+     * `{slug?}`, any number with `{slug?*}`.
+     *
+     * @return list<string>
      */
-    protected function project(): Project
+    protected function slugs(): array
     {
-        $slug = $this->argumentIfDefined('slug');
+        return array_values(array_unique((array) $this->argumentIfDefined('slug')));
+    }
+
+    /**
+     * The project named by $slug, else the one the command was given, else
+     * the one registered for the folder the command ran in.
+     */
+    protected function project(?string $slug = null): Project
+    {
+        $slug ??= $this->slugs()[0] ?? null;
 
         try {
             return $this->laravel->make(Dockyard::class)->resolveProject($slug, $this->workingFolder());
@@ -111,10 +122,18 @@ trait ResolvesProjects
      */
     protected function findAddon(string $name): Addon
     {
-        $dockyard = $this->laravel->make(Dockyard::class);
-        $addon = Slug::isValid($name) ? ($dockyard->addon($name) ?? $dockyard->addonNamed($name)) : null;
+        return $this->addonCalled($name)
+            ?? throw new DockyardException('No add-on is named [:name]. See `dockyard addon list`.', ['name' => $name]);
+    }
 
-        return $addon ?? throw new DockyardException('No add-on is named [:name]. See `dockyard addon list`.', ['name' => $name]);
+    /**
+     * The add-on with this key or this name, or null when there is none.
+     */
+    protected function addonCalled(string $name): ?Addon
+    {
+        $dockyard = $this->laravel->make(Dockyard::class);
+
+        return Slug::isValid($name) ? ($dockyard->addon($name) ?? $dockyard->addonNamed($name)) : null;
     }
 
     /**

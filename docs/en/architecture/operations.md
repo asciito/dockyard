@@ -250,7 +250,7 @@ Adding a project or an add-on launches the operation before what is being added 
 
 CLI commands run in the foreground, without `--operation`: they write neither state nor log, and their output goes to the terminal. The app does not see them as running operations; it sees their effects (the registry changing, the containers starting) through the same fingerprint and through `docker events`.
 
-Every command that changes something takes the lock of its operations with `DockyardCommand::hold()` and holds it until it finishes:
+Every command that changes something takes the lock of its operations with `DockyardCommand::hold()` and holds it until it finishes or, with several targets (`up shop blog`), until it goes on to the next one:
 
 | Command | Lock |
 |---|---|
@@ -269,5 +269,5 @@ Every command that changes something takes the lock of its operations with `Dock
 
 - If the app has an operation running on the same thing, the command ends with “Dockyard is already working on shop. Try again when it finishes.” and does nothing.
 - If it is the app that tries to launch an operation while the command runs, the operation ends up failed with `busy()`, and the view says so.
-- Those launched by the app (`--operation`) already have that operation's lock (`claim()`) and do not take it again; the rest do. That is why `rename` launched from the app also takes the new slug's lock: that way nobody registers that domain while it is being moved.
+- Those launched by the app (`--operation`) already have that operation's lock (`claim()`) and do not take it again; the rest do. That is why `rename` launched from the app also takes the new slug's lock: that way nobody registers that domain while it is being moved. An operation has a single target: with several, the command does nothing and leaves it failed.
 - Those that ask first (`link` with the project's own compose file, `unlink`, `addon reset`, `addon remove --purge`, `volumes remove`, `ca rotate` and `ca remove`) take the lock after the answer, so as not to leave the app waiting while the user reads.

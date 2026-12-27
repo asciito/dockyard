@@ -17,8 +17,9 @@ use App\Models\Addon;
  * Add-ons: `list`, `show`, `create`, `up`, `down`, `restart`, `reset` and
  * `remove` (`list` when none is given), with the aliases `ls`, `add`,
  * `start`, `stop` and `rm`. With `create` the argument is the type;
- * otherwise, the add-on's key or name. `reset` and `remove --purge` delete
- * data and ask first.
+ * otherwise, the add-on's key or name. `up`, `down` and `restart` take
+ * several; the rest refuse more than one. `reset` and `remove --purge`
+ * delete data and ask first.
  */
 class AddonCommand extends DockyardCommand
 {
@@ -27,7 +28,7 @@ class AddonCommand extends DockyardCommand
 
     protected $signature = 'dockyard:addon
         {action=list : list, show, create, up, down, restart, reset or remove}
-        {addon? : Add-on name; with create, its type (mysql, mariadb, postgres, redis, rustfs or mailpit)}
+        {addon?* : Add-on name, or several with up, down and restart; with create, its type (mysql, mariadb, postgres, redis, rustfs or mailpit)}
         {--name= : With create, the name of the add-on (its host on the shared network)}
         {--tag= : With create, the image tag}
         {--port= : With create, the port on 127.0.0.1}
@@ -42,13 +43,15 @@ class AddonCommand extends DockyardCommand
 
     public function handle(Dockyard $dockyard): int
     {
+        $names = $this->distinctNames();
+
         return $this->dispatchAction([
             'list|ls' => ['Add-ons listed', fn () => $this->list($dockyard)],
             'show' => ['Add-on shown', fn () => $this->show($dockyard)],
             'create|add' => ['Add-on created', fn () => $this->create($dockyard)],
-            'up|start' => ['Add-on started', fn () => $this->start($dockyard)],
-            'down|stop' => ['Add-on stopped', fn () => $this->stop($dockyard)],
-            'restart' => ['Add-on restarted', fn () => $this->restart($dockyard)],
+            'up|start' => ['Add-on started', fn (string $name) => $this->start($dockyard, $name), $names],
+            'down|stop' => ['Add-on stopped', fn (string $name) => $this->stop($dockyard, $name), $names],
+            'restart' => ['Add-on restarted', fn (string $name) => $this->restart($dockyard, $name), $names],
             'reset' => ['Add-on data reset', fn () => $this->reset($dockyard)],
             'remove|rm' => ['Add-on removed', fn () => $this->remove($dockyard)],
         ]);
@@ -56,6 +59,8 @@ class AddonCommand extends DockyardCommand
 
     private function list(Dockyard $dockyard): void
     {
+        $this->refuseSeveralNames();
+
         $rows = $dockyard->addons()->map(fn (Addon $addon) => [
             'name' => $addon->name,
             'type' => $addon->type->value,
@@ -147,10 +152,10 @@ class AddonCommand extends DockyardCommand
         return ['host' => $connection->host, 'port' => $connection->port, 'url' => $connection->url, 'env' => $connection->variables];
     }
 
-    private function start(Dockyard $dockyard): string
+    private function start(Dockyard $dockyard, string $name): string
     {
         return $this->changeHeld(
-            $this->holdAddon(...),
+            fn () => $this->holdAddon($this->findAddon($name)),
             'Starting :name',
             fn (Addon $addon, callable $output) => $dockyard->startAddon($addon->key, $output),
             function (Addon $addon) {
@@ -161,20 +166,20 @@ class AddonCommand extends DockyardCommand
         );
     }
 
-    private function stop(Dockyard $dockyard): Summary
+    private function stop(Dockyard $dockyard, string $name): Summary
     {
         return $this->changeHeld(
-            $this->holdAddon(...),
+            fn () => $this->holdAddon($this->findAddon($name)),
             'Stopping :name',
             fn (Addon $addon, callable $output) => $dockyard->stopAddon($addon->key, $output),
             fn (Addon $addon) => new Summary("{$addon->name} stopped"),
         );
     }
 
-    private function restart(Dockyard $dockyard): string
+    private function restart(Dockyard $dockyard, string $name): string
     {
         return $this->changeHeld(
-            $this->holdAddon(...),
+            fn () => $this->holdAddon($this->findAddon($name)),
             'Restarting :name',
             fn (Addon $addon, callable $output) => $dockyard->restartAddon($addon->key, $output),
             function (Addon $addon) {
@@ -187,7 +192,9 @@ class AddonCommand extends DockyardCommand
 
     private function create(Dockyard $dockyard): string
     {
-        $type = AddonType::tryFrom((string) $this->argument('addon'))
+        $this->refuseSeveralNames();
+
+        $type = AddonType::tryFrom($this->names()[0])
             ?? throw new DockyardException('Choose a type: :types.', ['types' => implode(', ', array_column(AddonType::cases(), 'value'))]);
 
         $port = $this->portOption();
@@ -247,21 +254,61 @@ class AddonCommand extends DockyardCommand
     }
 
     /**
-     * The add-on named by the `addon` argument.
+     * The names in the `addon` argument, as given; an empty one when there
+     * is none, which is no add-on's.
+     *
+     * @return non-empty-list<string>
      */
-    private function addon(): Addon
+    private function names(): array
     {
-        return $this->findAddon((string) $this->argument('addon'));
+        return array_values((array) $this->argument('addon')) ?: [''];
     }
 
     /**
-     * The add-on this command changes ($addon, else the one named by the
-     * `addon` argument), kept off the app and other commands until this
-     * command ends.
+     * The names in the `addon` argument, without those that mean an add-on
+     * already named, by its key or by its name.
+     *
+     * @return non-empty-list<string>
      */
-    private function holdAddon(?Addon $addon = null): Addon
+    private function distinctNames(): array
     {
-        $addon ??= $this->addon();
+        $names = [];
+
+        foreach ($this->names() as $name) {
+            $names[$this->addonCalled($name)->key ?? $name] ??= $name;
+        }
+
+        return array_values($names);
+    }
+
+    /**
+     * Refuse more than one name, in the actions that take one at most.
+     *
+     * @throws DockyardException when there are several
+     */
+    private function refuseSeveralNames(): void
+    {
+        if (count($this->names()) > 1) {
+            throw new DockyardException('`addon :action` does not take several names: only up, down and restart do.', ['action' => (string) $this->argument('action')]);
+        }
+    }
+
+    /**
+     * The one add-on the `addon` argument names.
+     */
+    private function addon(): Addon
+    {
+        $this->refuseSeveralNames();
+
+        return $this->findAddon($this->names()[0]);
+    }
+
+    /**
+     * $addon, kept off the app and other commands while this command
+     * changes it.
+     */
+    private function holdAddon(Addon $addon): Addon
+    {
         $this->hold(OperationKey::addon($addon->key), $addon->name);
 
         return $addon;
