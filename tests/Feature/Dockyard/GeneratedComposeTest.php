@@ -7,6 +7,7 @@ use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Stubs;
 use App\Dockyard\Support\Warnings;
 use App\Models\Project;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 use Symfony\Component\Yaml\Yaml;
 
@@ -251,4 +252,48 @@ test('a draft comes from the stub the user edited, and a saved one never changes
 
     expect($saved)->toContain('image: node:mine')
         ->and(file_get_contents($paths->generatedCompose('docs')))->toBe($saved);
+});
+
+test('the node service of a generated compose runs as the user of this Mac, also from the reading that is kept', function () {
+    installDockerCli($this->dockerBinary);
+    $this->fakeDocker(results: ["*'config' '--format' 'json'*" => Process::result((string) json_encode([
+        'services' => ['app' => [
+            'image' => 'node:22.23.5-alpine',
+            'command' => ['sh', '-c', 'npm install && npm run dev -- --host 0.0.0.0 --port 5173'],
+            'entrypoint' => null,
+            'expose' => ['5173'],
+            'networks' => ['default' => null],
+            'volumes' => [['type' => 'volume', 'source' => 'node_modules', 'target' => '/app/node_modules']],
+        ]],
+        'volumes' => ['node_modules' => ['name' => 'front_node_modules']],
+    ]))]);
+    $this->linkedWithGeneratedCompose('front');
+    $file = app(Paths::class)->override('front');
+    $ids = posix_getuid().':'.posix_getgid();
+
+    $written = Yaml::parseFile($file)['services'];
+    unlink($file);
+    app(Dockyard::class)->update('front', ['upstream_port' => 4000]);
+
+    expect($written['app']['user'])->toBe($ids)
+        ->and($written['dockyard-node-modules']['command'])->toBe(['chown', '-R', $ids, '/node_modules'])
+        ->and(Yaml::parseFile($file)['services'])->toBe($written);
+    Process::assertRanTimes(fn (PendingProcess $process) => in_array('config', (array) $process->command, true), 1);
+});
+
+test('the node service keeps its user when the custom override changes its command', function () {
+    $this->linkedWithGeneratedCompose('front');
+    file_put_contents(app(Dockyard::class)->editableOverride('front'), "services:\n  app:\n    command: sh -c \"apk add git && npm run dev\"\n");
+
+    app(Dockyard::class)->update('front', ['upstream_port' => 4000]);
+
+    expect(Yaml::parseFile(app(Paths::class)->override('front'), Yaml::PARSE_CUSTOM_TAGS)['services'])
+        ->not->toHaveKey('dockyard-node-modules')
+        ->and(file_get_contents(app(Paths::class)->override('front')))->not->toContain('user:');
+});
+
+test('a compose file of the user keeps the user its node service runs as', function () {
+    $this->linked('shop', "services:\n  web:\n    image: node:24\n    command: sh -c \"npm install && exec npm run dev\"\n    ports: ['8080:80']\n    volumes: ['.:/app', 'node_modules:/app/node_modules']\nvolumes:\n  node_modules:\n");
+
+    expect(file_get_contents(app(Paths::class)->override('shop')))->not->toContain('user:')->not->toContain('dockyard-node-modules');
 });

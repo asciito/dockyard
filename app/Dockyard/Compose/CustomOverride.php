@@ -56,6 +56,24 @@ final class CustomOverride
     }
 
     /**
+     * The services the file changes, by name; none when it is not active.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function services(string $slug): array
+    {
+        try {
+            $parsed = $this->parse($slug);
+        } catch (ParseException) {
+            return [];
+        }
+
+        $services = is_array($parsed) ? ($parsed['services'] ?? null) : null;
+
+        return is_array($services) ? $services : [];
+    }
+
+    /**
      * The YAML error of the file, or null when it parses (or does not exist).
      */
     public function error(string $slug): ?Message

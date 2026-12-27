@@ -8,6 +8,7 @@ use App\Dockyard\Compose\ComposeReport;
 use App\Dockyard\Compose\ComposeResolver;
 use App\Dockyard\Compose\ComposeTemplate;
 use App\Dockyard\Compose\CustomOverride;
+use App\Dockyard\Compose\NodeServices;
 use App\Dockyard\Compose\PortMapping;
 use App\Dockyard\Detection\DetectedStack;
 use App\Dockyard\Detection\Framework;
@@ -147,10 +148,11 @@ final class ProjectCompose
      * The part of a resolved model that Dockyard reads (ComposeInspector,
      * ComposeReport, ComposeOverride), so the database never keeps what it
      * does not need, such as the interpolated `environment` of each
-     * service: per service its image, whether it builds, its ports,
-     * `expose`, the names of its networks, `network_mode`, volumes and
-     * `dockyard.*` labels; the name of each network and whether each volume
-     * is external.
+     * service: per service its image, whether it builds or has an
+     * entrypoint, its user, its command when it is one of the drafts'
+     * (another could hold a password), its ports, `expose`, the names of
+     * its networks, `network_mode`, volumes and `dockyard.*` labels; the
+     * name of each network and whether each volume is external.
      *
      * @param  array<array-key, mixed>  $model
      * @return array{services: array<array-key, array<string, mixed>>, networks: array<array-key, array{name?: mixed}|null>, volumes: array<array-key, array{external?: mixed}|null>}
@@ -161,14 +163,20 @@ final class ProjectCompose
 
         foreach ((array) ($model['services'] ?? []) as $name => $definition) {
             $definition = is_array($definition) ? $definition : [];
-            $service = array_intersect_key($definition, array_flip(['image', 'ports', 'expose', 'network_mode', 'volumes']));
+            $service = array_intersect_key($definition, array_flip(['image', 'user', 'ports', 'expose', 'network_mode', 'volumes']));
 
             if (isset($definition['networks'])) {
                 $service['networks'] = self::networkNames((array) $definition['networks']);
             }
 
-            if (isset($definition['build'])) {
-                $service['build'] = true;
+            foreach (['build', 'entrypoint'] as $key) {
+                if (isset($definition[$key])) {
+                    $service[$key] = true;
+                }
+            }
+
+            if (NodeServices::isDraftCommand($definition['command'] ?? null)) {
+                $service['command'] = $definition['command'];
             }
 
             if (isset($definition['labels'])) {

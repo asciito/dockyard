@@ -206,6 +206,16 @@ The domains Dockyard uses: [HTTPS and domains](https-and-domains.md). How it wor
 
 **What to do.** Add the network to the service in the [custom override](../glossary.md#override-personalizado) (see [Custom override](customization.md#custom-override)). The host, the port and the credentials are in the add-on's panel or in `dockyard addon show <name>` (see [Connect a project](add-ons.md#connect-a-project)).
 
+## npm or Composer has no permission
+
+**Why.** `dockyard npm` and `dockyard composer` write as your user. If a container runs as `root` and looks at the same folder, as Vite does, npm fails with `EACCES` writing in `node_modules` and Composer with `touch(): Utime failed` or “Permission denied” in `vendor/`.
+
+**What to do.**
+
+- **Dockyard generated the compose file:** restart the project (`dockyard restart <name>`). When it starts, Dockyard runs Node as your user and gives you the `node_modules` volume, without deleting anything. If you changed the command of the Node service, give it a `user:` (see [The generated compose file](customization.md#the-generated-compose-file)).
+- **The compose file is yours:** Dockyard doesn't change the user of your services. Add `user: "<uid>:<gid>"` and the variable `HOME: /tmp` to the one that runs as `root`, with what `id -u` and `id -g` give on your Mac. A `node_modules` volume that already exists still belongs to `root`: give it to your user with `docker run --rm -v <volume>:/v alpine chown -R <uid>:<gid> /v`.
+- **You just deleted `vendor/` on the Mac:** the container can take a second to see it, and Composer says “does not exist and could not be created”. Run it again.
+
 ## Docker keeps volumes you no longer use
 
 **Why.** Deleting an add-on without “Delete the data too” leaves its volume, on purpose, and removing a project with a generated compose file without stopping it leaves its volumes.

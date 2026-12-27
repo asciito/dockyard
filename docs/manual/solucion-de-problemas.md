@@ -206,6 +206,16 @@ Los dominios que usa Dockyard: [HTTPS y dominios](https-y-dominios.md). Cómo fu
 
 **Qué hacer.** Añade la red al servicio en el [override personalizado](../glosario.md#override-personalizado) (ver [Override personalizado](personalizacion.md#override-personalizado)). El host, el puerto y las credenciales están en el panel del complemento o en `dockyard addon show <nombre>` (ver [Conectar un proyecto](complementos.md#conectar-un-proyecto)).
 
+## npm o Composer no tienen permiso
+
+**Por qué.** `dockyard npm` y `dockyard composer` escriben con tu usuario. Si un contenedor corre como `root` y mira la misma carpeta, como hace Vite, npm falla con `EACCES` al escribir en `node_modules` y Composer con `touch(): Utime failed` o «Permission denied» en `vendor/`.
+
+**Qué hacer.**
+
+- **El compose lo generó Dockyard:** reinicia el proyecto (`dockyard restart <nombre>`). Al iniciarlo, Dockyard ejecuta Node con tu usuario y te da el volumen `node_modules`, sin borrar nada. Si cambiaste la orden del servicio de Node, ponle `user:` (ver [El compose generado](personalizacion.md#el-compose-generado)).
+- **El compose es tuyo:** Dockyard no cambia el usuario de tus servicios. Añade `user: "<uid>:<gid>"` y la variable `HOME: /tmp` al que corre como `root`, con lo que dan `id -u` e `id -g` en tu Mac. Un volumen de `node_modules` que ya existe sigue siendo de `root`: dáselo a tu usuario con `docker run --rm -v <volumen>:/v alpine chown -R <uid>:<gid> /v`.
+- **Acabas de borrar `vendor/` en el Mac:** el contenedor puede tardar un segundo en verlo, y Composer dice «does not exist and could not be created». Vuelve a ejecutarlo.
+
 ## Docker guarda volúmenes que ya no usas
 
 **Por qué.** Eliminar un complemento sin «Borrar también los datos» deja su volumen, a propósito, y quitar un proyecto con compose generado sin detenerlo deja los suyos.

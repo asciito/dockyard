@@ -3,6 +3,7 @@
 namespace App\Dockyard\Docker;
 
 use App\Dockyard\Compose\ComposeOverride;
+use App\Dockyard\Compose\NodeServices;
 use App\Dockyard\Exceptions\DockyardException;
 
 /**
@@ -146,9 +147,10 @@ class ContainerListing
      * The containers in the output of a container listing, grouped by
      * Compose project. A line that is not JSON, or lacks the id or the
      * Compose project, is left out, and so is a one-off container (`compose
-     * run`, such as a project's tool) unless $withOneOff: it is not part of
-     * what the project runs, so it does not change its state, but going down
-     * removes it.
+     * run`, such as a project's tool) or the one that prepares the
+     * `node_modules` volume and ends (NodeServices::OWNER) unless
+     * $withOneOff: it is not part of what the project runs, so it does not
+     * change its state, but going down removes it.
      *
      * @return array<string, list<Container>>
      */
@@ -164,7 +166,9 @@ class ContainerListing
                 continue;
             }
 
-            if (! $withOneOff && strtolower((string) ($row['OneOff'] ?? '')) === 'true') {
+            $isOneOff = strtolower((string) ($row['OneOff'] ?? '')) === 'true' || ($row['ComposeService'] ?? null) === NodeServices::OWNER;
+
+            if (! $withOneOff && $isOneOff) {
                 continue;
             }
 
