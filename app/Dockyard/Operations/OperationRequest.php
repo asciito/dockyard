@@ -4,11 +4,16 @@ namespace App\Dockyard\Operations;
 
 use App\Models\Addon;
 use App\Models\Project;
+use InvalidArgumentException;
 
 /**
  * One operation to start and wait for (Operations::startInOrder()): its
  * key, the name of what it starts, which a failure names, its label and
  * the command its process runs.
+ *
+ * It is also the one place that knows which command runs each lifecycle
+ * operation of a project, an add-on and the router (projectCommand(),
+ * addonCommand(), routerCommand()): the buttons of the app ask it too.
  */
 final readonly class OperationRequest
 {
@@ -27,7 +32,7 @@ final readonly class OperationRequest
      */
     public static function router(): self
     {
-        return new self(OperationKey::router(), __('Router'), OperationLabel::StartingRouter, ['dockyard:router', 'up']);
+        return new self(OperationKey::router(), __('Router'), OperationLabel::StartingRouter, self::routerCommand(OperationLabel::StartingRouter));
     }
 
     /**
@@ -35,7 +40,7 @@ final readonly class OperationRequest
      */
     public static function addon(Addon $addon): self
     {
-        return new self(OperationKey::addon($addon->key), $addon->name, OperationLabel::Starting, ['dockyard:addon', '--', 'up', $addon->key]);
+        return new self(OperationKey::addon($addon->key), $addon->name, OperationLabel::Starting, self::addonCommand($addon->key, OperationLabel::Starting));
     }
 
     /**
@@ -43,6 +48,68 @@ final readonly class OperationRequest
      */
     public static function project(Project $project): self
     {
-        return new self(OperationKey::project($project->slug), $project->name, OperationLabel::Starting, ['dockyard:up', '--', $project->slug]);
+        return new self(OperationKey::project($project->slug), $project->name, OperationLabel::Starting, self::projectCommand($project->slug, OperationLabel::Starting));
+    }
+
+    /**
+     * The command that starts, stops or restarts the project $slug.
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws InvalidArgumentException when $label is none of those
+     */
+    public static function projectCommand(string $slug, OperationLabel $label): array
+    {
+        $command = match ($label) {
+            OperationLabel::Starting => 'dockyard:up',
+            OperationLabel::Stopping => 'dockyard:down',
+            OperationLabel::Restarting => 'dockyard:restart',
+            default => throw new InvalidArgumentException("[{$label->name}] is not a lifecycle operation of a project."),
+        };
+
+        return [$command, '--', $slug];
+    }
+
+    /**
+     * The command that starts, stops, restarts, removes or resets the
+     * add-on $key; applying changes to it restarts it.
+     *
+     * @param  list<string>  $options  such as --purge, for removing it
+     * @return non-empty-list<string>
+     *
+     * @throws InvalidArgumentException when $label is none of those
+     */
+    public static function addonCommand(string $key, OperationLabel $label, array $options = []): array
+    {
+        $action = match ($label) {
+            OperationLabel::Starting => 'up',
+            OperationLabel::Stopping => 'down',
+            OperationLabel::Restarting, OperationLabel::ApplyingChanges => 'restart',
+            OperationLabel::Removing => 'remove',
+            OperationLabel::ResettingData => 'reset',
+            default => throw new InvalidArgumentException("[{$label->name}] is not a lifecycle operation of an add-on."),
+        };
+
+        return ['dockyard:addon', ...$options, '--', $action, $key];
+    }
+
+    /**
+     * The command that starts, stops or recreates the router, or reloads
+     * Caddy's configuration.
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws InvalidArgumentException when $label is none of those
+     */
+    public static function routerCommand(OperationLabel $label): array
+    {
+        $action = match ($label) {
+            OperationLabel::StartingRouter, OperationLabel::ApplyingRouterChanges => 'up',
+            OperationLabel::StoppingRouter => 'down',
+            OperationLabel::ReloadingCaddyConfiguration => 'sync',
+            default => throw new InvalidArgumentException("[{$label->name}] is not a lifecycle operation of the router."),
+        };
+
+        return ['dockyard:router', $action];
     }
 }
