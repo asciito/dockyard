@@ -139,4 +139,4 @@ En las unidades de 1024 que da `bundle:check`.
 |---|---|---|---|
 | 0.1.0 (build del 2026-12-08) | No | 155,3 MB | 153,8 MB |
 | 0.2.0 (build del 2026-12-14, DMG de `dmgbuild`) | No | 154,4 MB | 153,8 MB |
-| 0.3.0 (build del 2026-12-27) | No | 154,3 MB | 153,9 MB |
+| 0.3.0 (build del 2026-12-27) | No | 154,4 MB | 153,9 MB |
