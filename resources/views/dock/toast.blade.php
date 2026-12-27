@@ -19,6 +19,7 @@
         x-on:focusout="resume($event)"
         data-dock-toasts
         data-dock-failed="{{ __('Dockyard ran into a problem and could not finish. Try again; if it keeps happening, the details are in its log (Settings › Maintenance).') }}"
+        data-dock-waiting="{{ __('Waiting for Dockyard to answer…') }}"
         data-dock-not-responding="{{ __('Dockyard is not responding. Wait a moment; if it does not come back, quit Dockyard and open it again.') }}"
         @if (config('app.debug')) data-dock-debug @endif
     >
