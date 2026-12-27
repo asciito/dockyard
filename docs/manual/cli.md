@@ -203,7 +203,7 @@ Estas órdenes aceptan `--json` para usarlas en scripts:
 | `service` (`list`) | Los servicios del proyecto, cómo se enrutan y si los detuviste tú |
 | `volumes` (`list`) | Los volúmenes sin dueño |
 | `config list`, `config get` | Los ajustes, o uno |
-| `doctor` | Las comprobaciones y su resultado, y las definiciones de contenedores que editaste |
+| `doctor` | Las comprobaciones y su resultado, las definiciones de contenedores que editaste y los servicios que ejecutan Node como `root` |
 
 - **Solo JSON en la salida.** Con `--json`, la salida estándar lleva solo el JSON; los avisos y los errores van a la salida de errores, para que un script pueda leerla tal cual.
 - **Código de salida.** 0 si todo fue bien; 1 si falló, con un mensaje `ERROR` que dice el motivo. Con [varios nombres](#varios-a-la-vez), 1 si falló alguno. Las opciones se comprueban antes de hacer nada: una combinación inválida (por ejemplo `secure --off --regenerate`, `link --all` con `--https` y `--no-https`, un puerto fuera de rango o una orden sin nada que cambiar) falla enseguida, aunque la app esté trabajando en lo mismo, y sin tocar nada. Una acción desconocida falla y lista las que existen. `doctor` sale con 1 si alguna comprobación falla; los avisos no cuentan. `exec`, `artisan` y `compose` salen con el código del comando que ejecutan.

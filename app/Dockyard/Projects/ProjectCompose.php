@@ -8,6 +8,7 @@ use App\Dockyard\Compose\ComposeReport;
 use App\Dockyard\Compose\ComposeResolver;
 use App\Dockyard\Compose\ComposeTemplate;
 use App\Dockyard\Compose\CustomOverride;
+use App\Dockyard\Compose\NodeServices;
 use App\Dockyard\Compose\PortMapping;
 use App\Dockyard\Detection\DetectedStack;
 use App\Dockyard\Detection\Framework;
@@ -15,6 +16,7 @@ use App\Dockyard\Detection\ProjectDetector;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Host\Host;
 use App\Dockyard\Support\FolderPath;
+use App\Dockyard\Support\HostUser;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\OptionalFile;
 use App\Dockyard\Support\Paths;
@@ -125,6 +127,47 @@ final class ProjectCompose
     }
 
     /**
+     * The Node services of a generated compose file that Dockyard's override
+     * runs with the ids of this Mac's user. A compose file of the user's is
+     * left as it is.
+     *
+     * @return array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}|null
+     */
+    public function nodeAsHost(Project $project, ComposeReport $report): ?array
+    {
+        $ids = HostUser::ids();
+
+        if ($ids === null || ! $project->hasGeneratedCompose()) {
+            return null;
+        }
+
+        $services = NodeServices::runnableAsHost($report, $this->custom->services($project->slug));
+
+        return $services === [] ? null : ['ids' => $ids, 'services' => $services];
+    }
+
+    /**
+     * The services of the project that run Node as root in its folder and
+     * that Dockyard's override leaves like that (NodeServices). The files
+     * are read again, and the reading is not kept.
+     *
+     * @return list<string>
+     */
+    public function nodeAsRoot(Project $project): array
+    {
+        if (! is_dir($project->path)) {
+            return [];
+        }
+
+        $isGenerated = $this->isGenerated($project);
+        $report = $this->readFolder($project->path, $project->composeProjectName(), null, $isGenerated ? $this->composeFile($project) : null);
+        $customized = $this->custom->services($project->slug);
+        $fixed = $isGenerated ? array_keys(NodeServices::runnableAsHost($report, $customized)) : [];
+
+        return array_values(array_diff(NodeServices::rootInFolder($report, $project->path, $customized), $fixed));
+    }
+
+    /**
      * Keep $report as the project's last reading of its compose files. A
      * report Dockyard read without asking Compose (no docker CLI, or YAML
      * not written yet) is not kept: the next reading asks.
@@ -147,10 +190,11 @@ final class ProjectCompose
      * The part of a resolved model that Dockyard reads (ComposeInspector,
      * ComposeReport, ComposeOverride), so the database never keeps what it
      * does not need, such as the interpolated `environment` of each
-     * service: per service its image, whether it builds, its ports,
-     * `expose`, the names of its networks, `network_mode`, volumes and
-     * `dockyard.*` labels; the name of each network and whether each volume
-     * is external.
+     * service: per service its image, whether it builds or has an
+     * entrypoint, its user, its command when it is one of the drafts'
+     * (another could hold a password), its ports, `expose`, the names of
+     * its networks, `network_mode`, volumes and `dockyard.*` labels; the
+     * name of each network and whether each volume is external.
      *
      * @param  array<array-key, mixed>  $model
      * @return array{services: array<array-key, array<string, mixed>>, networks: array<array-key, array{name?: mixed}|null>, volumes: array<array-key, array{external?: mixed}|null>}
@@ -161,14 +205,20 @@ final class ProjectCompose
 
         foreach ((array) ($model['services'] ?? []) as $name => $definition) {
             $definition = is_array($definition) ? $definition : [];
-            $service = array_intersect_key($definition, array_flip(['image', 'ports', 'expose', 'network_mode', 'volumes']));
+            $service = array_intersect_key($definition, array_flip(['image', 'user', 'ports', 'expose', 'network_mode', 'volumes']));
 
             if (isset($definition['networks'])) {
                 $service['networks'] = self::networkNames((array) $definition['networks']);
             }
 
-            if (isset($definition['build'])) {
-                $service['build'] = true;
+            foreach (['build', 'entrypoint'] as $key) {
+                if (isset($definition[$key])) {
+                    $service[$key] = true;
+                }
+            }
+
+            if (NodeServices::isDraftCommand($definition['command'] ?? null)) {
+                $service['command'] = $definition['command'];
             }
 
             if (isset($definition['labels'])) {

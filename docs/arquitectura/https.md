@@ -54,7 +54,7 @@ El comodín cubre los [subdominios extra](../glosario.md#subdominio-extra) de `d
 | Desactivar (`Dockyard::unsecure()`, `dockyard secure --off`) | Se guarda `https` apagado, se reescriben el sitio y el override, y se recrea Vite. El certificado se queda en disco, sin usar. |
 | Quitar el proyecto | Se borra. |
 
-Vite se recrea (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) solo si su contenedor está corriendo: uno detenido recibe el certificado cuando arranca. Si Docker falla al recrearlo, es un [aviso](operaciones.md#avisos), no un fallo: el HTTPS ya está guardado y el siguiente arranque lo arregla.
+Vite se recrea (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) solo si su contenedor está corriendo: uno detenido recibe el certificado cuando arranca. En un compose generado se nombra también `dockyard-node-modules`, que `--no-deps` dejaría fuera y le da antes el volumen `node_modules` ([override](compose.md#el-override-de-dockyard), punto 6). Si Docker falla al recrearlo, es un [aviso](operaciones.md#avisos), no un fallo: el HTTPS ya está guardado y el siguiente arranque lo arregla.
 
 Tras emitir, el sitio se escribe con su bloque `tls` y se recarga Caddy (ver [router.md](router.md#un-sitio-por-proyecto)). El primer certificado también crea la CA: el Caddyfile gana la configuración de la CA y la recarga se convierte en un reinicio de Caddy (ver [router.md](router.md#recargar-y-sincronizar)).
 

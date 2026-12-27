@@ -2,6 +2,7 @@
 
 namespace App\Dockyard\Tools;
 
+use App\Dockyard\Compose\NodeServices;
 use App\Dockyard\Detection\Framework;
 use App\Dockyard\Detection\ProjectDetector;
 use App\Dockyard\Docker\Docker;
@@ -9,6 +10,7 @@ use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Projects\ProjectLocator;
 use App\Dockyard\Projects\ProjectTerminal;
 use App\Dockyard\Support\FolderPath;
+use App\Dockyard\Support\HostUser;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\PinnedImages;
@@ -95,7 +97,7 @@ final class ToolRunner
             $command = $this->projectTools->commandLine($projectTools[$name], $args);
             $starting?->__invoke($command !== [] ? implode(' ', $command) : $name, "{$name}, {$project->name}");
 
-            return $this->projectTools->run($project, $name, $projectTools[$name], $args, $this->uid(), $terminal);
+            return $this->projectTools->run($project, $name, $projectTools[$name], $args, HostUser::ids(), $terminal);
         }
 
         $tool = Tool::tryFrom($name) ?? throw new DockyardException('There is no [:tool] tool. Available: :tools.', [
@@ -185,7 +187,7 @@ final class ToolRunner
             'run', '--rm',
             ...$terminal->runFlags(),
             ...($terminal->hasTty() ? ProjectTerminal::terminalEnv() : []),
-            ...($this->uid() !== null ? ['--user', $this->uid()] : []),
+            ...(HostUser::ids() !== null ? ['--user', HostUser::ids()] : []),
             '--volume', "{$root}:".self::MOUNT,
             ...$this->nodeModules($tool, $project),
             '--workdir', self::MOUNT.substr($cwd, strlen($root)),
@@ -214,7 +216,7 @@ final class ToolRunner
             return [];
         }
 
-        $volume = $project->composeProjectName().'_node_modules';
+        $volume = $project->composeProjectName().'_'.NodeServices::VOLUME;
 
         if (! in_array($volume, $this->docker->volumesOf($project->composeProjectName()), true)) {
             return [];
@@ -238,19 +240,6 @@ final class ToolRunner
         $laravel = $stack->knownFramework() === Framework::Laravel ? $stack->version : null;
 
         return PinnedImages::pick($this->nodeImages, $this->detector->nodeVersion($root) ?? PinnedImages::laravelNode($this->laravelNode, $laravel));
-    }
-
-    /**
-     * This user's `uid:gid`, so what a tool writes in the folder is theirs;
-     * null when PHP cannot tell (no posix extension).
-     */
-    private function uid(): ?string
-    {
-        if (! function_exists('posix_getuid') || ! function_exists('posix_getgid')) {
-            return null;
-        }
-
-        return posix_getuid().':'.posix_getgid();
     }
 
     /**

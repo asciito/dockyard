@@ -67,7 +67,9 @@ services:
     volumes:
       - .:/var/www/html
       # node_modules lives in a volume: native binaries differ from macOS, and
-      # the volume keeps it between restarts.
+      # the volume keeps it between restarts. With the command as it is here,
+      # Dockyard runs this service with your user's ids and makes the volume
+      # yours; with another command it runs as root unless you add `user:`.
       - node_modules:/var/www/html/node_modules
     ports:
       - "127.0.0.1:{{ vite_port }}:{{ vite_port }}"

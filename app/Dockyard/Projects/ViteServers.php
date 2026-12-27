@@ -2,6 +2,7 @@
 
 namespace App\Dockyard\Projects;
 
+use App\Dockyard\Compose\NodeServices;
 use App\Dockyard\Docker\Docker;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Support\ProgressWriter;
@@ -24,7 +25,9 @@ final class ViteServers
      * Recreate the running services labelled `dockyard.vite`, so they pick
      * up the new scheme and certificate: they read it only when they start,
      * and `up -d` leaves a running one alone. A stopped one gets it when it
-     * starts. A failure is a warning: HTTPS is already saved, and the next
+     * starts. `--no-deps` leaves the rest of the project alone, also the
+     * service that gives Vite its `node_modules` volume, so that one is
+     * named. A failure is a warning: HTTPS is already saved, and the next
      * start of the project fixes it.
      */
     public function restart(Project $project, ?callable $output = null): void
@@ -39,7 +42,9 @@ final class ViteServers
         ProgressWriter::to($output)->line("Restarting the Vite dev server ({$services})…");
 
         $files = $this->compose->composeFiles($project);
-        $result = $this->docker->compose($project->composeProjectName(), $files, ['up', '-d', '--no-deps', '--force-recreate', ...$vite], $project->path, $output);
+        $asHost = $this->compose->nodeAsHost($project, $this->compose->inspect($project))['services'] ?? [];
+        $owner = array_intersect_key($asHost, array_flip($vite)) === [] ? [] : [NodeServices::OWNER];
+        $result = $this->docker->compose($project->composeProjectName(), $files, ['up', '-d', '--no-deps', '--force-recreate', ...$owner, ...$vite], $project->path, $output);
 
         if ($result->failed()) {
             $this->warnings->add(DockyardException::commandFailed(

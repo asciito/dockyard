@@ -82,6 +82,44 @@ test('it changes nothing, even when something fails', function () {
     expect(File::exists($this->home.'/config.json'))->toBeFalse();
 });
 
+test('it names the services that run node as root in the project folder, only when there are any', function () {
+    installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
+    fakeDoctorSystem();
+    $this->artisan('dockyard:doctor')->doesntExpectOutputToContain('Node as root')->assertSuccessful();
+
+    installDockerCli($this->dockerBinary);
+    $this->linkedWithGeneratedCompose('front');
+    $this->linked('shop', "services:\n  web:\n    image: nginx\n    ports: ['8080:80']\n  assets:\n    image: node:24\n    volumes: ['.:/app']\n  worker:\n    image: node:24\n    user: node\n    volumes: ['.:/app']\n  lint:\n    image: node:24\n    profiles: [tools]\n    volumes: ['.:/app']\n  ssr:\n    image: node:24\n");
+
+    $exitCode = Artisan::call('dockyard:doctor');
+    $output = Artisan::output();
+    Artisan::call('dockyard:doctor', ['--json' => true]);
+
+    expect($exitCode)->toBe(0)
+        ->and($output)->toContain('Node as root', 'shop: assets')->not->toContain('front')
+        ->and(json_decode(Artisan::output(), true)['node_as_root'])->toBe([['project' => 'shop', 'services' => ['assets']]]);
+});
+
+test('it names the node service of a generated compose whose command the user changed', function () {
+    installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
+    fakeDoctorSystem();
+    $this->linkedWithGeneratedCompose('front');
+    $file = app(Paths::class)->generatedCompose('front');
+    file_put_contents($file, str_replace('npm install &&', 'apk add git && npm install &&', (string) file_get_contents($file)));
+
+    Artisan::call('dockyard:doctor', ['--json' => true]);
+
+    expect(json_decode(Artisan::output(), true)['node_as_root'])->toBe([['project' => 'front', 'services' => ['app']]]);
+});
+
+test('it checks this Mac also when the registry cannot be read', function () {
+    installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
+    fakeDoctorSystem();
+    $this->unreadableRegistryDatabase();
+
+    $this->artisan('dockyard:doctor')->expectsOutputToContain('Dockyard has everything it needs.')->assertSuccessful();
+});
+
 test('it names the stubs the user edited, only when there are any', function () {
     installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
     fakeDoctorSystem();
