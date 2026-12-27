@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Dockyard\Dockyard;
+use App\Models\Project;
 
 /**
  * Starts a project with `docker compose up -d`, and the router first when it
@@ -23,12 +24,15 @@ class UpCommand extends DockyardCommand
 
     public function handle(Dockyard $dockyard): int
     {
-        return $this->perform('Project started', function () use ($dockyard) {
-            $project = $this->holdProject();
-            $project = $this->streaming("Starting {$project->name}", fn (callable $output) => $dockyard->start($project->slug, $output));
-            $this->components->info("{$project->name} is up at ".$dockyard->url($project));
+        return $this->performOnProject(
+            'Project started',
+            'Starting :name',
+            fn (Project $project, callable $output) => $dockyard->start($project->slug, $output),
+            function (Project $project) use ($dockyard) {
+                $this->components->info("{$project->name} is up at ".$dockyard->url($project));
 
-            return "{$project->name} is running";
-        });
+                return "{$project->name} is running";
+            },
+        );
     }
 }

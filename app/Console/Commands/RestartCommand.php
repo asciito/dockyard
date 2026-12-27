@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Console\Summary;
 use App\Dockyard\Dockyard;
+use App\Models\Project;
 
 /**
  * Stops a project and starts it again, under one lock.
@@ -23,11 +24,11 @@ class RestartCommand extends DockyardCommand
 
     public function handle(Dockyard $dockyard): int
     {
-        return $this->perform('Project restarted', function () use ($dockyard) {
-            $project = $this->holdProject();
-            $project = $this->streaming("Restarting {$project->name}", fn (callable $output) => $dockyard->restart($project->slug, $output));
-
-            return new Summary("{$project->name} restarted");
-        });
+        return $this->performOnProject(
+            'Project restarted',
+            'Restarting :name',
+            fn (Project $project, callable $output) => $dockyard->restart($project->slug, $output),
+            fn (Project $project) => new Summary("{$project->name} restarted"),
+        );
     }
 }
