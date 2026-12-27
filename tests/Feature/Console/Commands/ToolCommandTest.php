@@ -55,7 +55,7 @@ test('a tool runs in a removed container with the folder mounted, in a folder th
         '--env', 'COMPOSER_HOME=/cache/composer',
         '--env', 'npm_config_cache=/cache/npm',
         '--network', 'dockyard',
-        'serversideup/php:8.3.37-cli',
+        'serversideup/php:8.3.37-cli-alpine',
         'composer', 'install', '--no-dev',
     ])->and($cache)->toBeDirectory();
 });
@@ -250,7 +250,7 @@ test('a catalog tool pulls its image first when it is missing', function () {
 
     $this->artisan('dockyard:tool', ['tool' => 'composer', '--cwd' => $path])->assertSuccessful();
 
-    Process::assertRan(fn (PendingProcess $p) => array_slice((array) $p->command, 1) === ['pull', 'serversideup/php:8.4.28-cli']);
+    Process::assertRan(fn (PendingProcess $p) => array_slice((array) $p->command, 1) === ['pull', 'serversideup/php:8.4.28-cli-alpine']);
 });
 
 test('before a tool starts, it tells what runs in the container and where', function (string $name, array $args, array $services, array $expected) {
@@ -267,7 +267,7 @@ test('before a tool starts, it tells what runs in the container and where', func
 
     expect($told)->toBe($expected);
 })->with([
-    'a catalog tool, with its image' => ['composer', ['install'], [], ['composer install', 'serversideup/php:8.3.37-cli']],
+    'a catalog tool, with its image' => ['composer', ['install'], [], ['composer install', 'serversideup/php:8.3.37-cli-alpine']],
     'a project tool: its entrypoint and the arguments' => ['pint', ['--test'], ['pint' => ['image' => 'php', 'profiles' => ['tools'], 'entrypoint' => ['vendor/bin/pint'], 'command' => ['--dirty']]], ['vendor/bin/pint --test', 'pint, shop']],
     'a project tool without arguments: its command' => ['pint', [], ['pint' => ['image' => 'php', 'profiles' => ['tools'], 'entrypoint' => ['vendor/bin/pint'], 'command' => ['--dirty']]], ['vendor/bin/pint --dirty', 'pint, shop']],
     "a project tool that leaves both to its image: the image's command" => ['cli', [], ['cli' => ['image' => 'wordpress:cli', 'profiles' => ['tools']]], ['wp shell', 'cli, shop']],

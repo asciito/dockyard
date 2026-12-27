@@ -101,7 +101,18 @@ test('a laravel project without vite gets an app image with the usual extensions
     $draft = app(Dockyard::class)->draftCompose($path, 'plain');
 
     expect($draft)->not->toContain('vite:');
-    expect(Yaml::parse($draft)['services']['app']['build']['dockerfile_inline'])->toBe('FROM '.array_values(config('dockyard.compose_images.php'))[0]."\nUSER root\nRUN install-php-extensions intl gd imagick\nUSER www-data\n");
+    expect(Yaml::parse($draft)['services']['app']['build']['dockerfile_inline'])->toBe('FROM '.array_values(config('dockyard.compose_images.php'))[0]."-alpine\nUSER root\nRUN apk add --no-cache bash\nRUN install-php-extensions intl gd imagick\nUSER www-data\n");
+});
+
+test('a draft stub edited while it built on debian keeps that image, which its apt lines need', function () {
+    app(Stubs::class)->publish();
+    file_put_contents(app(Paths::class)->stub('compose/php.stub'), "services:\n  app:\n    build:\n      dockerfile_inline: |\n        FROM {{ php_image }}\n        RUN apt-get install -y ffmpeg\n");
+
+    $draft = app(Dockyard::class)->draftCompose($this->projectFolder('Plain', ['composer.json' => LARAVEL_COMPOSER]), 'plain');
+
+    expect(Yaml::parse($draft)['services']['app']['build']['dockerfile_inline'])
+        ->toBe('FROM '.array_values(config('dockyard.compose_images.php'))[0]."\nRUN apt-get install -y ffmpeg\n")
+        ->not->toContain('alpine');
 });
 
 test('a laravel project with vite gets a dev server away from the port other vite servers take', function () {
