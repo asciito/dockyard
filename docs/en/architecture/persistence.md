@@ -196,6 +196,7 @@ erDiagram
         boolean is_vite
         json published_ports "host ports freed or changed"
         string source "detected, label or user"
+        boolean stopped_by_user "stopped by hand"
     }
     addons {
         string key UK "identifier in Docker and files"
@@ -212,7 +213,7 @@ All three also carry `id`, `created_at` and `updated_at`.
 | Table | Model | What it stores | What does not repeat | More detail |
 |---|---|---|---|---|
 | `projects` | [`Project`](../../../app/Models/Project.php) | A project: its identity, its folder, which compose file it runs with (`ComposeSource`), its [Compose project](../glossary.md#proyecto-de-compose) if it is not the slug, HTTPS, whether it starts when Dockyard opens (`start_on_launch`) and the detected [stack](../glossary.md#stack) with its time. | `slug` and `path` | [projects.md](projects.md#what-is-stored), [stack detection](projects.md#stack-detection) |
-| `project_services` | [`ProjectService`](../../../app/Models/ProjectService.php) | What Dockyard knows about each service of the compose file: whether it is the web service and which port it listens on, an extra subdomain, whether it is Vite, the host ports it freed or changed and where that configuration comes from (`ServiceSource`: the user, the `dockyard.*` labels or detection, in that order of priority). It is deleted with its project. | The name within a project; a single web service per project | [projects.md](projects.md#what-is-stored) |
+| `project_services` | [`ProjectService`](../../../app/Models/ProjectService.php) | What Dockyard knows about each service of the compose file: whether it is the web service and which port it listens on, an extra subdomain, whether it is Vite, the host ports it freed or changed and where that configuration comes from (`ServiceSource`: the user, the `dockyard.*` labels or detection, in that order of priority), and whether the user stopped it by hand. It is deleted with its project. | The name within a project; a single web service per project | [projects.md](projects.md#what-is-stored) |
 | `addons` | [`Addon`](../../../app/Models/Addon.php) | An add-on: key, name on the network, type, version, ports, credentials in plain text and whether it starts when Dockyard opens (`start_on_launch`). | `key` and `name` | [add-ons.md](add-ons.md#an-instance) |
 
 What does not repeat is guaranteed by the database with unique indexes, so not even two processes at once can register the same project or create two add-ons with the same name. The single web service one is a [partial index](../glossary.md#indice-parcial) (`WHERE is_web = 1`), written in SQL because Laravel's schema builder does not have them. Two rules do not fit in an index and the code applies them: a name does not repeat between projects and add-ons, and the folder is stored normalized (with [`FolderPath`](../../../app/Dockyard/Support/FolderPath.php), see [projects.md](projects.md#finding-the-project-of-a-folder)).

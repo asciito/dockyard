@@ -21,3 +21,9 @@ test('an outcome names what the operation acted on', function () {
         ->and(OperationLabel::Removing->outcome(false, OperationKey::addon('mysql'), 'mysql'))->toBe('No se pudo eliminar mysql')
         ->and(OperationLabel::StoppingEverything->outcome(true, OperationKey::teardown()))->toBe('Se detuvo todo');
 });
+
+test('the outcome of an operation on a service names its project', function () {
+    expect(OperationLabel::StoppingService->outcome(true, OperationKey::project('shop'), 'Shop'))->toBe('Se detuvo un servicio de Shop')
+        ->and(OperationLabel::StartingService->outcome(false, OperationKey::project('shop'), 'Shop'))->toBe('No se pudo iniciar un servicio de Shop')
+        ->and(OperationLabel::RestartingService->outcome(true, OperationKey::project('shop'), 'Shop'))->toBe('Se reinició un servicio de Shop');
+});

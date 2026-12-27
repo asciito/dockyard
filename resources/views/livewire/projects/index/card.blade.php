@@ -80,6 +80,9 @@
                         <span class="sr-only">
                             {{ __(':running of :total running', ['running' => $card['running'], 'total' => $card['total']]) }}
                         </span>
+                        @if ($card['note'])
+                            <span class="text-muted">· {{ $card['note'] }}</span>
+                        @endif
                     @else
                         <span aria-hidden="true">—</span>
                         <span class="sr-only">{{ __('No containers') }}</span>

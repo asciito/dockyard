@@ -18,13 +18,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * user's port choices (saved by ProjectServices::choosePort()): each host
  * port the user moved maps to its new port, or to null when the user stopped
  * publishing it. `source` says where the settings come from.
+ * `stopped_by_user` marks a service the user stopped by hand with Dockyard
+ * (ProjectRunner::stopService()); it only counts while the service is
+ * really stopped (see ContainerStatus).
  */
 #[Connection(DockyardDatabase::CONNECTION)]
-#[Fillable(['name', 'is_web', 'host', 'port', 'is_vite', 'published_ports', 'source'])]
+#[Fillable(['name', 'is_web', 'host', 'port', 'is_vite', 'published_ports', 'source', 'stopped_by_user'])]
 final class ProjectService extends Model
 {
     /** @use HasFactory<ProjectServiceFactory> */
     use HasFactory;
+
+    /**
+     * Not stopped by the user until they stop it.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'stopped_by_user' => false,
+    ];
 
     /**
      * A property rather than casts(): Larastan reads only the property.
@@ -37,6 +49,7 @@ final class ProjectService extends Model
         'is_vite' => 'boolean',
         'published_ports' => 'array',
         'source' => ServiceSource::class,
+        'stopped_by_user' => 'boolean',
     ];
 
     /**

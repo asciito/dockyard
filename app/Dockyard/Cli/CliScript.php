@@ -201,7 +201,7 @@ ${Y}Available commands:${N}
   ${G}restart${N}   Restart one or more projects
   ${G}rename${N}    [mv] Give a project another name, and with it another domain
   ${G}update${N}    Change the name, web service or port of a project
-  ${G}service${N}   [services] Route the project's services: list, set or reset (the compose file is not touched)
+  ${G}service${N}   [services] The project's services: start, stop or restart one, or list, set or reset their routing (the compose file is not touched)
   ${G}unlink${N}    [forget] Remove a project from Dockyard (its folder is not touched)
   ${G}secure${N}    Enable HTTPS for a project, or issue a new certificate
   ${G}unsecure${N}  Disable HTTPS for a project

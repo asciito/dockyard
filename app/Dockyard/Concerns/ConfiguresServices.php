@@ -9,9 +9,10 @@ use App\Dockyard\Support\ServiceChoice;
 use App\Models\Project;
 
 /**
- * Dockyard's API for what the user chooses for each service of a project:
- * its role, subdomain, port and Vite server, which win over the compose
- * file. Only Dockyard uses it: it calls Dockyard's collaborators.
+ * Dockyard's API for each service of a project: what the user chooses for it
+ * (its role, subdomain, port and Vite server, which win over the compose
+ * file) and starting, stopping or restarting it alone. Only Dockyard uses
+ * it: it calls Dockyard's collaborators.
  *
  * @phpstan-import-type ServiceRow from ServiceChoice
  * @phpstan-import-type Clash from HostPorts
@@ -94,5 +95,41 @@ trait ConfiguresServices
     public function resetService(string $slug, string $service): Project
     {
         return $this->linker->resetService($slug, $service);
+    }
+
+    /**
+     * Start $service of the project and the services it depends on, with the
+     * same checks and preparation as start().
+     *
+     * @throws DockyardException when the project has no such service or it cannot start
+     */
+    #[Slow]
+    public function startService(string $slug, string $service, ?callable $output = null): Project
+    {
+        return $this->runner->startService($slug, $service, $output);
+    }
+
+    /**
+     * Stop $service of the project and nothing else, and remember that the
+     * user did: the project keeps showing as running without it.
+     *
+     * @throws DockyardException when the service has no container or cannot be stopped
+     */
+    #[Slow]
+    public function stopService(string $slug, string $service, ?callable $output = null): Project
+    {
+        return $this->runner->stopService($slug, $service, $output);
+    }
+
+    /**
+     * Like startService(), but the container of $service is created again
+     * even while it runs, so changes to the compose files take effect.
+     *
+     * @throws DockyardException when the project has no such service or it cannot start
+     */
+    #[Slow]
+    public function restartService(string $slug, string $service, ?callable $output = null): Project
+    {
+        return $this->runner->restartService($slug, $service, $output);
     }
 }

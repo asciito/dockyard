@@ -212,6 +212,9 @@ Three parts, in this order, and the first two in the same sentence:
 | Starting | Se inició shop | No se pudo iniciar shop | Started shop / Could not start shop |
 | Stopping | Se detuvo shop | No se pudo detener shop | Stopped / Could not stop |
 | Restarting | Se reinició shop | No se pudo reiniciar shop | Restarted / Could not restart |
+| Starting a service | Se inició un servicio de shop | No se pudo iniciar un servicio de shop | Started a service of shop / Could not start… |
+| Stopping a service | Se detuvo un servicio de shop | No se pudo detener un servicio de shop | Stopped a service of shop / Could not stop… |
+| Restarting a service | Se reinició un servicio de shop | No se pudo reiniciar un servicio de shop | Restarted a service of shop / Could not restart… |
 | Deleting (project) | — | No se pudo quitar shop | Could not remove shop |
 | Deleting (add-on) | — | No se pudo eliminar mysql | Could not delete mysql |
 | Applying changes | Se aplicaron los cambios en mysql | No se pudieron aplicar los cambios en mysql | Applied the changes to mysql / Could not apply… |

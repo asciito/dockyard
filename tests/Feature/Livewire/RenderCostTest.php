@@ -196,15 +196,15 @@ it('costs what the table in interfaz.md says to poll', function (Testable $compo
 })->with([
     'Proyectos' => [
         fn () => Livewire::test(ProjectsIndex::class),
-        ['processes' => [], 'files' => 4, 'queries' => 2, 'host' => [], 'requests' => 0],
+        ['processes' => [], 'files' => 4, 'queries' => 3, 'host' => [], 'requests' => 0],
     ],
     'detalle de un proyecto: la cabecera' => [
         fn () => Livewire::test(Show::class, ['slug' => 'shop']),
-        ['processes' => [], 'files' => 7, 'queries' => 3, 'host' => [], 'requests' => 0],
+        ['processes' => [], 'files' => 7, 'queries' => 4, 'host' => [], 'requests' => 0],
     ],
     'detalle: pestaña General' => [
         fn () => Livewire::test(Overview::class, ['slug' => 'shop']),
-        ['processes' => [], 'files' => 5, 'queries' => 3, 'host' => [], 'requests' => 0],
+        ['processes' => [], 'files' => 5, 'queries' => 4, 'host' => [], 'requests' => 0],
     ],
     'detalle: pestaña Servicios' => [
         fn () => Livewire::test(Services::class, ['slug' => 'shop']),
@@ -260,7 +260,7 @@ it('costs what the table in interfaz.md says to poll', function (Testable $compo
     ],
     'panel de la barra de menús' => [
         fn () => Livewire::test(Panel::class),
-        ['processes' => [], 'files' => 4, 'queries' => 4, 'host' => [], 'requests' => 0],
+        ['processes' => [], 'files' => 4, 'queries' => 5, 'host' => [], 'requests' => 0],
     ],
     'estado del router' => [
         fn () => Livewire::test(RouterStatus::class),

@@ -13,7 +13,7 @@ Después pone en marcha, en segundo plano y en este orden:
 3. **Los [complementos](../glosario.md#complemento) marcados** con [«Iniciar al abrir Dockyard»](../glosario.md#iniciar-al-abrir).
 4. **Los [proyectos](../glosario.md#proyecto) marcados,** al final, porque suelen necesitar su base de datos.
 
-Cada uno se inicia como si pulsaras su botón «Iniciar»: su tarjeta dice «Iniciando…» y lo puedes cancelar. Uno que falla no para a los demás.
+Cada uno se inicia como si pulsaras su botón «Iniciar»: su tarjeta dice «Iniciando…» y lo puedes cancelar. Los servicios que [detuviste tú](proyectos.md#detener-un-solo-servicio) siguen detenidos. Uno que falla no para a los demás.
 
 Si no hay nada que iniciar (el router no arranca al abrir, no hay nada marcado y usas tu propio Docker), Dockyard no hace nada de esto.
 

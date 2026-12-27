@@ -108,6 +108,23 @@ The old slug's certificate is deleted with its entry; the new domain's is issued
 
 `Dockyard::update()` changes the display name, the web service, the port or the HTTPS of a registered project, and writes its site and its override again. Changing the name doesn't change the slug. The project view's form uses it.
 
+## Stopping a single service
+
+`Dockyard::startService()`, `stopService()` and `restartService()` act on one service of the project and [`ProjectRunner`](../../../app/Dockyard/Projects/ProjectRunner.php) runs them with Compose:
+
+| Action | Compose | The mark |
+|---|---|---|
+| Stop | `stop <service>`, with the Compose project name alone: a broken compose file doesn't prevent it. What depends on it keeps running | Sets it, if Compose didn't fail |
+| Start | `up -d <service>`, with the checks and steps of starting the project. Compose starts its dependencies too | Clears its own and that of every service left running |
+| Restart | `up -d --force-recreate <service>`: applies what changed in the compose file | Like starting |
+
+**The mark** is `project_services.stopped_by_user`. [`ContainerStatus`](../../../app/Dockyard/Support/ContainerStatus.php) leaves the marked services out when deciding between `running` and `partial`, so the project keeps running, also if the stopped one is the web service; with all of them stopped, the project is stopped. It only counts while the service doesn't run. A `docker stop` or a `dockyard compose stop` doesn't set it: the project is left in `partial`.
+
+- **Starting or restarting the whole project** (`start()`) starts every service and clears the marks.
+- **A start no one asked for that project** (`resume()`: when Dockyard opens, when the machine is recovered or when it restarts to change its resources or update the tools) leaves them stopped with `--scale <service>=0`, which doesn't create their container and makes Compose not wait for them. If all of them are marked, it starts them: otherwise nothing would start.
+- **Applying Caddy directives or changing HTTPS** doesn't start stopped services; a change in an override takes effect on start or restart.
+- **Registering the folder again, configuring the service, resetting it or changing the compose file** keeps the mark. It goes away when the compose file no longer has the service.
+
 ## Remove
 
 `Dockyard::unlink()` (`dockyard unlink`) stops the project with `docker compose down` and deletes everything Dockyard has about it in the home, including the state and log of its [operations](operations.md#the-state) (the project's and its thumbnail's): the list of files is in [persistence.md](persistence.md#what-is-deleted-and-when). That way, a new project with the same slug starts clean. What is deleted and what stays, as the user sees it, is in the [manual](../manual/projects.md#remove-a-project).

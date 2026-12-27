@@ -154,3 +154,22 @@ test('the switch marks the project to start when dockyard opens, without an oper
 
     expect(app(Dockyard::class)->project('shop')->start_on_launch)->toBeFalse();
 });
+
+test('the containers say which service the user stopped, with or without a container', function (array $containers) {
+    $this->fakeDocker(['shop' => $containers]);
+    $this->linked('shop')->services()->where('name', 'db')->update(['stopped_by_user' => true]);
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertViewHas('containers', fn (array $rows) => array_column($rows, 'dot', 'service') === ['web' => 'running', 'db' => 'stopped'])
+        ->assertSee('Detenido por ti');
+})->with([
+    'its container stopped' => [['web' => 'running', 'db' => 'exited']],
+    'no container' => [['web' => 'running']],
+]);
+
+test('a service that something else stopped shows what docker says of it', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']]);
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])->assertDontSee('Detenido por ti');
+});

@@ -28,7 +28,7 @@ Cada operación tiene una clave. Solo puede haber una operación en curso por cl
 
 | Clave | Comando | Quién la lanza |
 |---|---|---|
-| `project:<slug>` | `dockyard:up`, `down`, `restart`, `secure` (también con `--off` o `--regenerate`), `apply`, `update`, `rename`, `unlink` y `link`, con `-- <slug>` o `-- <carpeta>` | La lista de proyectos (también varios a la vez, con sus [acciones en grupo](../diseno/patrones.md#acciones-en-grupo): una operación por proyecto), su vista de detalle y el panel de la barra de menús |
+| `project:<slug>` | `dockyard:up`, `down`, `restart`, `resume`, `service`, `secure` (también con `--off` o `--regenerate`), `apply`, `update`, `rename`, `unlink` y `link`, con `-- <slug>` o `-- <carpeta>` | La lista de proyectos (también varios a la vez, con sus [acciones en grupo](../diseno/patrones.md#acciones-en-grupo): una operación por proyecto), su vista de detalle y el panel de la barra de menús |
 | `thumbnail:<slug>` | `dockyard:snapshot -- <slug>` | «Capturar ahora», en la vista del proyecto (ver [miniaturas.md](miniaturas.md#cuándo-se-captura)) |
 | `thumbnails` | `dockyard:snapshot --all --stale` | El [supervisor](../glosario.md#supervisor), solo cuando alguna miniatura toca |
 | `addon:<clave>` | `dockyard:addon -- up`, `down`, `restart`, `reset` o `remove <clave>` | La página de [complementos](../glosario.md#complemento) y el panel de la barra de menús |
@@ -72,7 +72,7 @@ sequenceDiagram
     P->>D: al salir, el sistema suelta el candado
 ```
 
-1. **`InteractsWithDesktop::operate()`** ([app/Livewire/Concerns/InteractsWithDesktop.php](../../app/Livewire/Concerns/InteractsWithDesktop.php)) llama a `Operations::dispatch()` con `notify: true`, que dice si lanzó el proceso. Si lo lanzó, muestra un toast con la etiqueta y, si se le pasa, el sujeto («Agregando shop…»), y avisa a `OperationOutcomes` para que dé el resultado al terminar (ver [Al terminar](#al-terminar)). Si no lanzó nada porque la operación ya estaba en curso, no dice nada: la vista ya la muestra. Si lo impidió un comando de la terminal, muestra el fallo que escribió `dispatch()` en un toast `danger`. Iniciar, parar o reiniciar un proyecto, un complemento o el router pasa por `controlProject()`, `controlAddon()` y `controlRouter()`, que piden el comando a [`OperationRequest`](../../app/Dockyard/Operations/OperationRequest.php): es el único sitio que dice qué comando ejecuta cada una de esas operaciones, y de ahí lo toman también el arranque de Dockyard y la recuperación de la máquina.
+1. **`InteractsWithDesktop::operate()`** ([app/Livewire/Concerns/InteractsWithDesktop.php](../../app/Livewire/Concerns/InteractsWithDesktop.php)) llama a `Operations::dispatch()` con `notify: true`, que dice si lanzó el proceso. Si lo lanzó, muestra un toast con la etiqueta y, si se le pasa, el sujeto («Agregando shop…»), y avisa a `OperationOutcomes` para que dé el resultado al terminar (ver [Al terminar](#al-terminar)). Si no lanzó nada porque la operación ya estaba en curso, no dice nada: la vista ya la muestra. Si lo impidió un comando de la terminal, muestra el fallo que escribió `dispatch()` en un toast `danger`. Iniciar, parar o reiniciar un proyecto, un complemento o el router pasa por `controlProject()`, `controlAddon()` y `controlRouter()`, que piden el comando a [`OperationRequest`](../../app/Dockyard/Operations/OperationRequest.php): es el único sitio que dice qué comando ejecuta cada una de esas operaciones, y de ahí lo toman también el arranque de Dockyard y la recuperación de la máquina. Iniciar, detener o reiniciar un solo servicio es una operación de su proyecto: su comando lo da `serviceCommand()`, con las etiquetas `StartingService`, `StoppingService` y `RestartingService`.
 2. **`dispatch()`** toma el [candado](#el-candado) de la clave mientras escribe, para que dos lanzamientos a la vez no arranquen dos procesos. Si no lo consigue, no lanza nada: las operaciones no se encolan.
    - Si la operación ya está en curso, la deja como está.
    - Si el candado lo tiene un proceso que no es una operación (un comando escrito en la terminal), escribe la operación como fallida con el mensaje `Operations::busy()`, para que la interfaz diga por qué no pasó nada.
@@ -254,7 +254,7 @@ Todo comando que cambia algo toma el candado de sus operaciones con `DockyardCom
 
 | Comando | Candado |
 |---|---|
-| `up`, `down`, `restart`, `secure`, `apply`, `update`, `unlink` | `project:<slug>` (`holdProject()`) |
+| `up`, `down`, `restart`, `resume`, `service` (salvo `list`), `secure`, `apply`, `update`, `unlink` | `project:<slug>` (`holdProject()`) |
 | `link` | `project:<slug>` con el slug que tendrá el proyecto, el mismo que usa el alta en la app |
 | `rename` | `project:<slug>` del slug viejo y, si el dominio cambia, también el del nuevo |
 | `addon up`, `down`, `restart`, `reset`, `remove` | `addon:<clave>` |

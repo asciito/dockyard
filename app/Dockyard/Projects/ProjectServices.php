@@ -26,6 +26,8 @@ use Illuminate\Support\Collection;
  * remember() keeps the rows in step with the compose file and never
  * overwrites a choice of the user; configure() turns the rows and the
  * labels into the routing Dockyard writes (subdomains and Vite servers).
+ * The rows also remember which services the user stopped by hand
+ * (markStopped()).
  *
  * @phpstan-import-type ServiceSummary from ComposeReport
  * @phpstan-import-type Route from ComposeReport
@@ -38,8 +40,10 @@ final class ProjectServices
 
     /**
      * Save what $report says of each service of the project, and forget the
-     * ones the compose file no longer has. A compose file that is missing or
-     * not valid changes nothing: its services are not known.
+     * ones the compose file no longer has: one the user configured keeps its
+     * settings, but not the mark of having been stopped by hand. A compose
+     * file that is missing or not valid changes nothing: its services are
+     * not known.
      */
     public function remember(Project $project, ComposeReport $report): void
     {
@@ -63,12 +67,50 @@ final class ProjectServices
                 $service->fill($this->settings($report, $name, $summary))->save();
             }
 
-            $gone = $kept->filter(fn (ProjectService $service) => $this->isComposeOwned($service) && ! isset($report->services[$service->name]));
+            [$forgotten, $configured] = $kept
+                ->reject(fn (ProjectService $service) => isset($report->services[$service->name]))
+                ->partition($this->isComposeOwned(...));
 
-            if ($gone->isNotEmpty()) {
-                $project->services()->whereKey($gone->modelKeys())->delete();
+            if ($forgotten->isNotEmpty()) {
+                $project->services()->whereKey($forgotten->modelKeys())->delete();
             }
+
+            $configured->each(fn (ProjectService $service) => $service->update(['stopped_by_user' => false]));
         });
+
+        $project->unsetRelation('servicesStoppedByUser');
+    }
+
+    /**
+     * Remember that the user stopped $service by hand.
+     */
+    public function markStopped(Project $project, string $service): void
+    {
+        $project->services()
+            ->firstOrCreate(['name' => $service], ['source' => ServiceSource::Detected])
+            ->update(['stopped_by_user' => true]);
+        $project->unsetRelation('servicesStoppedByUser');
+    }
+
+    /**
+     * Forget that the user stopped $services by hand: they started again.
+     *
+     * @param  list<string>  $services
+     */
+    public function forgetStopped(Project $project, array $services): void
+    {
+        $project->servicesStoppedByUser()->whereIn('name', $services)->update(['stopped_by_user' => false]);
+        $project->unsetRelation('servicesStoppedByUser');
+    }
+
+    /**
+     * Forget every service the user stopped by hand: the whole project
+     * started again.
+     */
+    public function forgetEveryStopped(Project $project): void
+    {
+        $project->servicesStoppedByUser()->update(['stopped_by_user' => false]);
+        $project->unsetRelation('servicesStoppedByUser');
     }
 
     /**
@@ -369,7 +411,8 @@ final class ProjectServices
      * chose gives the domain back to the service the compose file points
      * at; a service no longer in the compose file is forgotten. A compose
      * file that is missing or not valid names no service to give the
-     * domain to, so the web service is kept as it is.
+     * domain to, so the web service is kept as it is. A service the user
+     * stopped by hand stays marked: that is not a setting.
      */
     public function reset(Project $project, ComposeReport $report, DetectedStack $stack, string $service): void
     {
@@ -381,7 +424,7 @@ final class ProjectServices
             }
 
             if (! $row->is_web) {
-                $row->delete();
+                $this->forgetSettings($row);
 
                 return;
             }
@@ -395,9 +438,25 @@ final class ProjectServices
             $project->pointDomainAt($upstream->service, $upstream->port, $upstream->source);
 
             if ($upstream->service !== $service) {
-                $row->delete();
+                $this->forgetSettings($row);
             }
         });
+    }
+
+    /**
+     * Delete the row of a service, or only what the user chose in it while
+     * it says that they stopped the service by hand: then remember() fills
+     * it in again, or deletes it once the compose file has no such service.
+     */
+    private function forgetSettings(ProjectService $row): void
+    {
+        if (! $row->stopped_by_user) {
+            $row->delete();
+
+            return;
+        }
+
+        $row->update(['host' => null, 'port' => null, 'is_vite' => false, 'published_ports' => null, 'source' => ServiceSource::Detected]);
     }
 
     /**

@@ -97,7 +97,7 @@ Each service of the compose file has a row in `project_services` with its config
 What the user can choose for a service (web service, subdomain, port and Vite) is in the manual: [Which service gets the domain](../manual/projects.md#which-service-gets-the-domain) and [Give another service a subdomain](../manual/projects.md#give-another-service-a-subdomain).
 
 - **It is validated before saving**, in the request (`Dockyard::assertCanConfigureService()`): the service is in the compose file, the subdomain is valid and free, the port is between 1 and 65535, and a service with `network_mode` isn't routed. Saving runs in the background as a project operation (`dockyard:service set`), because it publishes the project again and reloads Caddy.
-- **“Back to the compose file”** (`dockyard service reset`) forgets the choice: the compose file decides again. If it was the web service, the domain goes back to the one the compose file suggests.
+- **“Back to the compose file”** (`dockyard service reset`) forgets the choice: the compose file decides again. If it was the web service, the domain goes back to the one the compose file suggests. A service stopped by hand still counts as such.
 - **A configured service that disappears from the compose file** is kept with a warning, in case it comes back; “Forget” deletes it.
 - The configuration's warnings (not the compose file's) light up the Services tab's `state-dot`.
 

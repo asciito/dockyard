@@ -97,7 +97,7 @@ Cada servicio del compose tiene una fila en `project_services` con su configurac
 Lo que el usuario puede elegir de un servicio (servicio web, subdominio, puerto y Vite) está en el manual: [Qué servicio recibe el dominio](../manual/proyectos.md#qué-servicio-recibe-el-dominio) y [Dar subdominio a otro servicio](../manual/proyectos.md#dar-subdominio-a-otro-servicio).
 
 - **Se valida antes de guardar**, en la petición (`Dockyard::assertCanConfigureService()`): el servicio está en el compose, el subdominio es válido y libre, el puerto está entre 1 y 65535, y un servicio con `network_mode` no se enruta. Guardar corre en segundo plano como operación del proyecto (`dockyard:service set`), porque vuelve a publicarlo y recarga Caddy.
-- **«Volver a lo del compose»** (`dockyard service reset`) olvida la elección: decide otra vez el compose. Si era el servicio web, el dominio vuelve al que sugiere el compose.
+- **«Volver a lo del compose»** (`dockyard service reset`) olvida la elección: decide otra vez el compose. Si era el servicio web, el dominio vuelve al que sugiere el compose. Un servicio detenido a mano sigue contando como tal.
 - **Un servicio configurado que desaparece del compose** se conserva con un aviso, por si vuelve; «Olvidar» lo borra.
 - Los avisos de la configuración (no los del compose) encienden el `state-dot` de la pestaña Servicios.
 

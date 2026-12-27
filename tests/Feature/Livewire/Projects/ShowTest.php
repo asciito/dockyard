@@ -303,3 +303,16 @@ test('with docker answering the project page shows no docker callout', function 
         ->assertDontSee('Docker no responde')
         ->assertSeeHtml('wire:click="start"');
 });
+
+test('the header says how many services the user stopped, except while an operation runs', function () {
+    $this->fakeDocker(['shop' => ['web' => 'exited', 'db' => 'running']], $this->operationLaunches());
+    $this->linked('shop', https: false)->services()->where('name', 'web')->update(['stopped_by_user' => true]);
+
+    $page = Livewire::test(Show::class, ['slug' => 'shop'])
+        ->assertSee('1 detenido por ti')
+        ->assertDontSee('Parcial');
+
+    $this->startOperation(OperationKey::project('shop'));
+
+    $page->call('refreshState')->assertDontSee('1 detenido por ti');
+});

@@ -62,7 +62,7 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard restart {slug?*}` | Stops the project and starts it again. |
 | `dockyard rename {name} {slug?}` | Changes the project's name and, with it, its slug and its domain. |
 | `dockyard update {slug?} --name= --service= --port=` | Changes the display name, the web service or its port, without touching the domain. |
-| `dockyard service {action=list} {service?} {slug?} --web --host= --port= --vite --no-vite --publish= --unpublish= --json` | Shows how Dockyard routes each service of the project and changes it (`set`) or returns it to what the compose file says (`reset`), without touching your compose file. |
+| `dockyard service {action=list} {service?} {slug?} --web --host= --port= --vite --no-vite --publish= --unpublish= --json` | Starts, stops or restarts a single service of the project (`start`, `stop`, `restart`), or shows how Dockyard routes each one and changes it (`set`) or returns it to what the compose file says (`reset`), without touching your compose file. |
 | `dockyard unlink {slug?} --keep-running --force` | Removes the project from Dockyard and stops it; its folder is not touched. |
 | `dockyard secure {slug?} --off --regenerate` | Turns on HTTPS for the project, turns it off (`--off`) or issues it a new certificate (`--regenerate`). |
 | `dockyard apply {slug?*}` | Validates the project's Caddy [custom directives](../glossary.md#directivas-personalizadas) and applies them only if Caddy accepts them. |
@@ -195,7 +195,7 @@ These subcommands accept `--json` for use in scripts:
 |---|---|
 | `list` | The projects and their status |
 | `addon list`, `addon show` | The add-ons, or one's connection and credentials |
-| `service` (`list`) | The project's services and how they are routed |
+| `service` (`list`) | The project's services, how they are routed and whether you stopped them |
 | `volumes` (`list`) | The leftover volumes |
 | `config list`, `config get` | The settings, or one of them |
 | `doctor` | The checks and their result, and the container definitions you edited |

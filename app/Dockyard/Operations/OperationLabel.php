@@ -12,6 +12,9 @@ enum OperationLabel: string
     case Starting = 'Starting';
     case Stopping = 'Stopping';
     case Restarting = 'Restarting';
+    case StartingService = 'Starting a service';
+    case StoppingService = 'Stopping a service';
+    case RestartingService = 'Restarting a service';
     case Removing = 'Removing';
     case ApplyingChanges = 'Applying changes';
     case ResettingData = 'Resetting the data';
@@ -68,6 +71,9 @@ enum OperationLabel: string
             self::Starting => ['Started :subject', 'Could not start :subject'],
             self::Stopping => ['Stopped :subject', 'Could not stop :subject'],
             self::Restarting => ['Restarted :subject', 'Could not restart :subject'],
+            self::StartingService => ['Started a service of :subject', 'Could not start a service of :subject'],
+            self::StoppingService => ['Stopped a service of :subject', 'Could not stop a service of :subject'],
+            self::RestartingService => ['Restarted a service of :subject', 'Could not restart a service of :subject'],
             self::Removing => $key->type === OperationType::Addon
                 ? ['Deleted :subject', 'Could not delete :subject']
                 : ['Removed :subject', 'Could not remove :subject'],

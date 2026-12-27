@@ -541,8 +541,10 @@ class Docker
      * The state of the Compose project $composeProject from its containers,
      * or unknown when Docker does not answer. Like containersByComposeProject(),
      * it reuses the list until forgetCache().
+     *
+     * @param  list<string>  $stoppedByUser  the services the user stopped by hand
      */
-    public function statusOf(string $composeProject): ContainerStatus
+    public function statusOf(string $composeProject, array $stoppedByUser = []): ContainerStatus
     {
         $status = $this->listing->status();
 
@@ -550,7 +552,7 @@ class Docker
             return ContainerStatus::unknown();
         }
 
-        return ContainerStatus::summarize($status['containers'][$composeProject] ?? []);
+        return ContainerStatus::summarize($status['containers'][$composeProject] ?? [], $stoppedByUser);
     }
 
     /**
@@ -638,10 +640,30 @@ class Docker
     public function runningServices(string $composeProject): array
     {
         $containers = $this->freshContainersByComposeProject()[$composeProject] ?? [];
-        $running = array_filter($containers, self::isRunning(...));
-        $services = array_column($running, 'service');
 
-        return array_values(array_filter($services, is_string(...)));
+        return self::servicesOf(array_filter($containers, self::isRunning(...)));
+    }
+
+    /**
+     * The services of the Compose project $composeProject with a container,
+     * running or not, asking Docker again.
+     *
+     * @return list<string>
+     *
+     * @throws DockyardException when Docker does not answer
+     */
+    public function servicesWithContainers(string $composeProject): array
+    {
+        return self::servicesOf($this->containersByComposeProjectOrFail()[$composeProject] ?? []);
+    }
+
+    /**
+     * @param  array<Container>  $containers
+     * @return list<string>
+     */
+    private static function servicesOf(array $containers): array
+    {
+        return array_values(array_unique(array_filter(array_column($containers, 'service'), is_string(...))));
     }
 
     /**

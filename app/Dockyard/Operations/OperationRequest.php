@@ -12,8 +12,9 @@ use InvalidArgumentException;
  * the command its process runs.
  *
  * It is also the one place that knows which command runs each lifecycle
- * operation of a project, an add-on and the router (projectCommand(),
- * addonCommand(), routerCommand()): the buttons of the app ask it too.
+ * operation of a project, one service of it, an add-on and the router
+ * (projectCommand(), serviceCommand(), addonCommand(), routerCommand()): the
+ * buttons of the app ask it too.
  */
 final readonly class OperationRequest
 {
@@ -44,11 +45,12 @@ final readonly class OperationRequest
     }
 
     /**
-     * Start the project, as its «Start» button does.
+     * Start the project without the user asking for it, so the services they
+     * stopped by hand stay stopped (`dockyard:resume`).
      */
     public static function project(Project $project): self
     {
-        return new self(OperationKey::project($project->slug), $project->name, OperationLabel::Starting, self::projectCommand($project->slug, OperationLabel::Starting));
+        return new self(OperationKey::project($project->slug), $project->name, OperationLabel::Starting, ['dockyard:resume', '--', $project->slug]);
     }
 
     /**
@@ -68,6 +70,26 @@ final readonly class OperationRequest
         };
 
         return [$command, '--', $slug];
+    }
+
+    /**
+     * The command that starts, stops or restarts $service of the project
+     * $slug. It works on the project, so it is an operation of its key.
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws InvalidArgumentException when $label is none of those
+     */
+    public static function serviceCommand(string $slug, string $service, OperationLabel $label): array
+    {
+        $action = match ($label) {
+            OperationLabel::StartingService => 'start',
+            OperationLabel::StoppingService => 'stop',
+            OperationLabel::RestartingService => 'restart',
+            default => throw new InvalidArgumentException("[{$label->name}] is not a lifecycle operation of a service."),
+        };
+
+        return ['dockyard:service', '--', $action, $service, $slug];
     }
 
     /**

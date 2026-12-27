@@ -62,7 +62,7 @@ Cómo funciona por dentro: [arquitectura/cli.md](../arquitectura/cli.md).
 | `dockyard restart {slug?*}` | Detiene el proyecto y lo vuelve a iniciar. |
 | `dockyard rename {name} {slug?}` | Cambia el nombre del proyecto y, con él, su slug y su dominio. |
 | `dockyard update {slug?} --name= --service= --port=` | Cambia el nombre que se muestra, el servicio web o su puerto, sin tocar el dominio. |
-| `dockyard service {action=list} {service?} {slug?} --web --host= --port= --vite --no-vite --publish= --unpublish= --json` | Muestra cómo enruta Dockyard cada servicio del proyecto y lo cambia (`set`) o lo devuelve a lo que dice el compose (`reset`), sin tocar tu compose. |
+| `dockyard service {action=list} {service?} {slug?} --web --host= --port= --vite --no-vite --publish= --unpublish= --json` | Inicia, detiene o reinicia un solo servicio del proyecto (`start`, `stop`, `restart`), o muestra cómo enruta Dockyard cada uno y lo cambia (`set`) o lo devuelve a lo que dice el compose (`reset`), sin tocar tu compose. |
 | `dockyard unlink {slug?} --keep-running --force` | Quita el proyecto de Dockyard y lo detiene; su carpeta no se toca. |
 | `dockyard secure {slug?} --off --regenerate` | Activa HTTPS en el proyecto, lo desactiva (`--off`) o le emite un certificado nuevo (`--regenerate`). |
 | `dockyard apply {slug?*}` | Valida las [directivas personalizadas](../glosario.md#directivas-personalizadas) de Caddy del proyecto y las aplica solo si Caddy las acepta. |
@@ -195,7 +195,7 @@ Estas órdenes aceptan `--json` para usarlas en scripts:
 |---|---|
 | `list` | Los proyectos y su estado |
 | `addon list`, `addon show` | Los complementos, o la conexión y las credenciales de uno |
-| `service` (`list`) | Los servicios del proyecto y cómo se enrutan |
+| `service` (`list`) | Los servicios del proyecto, cómo se enrutan y si los detuviste tú |
 | `volumes` (`list`) | Los volúmenes sin dueño |
 | `config list`, `config get` | Los ajustes, o uno |
 | `doctor` | Las comprobaciones y su resultado, y las definiciones de contenedores que editaste |
