@@ -212,6 +212,20 @@ The domains Dockyard uses: [HTTPS and domains](https-and-domains.md). How it wor
 
 **What to do.** Delete them from Settings → “Leftover volumes” or with `dockyard volumes remove` (see [Leftover volumes](data-and-backup.md#leftover-volumes)). Only volumes that Dockyard knows are its own appear; the others are deleted with `docker volume rm`.
 
+## Docker takes a lot of disk
+
+**Why.** Docker keeps the images that are no longer used, for example those of an earlier version of Dockyard, and the cache of every build. Dockyard only deletes what it knows is its own: the previous thumbnails image when it builds the new one and, in [the Dockyard machine](docker.md#the-dockyard-machine), the build cache nobody used in a week. In your Docker it doesn't touch the cache, because it is also that of your other projects.
+
+**What to do.** See what takes the space and delete what you don't use. The cache is made again on the next build, which will take longer:
+
+```bash
+docker system df                        # how much each thing takes
+docker builder prune --filter until=168h  # the build cache unused for a week
+docker image ls                         # the images; remove them with docker image rm
+```
+
+After updating to a version with smaller images, what is left over is Composer's images without `-alpine` (`serversideup/php:8.4.28-cli`, for example), and the base of the previous thumbnails image, which is in the build cache. If you use the Dockyard machine, put its [`DOCKER_HOST`](docker.md#from-the-terminal) before each command.
+
 ## An operation does not finish
 
 **What it looks like.** A project or an add-on stays “in progress” and its buttons don't respond: while an operation is in progress, another one can't be launched on the same thing.

@@ -212,6 +212,20 @@ Los dominios que usa Dockyard: [HTTPS y dominios](https-y-dominios.md). Cómo fu
 
 **Qué hacer.** Bórralos desde Ajustes → «Volúmenes sin dueño» o con `dockyard volumes remove` (ver [Volúmenes sin dueño](datos-y-respaldo.md#volúmenes-sin-dueño)). Solo aparecen volúmenes que Dockyard sabe suyos; los demás se borran con `docker volume rm`.
 
+## Docker ocupa mucho disco
+
+**Por qué.** Docker conserva las imágenes que ya no se usan, por ejemplo las de una versión anterior de Dockyard, y la caché de cada build. Dockyard borra solo lo que sabe suyo: la imagen anterior de las miniaturas al construir la nueva y, en [la máquina de Dockyard](docker.md#la-máquina-de-dockyard), la caché de build que nadie usó en una semana. En tu Docker no toca la caché, porque también es la de tus otros proyectos.
+
+**Qué hacer.** Mira qué ocupa y borra lo que no uses. La caché se vuelve a crear en el siguiente build, que tardará más:
+
+```bash
+docker system df                        # cuánto ocupa cada cosa
+docker builder prune --filter until=168h  # la caché de build que no se usa desde hace una semana
+docker image ls                         # las imágenes; se quitan con docker image rm
+```
+
+Tras actualizar a una versión con imágenes más pequeñas, las que sobran son las de Composer sin `-alpine` (`serversideup/php:8.4.28-cli`, por ejemplo), y la base de la imagen anterior de las miniaturas, que está en la caché de build. Si usas la máquina de Dockyard, pon delante de cada orden su [`DOCKER_HOST`](docker.md#desde-la-terminal).
+
 ## Una operación no termina
 
 **Cómo se ve.** Un proyecto o un complemento sigue «en curso» y sus botones no responden: mientras una operación está en curso, no se puede lanzar otra sobre lo mismo.

@@ -596,6 +596,18 @@ class Docker
     }
 
     /**
+     * Start deleting the build cache nothing has used for $days days,
+     * without waiting for it. It is the cache of the engine's own builder,
+     * whatever BUILDX_BUILDER says, and of everything built on this Docker.
+     *
+     * @throws DockyardException when there is no docker CLI
+     */
+    public function startPruningBuildCache(int $days): InvokedProcess
+    {
+        return $this->process->start(['buildx', 'prune', '--builder', 'default', '--force', '--filter', 'until='.($days * 24).'h'], HomeDirectory::user());
+    }
+
+    /**
      * The containers in the output of a listing, grouped by Compose
      * project.
      *

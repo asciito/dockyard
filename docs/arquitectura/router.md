@@ -36,6 +36,8 @@ Detalles del servicio `caddy`:
 
 La imagen guarda su propio origen, así que también se reconstruye si alguien la borró, si la construyó otra versión de Dockyard o si Docker cambió de contexto. No se deja que Compose construya en el `run` una imagen que falta: con su política por defecto, antes intentaría descargarla de Docker Hub por su nombre.
 
+La imagen base no queda como imagen: BuildKit la descarga a su caché, que Dockyard solo limpia en su propia máquina (ver [entorno-de-contenedores.md](entorno-de-contenedores.md#la-caché-de-build)).
+
 ### Arrancar y detener
 
 - `Router::up()` escribe los archivos, crea la red `dockyard` si no existe y ejecuta `docker compose up -d --remove-orphans caddy`. `caddy` usa una imagen publicada, así que no hay nada que construir.

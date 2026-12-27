@@ -84,14 +84,15 @@ How it behaves for the user is in the [manual](../manual/everyday-use.md#opening
 
 ## The supervisor
 
-`dockyard:supervise` ([SuperviseCommand](../../../app/Console/Commands/SuperviseCommand.php)) is a child process of the app that lives as long as it does. Each *tick* (500 ms; `--tick` changes it) calls `Supervisor::tick()` ([app/Desktop/Supervisor.php](../../../app/Desktop/Supervisor.php)), which hands the work to the classes in [app/Desktop/Supervision/](../../../app/Desktop/Supervision) and does six things:
+`dockyard:supervise` ([SuperviseCommand](../../../app/Console/Commands/SuperviseCommand.php)) is a child process of the app that lives as long as it does. Each *tick* (500 ms; `--tick` changes it) calls `Supervisor::tick()` ([app/Desktop/Supervisor.php](../../../app/Desktop/Supervisor.php)), which hands the work to the classes in [app/Desktop/Supervision/](../../../app/Desktop/Supervision) and does seven things:
 
 1. **Publishes what is running in Docker** to `state/_docker.json` (below), so that the windows do not have to ask it.
 2. **Starts the Dockyard machine again** when it stops without Dockyard having asked (see [If the Dockyard machine stops](#if-the-dockyard-machine-stops)), except while quitting.
 3. **Checks whether the sites answer** for the running projects and publishes it to `state/_sites.json` (see [The sites](#the-sites)).
 4. **Broadcasts the changes** to the windows (below) and, after each change, **announces the operations that finished** with a system notification if the window is not in front (see [operations.md](operations.md#when-it-finishes)).
 5. **Launches the capture of stale [thumbnails](../glossary.md#miniatura)**: every 60 seconds it looks whether any is due and only then launches the operation (see [thumbnails.md](thumbnails.md#when-it-is-captured)).
-6. **Carries out a quit requested from the menu bar** (see [Quitting](#quitting)).
+6. **Cleans the build cache of the Dockyard machine**, once a day (see [container-environment.md](container-environment.md#the-build-cache)).
+7. **Carries out a quit requested from the menu bar** (see [Quitting](#quitting)).
 
 A *tick* that fails is reported and the next one runs anyway: an error does not bring the supervisor down. However the loop ends, the supervisor lets go of what it holds (`Supervisor::stop()`) before it exits.
 

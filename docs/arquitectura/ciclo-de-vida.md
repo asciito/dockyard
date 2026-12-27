@@ -84,14 +84,15 @@ Cómo se comporta para el usuario está en el [manual](../manual/uso-diario.md#a
 
 ## El supervisor
 
-`dockyard:supervise` ([SuperviseCommand](../../app/Console/Commands/SuperviseCommand.php)) es un proceso hijo de la app que vive mientras ella vive. Cada *tick* (500 ms; `--tick` lo cambia) llama a `Supervisor::tick()` ([app/Desktop/Supervisor.php](../../app/Desktop/Supervisor.php)), que reparte el trabajo entre las clases de [app/Desktop/Supervision/](../../app/Desktop/Supervision) y hace seis cosas:
+`dockyard:supervise` ([SuperviseCommand](../../app/Console/Commands/SuperviseCommand.php)) es un proceso hijo de la app que vive mientras ella vive. Cada *tick* (500 ms; `--tick` lo cambia) llama a `Supervisor::tick()` ([app/Desktop/Supervisor.php](../../app/Desktop/Supervisor.php)), que reparte el trabajo entre las clases de [app/Desktop/Supervision/](../../app/Desktop/Supervision) y hace siete cosas:
 
 1. **Publica lo que corre en Docker** en `state/_docker.json` (abajo), para que las ventanas no tengan que preguntárselo.
 2. **Inicia de nuevo la máquina de Dockyard** cuando se detiene sin que Dockyard lo haya pedido (ver [Si la máquina de Dockyard se detiene](#si-la-máquina-de-dockyard-se-detiene)), salvo mientras sale.
 3. **Comprueba si responden los sitios** de los proyectos en marcha y lo publica en `state/_sites.json` (ver [Los sitios](#los-sitios)).
 4. **Difunde los cambios** a las ventanas (abajo) y, tras cada cambio, **anuncia las operaciones que terminaron** con una notificación del sistema si la ventana no está delante (ver [operaciones.md](operaciones.md#al-terminar)).
 5. **Lanza la captura de [miniaturas](../glosario.md#miniatura) vencidas**: cada 60 segundos mira si alguna toca y solo entonces lanza la operación (ver [miniaturas.md](miniaturas.md#cuándo-se-captura)).
-6. **Lleva a cabo una salida pedida desde la barra de menús** (ver [Salir](#salir)).
+6. **Limpia la caché de build de la máquina de Dockyard**, una vez al día (ver [entorno-de-contenedores.md](entorno-de-contenedores.md#la-caché-de-build)).
+7. **Lleva a cabo una salida pedida desde la barra de menús** (ver [Salir](#salir)).
 
 Un *tick* que falla se registra y el siguiente corre igual: un error no tumba el supervisor. Termine como termine el bucle, el supervisor suelta lo que tiene (`Supervisor::stop()`) antes de salir.
 

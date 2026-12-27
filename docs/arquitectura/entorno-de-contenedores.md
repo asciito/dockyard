@@ -99,6 +99,15 @@ Los valores propuestos, los mínimos y los topes, y lo que pasa en un Mac que no
 - **Lo que se quiere y lo que hay.** Lo que se quiere está en `config.json` (`machine.cpu`, `machine.memory`, `machine.disk`, `machine.mounts`) y `start` se lo pasa a Colima en cada inicio; lo que hay se lee de `colima list`. En una máquina ya creada se cambian con `configure`.
 - **Carpetas fijas.** El home del usuario y, si está fuera de él, el de Dockyard se comparten siempre (`ManagedColima::fixedFolders()`): `configure` los añade aunque no se pidan, y Ajustes no deja quitarlos.
 
+### La caché de build
+
+Docker guarda lo que descarga y lo que resulta de cada paso de un build para no repetirlo, y en una máquina con 100 GB de disco lo deja crecer hasta unos 74. En la máquina de Dockyard, el supervisor borra lo que ningún build usó en los últimos siete días: [`BuildCacheSchedule`](../../app/Desktop/Supervision/BuildCacheSchedule.php) lanza `docker buildx prune --builder default --force --filter until=168h` (`Dockyard::startCleaningBuildCache()`).
+
+- **Cuándo.** Una vez al día y nunca antes de diez minutos desde que se abre la app, para no competir con lo que se inicia entonces. Con Docker sin responder, espera a que vuelva.
+- **Sin bloquear.** Es un proceso aparte que el supervisor recoge en un *tick* posterior. Si falla, queda en el log y se intenta al día siguiente.
+- **Qué se pierde.** Nada que esté en marcha: las imágenes y los volúmenes no se tocan. Un proyecto que no se construye en una semana tarda más en su siguiente build.
+- **Solo en modo administrado.** En el Docker del usuario la caché es también la de sus propios builds y no se puede separar, así que Dockyard no la limpia nunca. Cómo hacerlo a mano está en el [manual](../manual/solucion-de-problemas.md#docker-ocupa-mucho-disco).
+
 ## Carpetas que Docker no ve
 
 Un proyecto fuera de las carpetas que comparte el motor arrancaría con la carpeta vacía dentro del contenedor. `Runtimes::sees()` compara la carpeta con `sharedFolders()`, con las rutas normalizadas; si el entorno no dice qué comparte, devuelve que sí la ve. Qué hacen registrar e iniciar con una carpeta que no ve está en [docker.md](../manual/docker.md#carpetas-compartidas).
