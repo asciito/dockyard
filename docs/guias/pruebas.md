@@ -205,7 +205,7 @@ Todos los de `Tests\TestCase` viven en traits de `tests/Concerns`, agrupados por
 |---|---|
 | `renderDock('<dock:button>Guardar</dock:button>', $data)` | Renderiza esa plantilla con Blade y la analiza como el navegador; devuelve el `HTMLDocument`. |
 | `inEnglish($messages)` | Los textos en inglés de una lista de `Message`, como los leen el CLI y los logs. |
-| `settled($page)` | Espera a que acaben las animaciones de entrada de una página de navegador, para medir el contraste con los colores finales. |
+| `settled($page)` | Lleva a su final las animaciones de una página de navegador, sin esperarlas, para medir el contraste con los colores finales. |
 | `userDockerContext($userHome, 'orbstack', 'unix:///Users/jane/.orbstack/run/docker.sock')` | Un `~/.docker` con ese contexto en uso, apuntando a ese socket. |
 | `userColima($userHome, 'default', $colimaYaml)` | Un Colima del usuario con ese perfil y ese `colima.yaml`; devuelve el `unix://` de su socket. |
 | `installHomebrew($prefix, ['colima'])` | Homebrew en ese prefijo de prueba, con esas fórmulas ya en su Cellar. |
@@ -236,9 +236,13 @@ Todos corren en un directorio temporal y no tocan Docker, la red ni el home real
 
 `tests/Browser` usa el plugin de navegador de Pest con Chromium:
 
-- `GalleryTest` abre la [galería](../glosario.md#galeria) de componentes (`/gallery`, solo en los entornos `local` y `testing`), busca problemas de accesibilidad en claro y en oscuro, con modales y avisos abiertos, y recorre con el teclado los componentes con lógica propia.
-- `PagesAccessibilityTest` hace la misma búsqueda sobre las pantallas reales, con proyectos y complementos en estados distintos, y comprueba que el foco va al `h1` al cambiar de vista.
-- `AddonsTest` prueba la página de [complementos](../glosario.md#complemento) en lo que solo se ve en un navegador: las pestañas del panel de conexión.
+- `Gallery/` abre la [galería](../glosario.md#galeria) de componentes (`/gallery`, solo en los entornos `local` y `testing`): busca problemas de accesibilidad en claro y en oscuro, con modales y avisos abiertos, y prueba el teclado, las capas superpuestas y la barra lateral.
+- `Pages/` hace la misma búsqueda sobre las pantallas reales, con proyectos y complementos en estados distintos, y comprueba que el foco va al `h1` al cambiar de vista.
+- Los demás archivos (`ProjectShowTest`, `AddonsTest`, `SettingsTest`…) prueban de cada pantalla lo que solo se ve en un navegador: el foco, el desplazamiento, la dirección de la página, los temporizadores o lo que Livewire monta al cambiar de pestaña.
+
+Lo que solo comprueba HTML o el estado de un componente va en `tests/Feature/Livewire`, donde cuesta milisegundos. En paralelo cada proceso toma un archivo entero, así que el más largo marca lo que tarda la suite: reparte los tests por tema en archivos cortos. Espera a la condición que necesita el test, con `eventually()` o una aserción del navegador, nunca un tiempo fijo.
+
+No ejecutes dos veces a la vez los tests de navegador en la misma copia del repositorio: comparten un archivo con el estado del servidor de Playwright y chocan.
 
 Cargan los estilos y scripts reales, así que necesitan los assets compilados y el navegador:
 

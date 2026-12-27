@@ -205,7 +205,7 @@ All the `Tests\TestCase` helpers live in traits under `tests/Concerns`, grouped 
 |---|---|
 | `renderDock('<dock:button>Guardar</dock:button>', $data)` | Renders that template with Blade and parses it as the browser does; returns the `HTMLDocument`. |
 | `inEnglish($messages)` | The English texts of a list of `Message`, as the CLI and the logs read them. |
-| `settled($page)` | Waits for the entrance animations of a browser page to end, so contrast is measured on the final colours. |
+| `settled($page)` | Takes the animations of a browser page to their end, without waiting for them, so contrast is measured on the final colours. |
 | `userDockerContext($userHome, 'orbstack', 'unix:///Users/jane/.orbstack/run/docker.sock')` | A `~/.docker` with that context in use, pointing at that socket. |
 | `userColima($userHome, 'default', $colimaYaml)` | A user Colima with that profile and that `colima.yaml`; returns the `unix://` of its socket. |
 | `installHomebrew($prefix, ['colima'])` | Homebrew in that test prefix, with those formulae already in its Cellar. |
@@ -236,9 +236,13 @@ All run in a temporary directory and touch neither Docker, the network nor the r
 
 `tests/Browser` uses Pest's browser plugin with Chromium:
 
-- `GalleryTest` opens the component [gallery](../glossary.md#galeria) (`/gallery`, only in the `local` and `testing` environments), looks for accessibility problems in light and dark, with modals and toasts open, and walks the components that have their own logic with the keyboard.
-- `PagesAccessibilityTest` runs the same search over the real screens, with projects and add-ons in different states, and checks that focus moves to the `h1` when the view changes.
-- `AddonsTest` tests the [add-ons](../glossary.md#complemento) page in what can only be seen in a browser: the tabs of the connection panel.
+- `Gallery/` opens the component [gallery](../glossary.md#galeria) (`/gallery`, only in the `local` and `testing` environments): it looks for accessibility problems in light and dark, with modals and toasts open, and tests the keyboard, the overlays and the sidebar.
+- `Pages/` runs the same search over the real screens, with projects and add-ons in different states, and checks that focus moves to the `h1` when the view changes.
+- The other files (`ProjectShowTest`, `AddonsTest`, `SettingsTest`…) test what can only be seen in a browser on each screen: focus, scrolling, the page address, timers or what Livewire mounts when the tab changes.
+
+What only checks HTML or the state of a component goes in `tests/Feature/Livewire`, where it costs milliseconds. In parallel each process takes a whole file, so the longest one sets how long the suite takes: split the tests by topic into short files. Wait for the condition the test needs, with `eventually()` or a browser assertion, never for a fixed time.
+
+Don't run the browser tests twice at once in the same copy of the repository: they share a file with the state of the Playwright server and collide.
 
 They load the real styles and scripts, so they need the built assets and the browser:
 

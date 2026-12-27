@@ -6,10 +6,12 @@ use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Support\Message;
+use App\Livewire\Addons\Create;
 use App\Livewire\Addons\Index;
 use App\Livewire\Addons\Manage;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -28,6 +30,19 @@ test('an add-on being added shows as a provisional card, and its failure until i
         ->call('discard', 'cache')
         ->assertDontSee('No se pudo agregar cache');
 });
+
+test('each type of the catalog opens the dialog with it chosen', function (AddonType $type) {
+    $open = Js::from(Create::OPEN);
+    $chosen = Js::from($type->value);
+
+    Livewire::test(Index::class)
+        ->assertSeeHtml("\$dispatchTo('addons.create', {$open}, { type: {$chosen} })");
+
+    Livewire::test(Create::class)
+        ->dispatch(Create::OPEN, type: $type->value)
+        ->assertSet('creating', true)
+        ->assertSet('newType', $type->value);
+})->with(AddonType::cases());
 
 test('an add on can be opened from a link', function () {
     app(Dockyard::class)->createAddon(AddonType::Postgres, 'Main DB');

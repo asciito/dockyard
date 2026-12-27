@@ -43,6 +43,12 @@ test('each documented colour pair meets its contrast minimum in both themes', fu
     }
 });
 
+test('the accent is the same in both themes', function () {
+    $colours = cssColours();
+
+    expect($colours['dark']['accent'])->toBe($colours['light']['accent']);
+});
+
 test('hover stands apart from every surface it is painted on in both themes', function () {
     $colours = cssColours();
     $rows = documentedTableRows(['Hover']);
