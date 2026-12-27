@@ -45,7 +45,7 @@ it('stops one service with the keyboard and takes the buttons away while it runs
 
     visit(route('projects.show', 'shop'))
         ->keys('[aria-label="Detener db"]', 'Enter')
-        ->assertSee('Deteniendo un servicio…')
+        ->assertSee('Deteniendo db…')
         ->assertScript(eventually("document.querySelector('[aria-label=\"Detener web\"]') === null"), true)
         ->assertNoJavaScriptErrors();
 

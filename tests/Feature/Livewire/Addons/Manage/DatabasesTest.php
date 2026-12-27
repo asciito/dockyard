@@ -5,6 +5,7 @@ use App\Dockyard\Docker\Docker;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
+use App\Dockyard\Operations\Operations;
 use App\Livewire\Addons\Index;
 use App\Livewire\Addons\Manage\Databases;
 use App\Models\Addon;
@@ -124,6 +125,7 @@ test('creating a database launches an operation of the add on', function (string
         ->assertDispatched(Index::CHANGED);
 
     $this->assertOperationLaunched(OperationKey::addon('db'), $command);
+    expect(app(Operations::class)->state(OperationKey::addon('db'))->target)->toBe('shop');
 })->with([
     'the add-on user' => ['', ['dockyard:db', '--', 'create', 'db', 'shop']],
     'another user' => ['shop_app', ['dockyard:db', '--user=shop_app', '--', 'create', 'db', 'shop']],
@@ -183,6 +185,7 @@ test('removing a database asks first and says what happens to its user', functio
     $component->call('remove')->assertSet('confirmingRemove', false)->assertDispatched(Index::CHANGED);
 
     $this->assertOperationLaunched(OperationKey::addon('db'), ['dockyard:db', '--', 'remove', 'db', 'shop']);
+    expect(app(Operations::class)->state(OperationKey::addon('db'))->target)->toBe('shop');
 })->with([
     'its user goes too' => [null, 'con su usuario shop_app'],
     'another database uses its user' => ['blog', 'Su usuario shop_app se conserva'],

@@ -173,7 +173,7 @@ class Databases extends Section
 
     private function operateOnDatabase(OperationLabel $label, string $database, ?string $username = null): void
     {
-        $this->operate(OperationKey::addon($this->addon), $label, OperationRequest::databaseCommand($this->addon, $database, $label, $username));
+        $this->operate(OperationKey::addon($this->addon), $label, OperationRequest::databaseCommand($this->addon, $database, $label, $username), target: $database);
         $this->dispatch(Index::CHANGED);
     }
 

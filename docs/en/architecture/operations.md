@@ -47,9 +47,9 @@ Every operation has a key. There can only be one operation running per key: a pr
 
 ## Labels
 
-`OperationLabel` is an enum with one English sentence per operation (“Starting”, “Issuing the certificate”…). That sentence is what is stored in the state and the key it is translated with when shown, through `lang/es.json`. `translated()` returns the translation.
+`OperationLabel` is an enum with one English sentence per operation (“Starting”, “Issuing the certificate”…). That sentence is what is stored in the state and the key it is translated with when shown, through `lang/es.json`. `translated()` returns the translation. An operation on a single service of a project or a single database of an add-on also keeps its name (`target`), and `translated()` names it: “Stopping queue”, “Creating the database blog”.
 
-`outcome()` gives the outcome sentence, with the subject: “Started shop”, “Could not start shop”. The system notification uses it (see [When it finishes](#when-it-finishes)). The sentences are in [content.md](../design/content.md#system-notifications).
+`outcome()` gives the outcome sentence, with the subject: “Started shop”, “Could not start shop”, “Stopped queue of shop”. Without `target`, as in a state an earlier version wrote, it says “a service” or “a database”. The system notification uses it (see [When it finishes](#when-it-finishes)). The sentences are in [content.md](../design/content.md#system-notifications).
 
 ## How it is launched
 
@@ -123,6 +123,7 @@ The `Dockyard` methods that can take minutes carry the `#[Slow]` attribute: Dock
 | `successful`, `message` | The outcome, when it finishes. The message is stored as an English template with its parameters (`Support\Message`), so the interface reads it in its language when showing it and the CLI, in English (see [translations](../guides/translations.md#domain-messages)) |
 | `cancelled` | Whether it was cancelled; a cancelled one neither succeeded nor failed |
 | `warnings` | The [warnings](#warnings) of an operation that succeeded, like the message: one template per warning |
+| `target` | The service or the database it acts on, when it is a single one (`dispatch(target:)`) |
 | `step` | The step it is at, as a template, while it runs; only `launch` uses it, which receives it when launched (`dispatch(step:)`) and changes it with `Operations::step()`; it is cleared when it finishes |
 
 `OperationState::fromArray()` leaves out whatever it does not understand: a damaged file is read as if there were no operation.

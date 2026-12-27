@@ -207,7 +207,7 @@ class Overview extends Tab
         $rows = $this->containers(app(Dockyard::class)->status($this->project()));
 
         if (in_array($service, array_column($rows, 'service'), true)) {
-            $this->operateOnProject($label, OperationRequest::serviceCommand($this->slug, $service, $label));
+            $this->operateOnProject($label, OperationRequest::serviceCommand($this->slug, $service, $label), $service);
         }
     }
 

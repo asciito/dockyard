@@ -22,7 +22,7 @@
                     {{ $card['addon']->type->label() }} · {{ $card['addon']->version }}
                 </dock:text>
             </div>
-            <dock:status :state="$card['state']" :operation="$card['working']" />
+            <dock:status :state="$card['state']" :operation="$card['working']" class="max-w-2/3" />
         </div>
 
         <dl class="space-y-1">

@@ -215,15 +215,15 @@ Tres partes, en este orden, y las dos primeras en la misma frase:
 | Iniciando | Se inició shop | No se pudo iniciar shop | Started shop / Could not start shop |
 | Deteniendo | Se detuvo shop | No se pudo detener shop | Stopped / Could not stop |
 | Reiniciando | Se reinició shop | No se pudo reiniciar shop | Restarted / Could not restart |
-| Iniciando un servicio | Se inició un servicio de shop | No se pudo iniciar un servicio de shop | Started a service of shop / Could not start… |
-| Deteniendo un servicio | Se detuvo un servicio de shop | No se pudo detener un servicio de shop | Stopped a service of shop / Could not stop… |
-| Reiniciando un servicio | Se reinició un servicio de shop | No se pudo reiniciar un servicio de shop | Restarted a service of shop / Could not restart… |
+| Iniciando queue (un servicio) | Se inició queue de shop | No se pudo iniciar queue de shop | Started queue of shop / Could not start… |
+| Deteniendo queue (un servicio) | Se detuvo queue de shop | No se pudo detener queue de shop | Stopped queue of shop / Could not stop… |
+| Reiniciando queue (un servicio) | Se reinició queue de shop | No se pudo reiniciar queue de shop | Restarted queue of shop / Could not restart… |
 | Eliminando (proyecto) | — | No se pudo quitar shop | Could not remove shop |
 | Eliminando (complemento) | — | No se pudo eliminar mysql | Could not delete mysql |
 | Aplicando cambios | Se aplicaron los cambios en mysql | No se pudieron aplicar los cambios en mysql | Applied the changes to mysql / Could not apply… |
 | Reiniciando datos | Se reiniciaron los datos de mysql | No se pudieron reiniciar los datos de mysql | Reset the data of mysql / Could not reset… |
-| Creando una base de datos | Se creó una base de datos en mysql | No se pudo crear una base de datos en mysql | Created a database in mysql / Could not create… |
-| Eliminando una base de datos | Se eliminó una base de datos de mysql | No se pudo eliminar una base de datos de mysql | Deleted a database of mysql / Could not delete… |
+| Creando la base de datos blog | Se creó la base de datos blog en mysql | No se pudo crear la base de datos blog en mysql | Created the database blog in mysql / Could not create… |
+| Eliminando la base de datos blog | Se eliminó la base de datos blog de mysql | No se pudo eliminar la base de datos blog de mysql | Deleted the database blog of mysql / Could not delete… |
 | Emitiendo certificado | Se emitió el certificado de shop | No se pudo emitir el certificado de shop | Issued the certificate of shop / Could not issue… |
 | Regenerando certificado | Se regeneró el certificado de shop | No se pudo regenerar el certificado de shop | Regenerated… / Could not regenerate… |
 | Desactivando HTTPS | Se desactivó HTTPS en shop | No se pudo desactivar HTTPS en shop | Turned HTTPS off on shop / Could not turn… |

@@ -582,7 +582,7 @@ El estado de un proyecto o complemento como badge.
 | `state` | `running`, `partial`, `stopped`, `unknown`, `failed` |
 | `operation` | etiqueta de la operación en curso («Iniciando»), o nada |
 
-Con `operation`, gana la operación: badge `accent` con icono `loading` y el texto «<operación>…». Si no, el badge del mapa, con su punto y su palabra («En ejecución», «Parcial», «Detenido», «Docker no disponible», «Falló»).
+Con `operation`, gana la operación: badge `accent` con icono `loading` y el texto «<operación>…». La operación puede nombrar un servicio o una base de datos («Reiniciando queue»), así que se corta con «…» cuando no cabe y lleva el texto entero en `title`; en una fila, junto al nombre, la vista le pone un ancho máximo (`max-w-2/3` en las tarjetas). Si no, el badge del mapa, con su punto y su palabra («En ejecución», «Parcial», «Detenido», «Docker no disponible», «Falló»).
 
 ```blade
 <dock:status :state="$state" :operation="$operationLabel" />

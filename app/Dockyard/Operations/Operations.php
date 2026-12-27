@@ -66,13 +66,14 @@ class Operations
      * operation is recorded as failed, so the interface says why. $notify
      * marks an operation launched from the app: the supervisor announces
      * its result when the window is not in front. $step is the step it
-     * starts in, already there before its process runs. Returns whether it
-     * started the process; when the process cannot be started, the
-     * operation is recorded as failed.
+     * starts in, already there before its process runs. $target names the
+     * service or the database it works on, when it is only one. Returns
+     * whether it started the process; when the process cannot be started,
+     * the operation is recorded as failed.
      *
      * @param  non-empty-list<string>  $arguments  artisan command and arguments
      */
-    public function dispatch(OperationKey $key, OperationLabel $label, array $arguments, bool $notify = false, ?Message $step = null): bool
+    public function dispatch(OperationKey $key, OperationLabel $label, array $arguments, bool $notify = false, ?Message $step = null, ?string $target = null): bool
     {
         // Holding the lock while the state is written keeps two dispatches
         // of the same key from both starting a process.
@@ -80,7 +81,7 @@ class Operations
 
         if ($lock === null) {
             if (! $this->stored($key)->running) {
-                $this->write($key, OperationState::started($label)->finished(false, self::busy()));
+                $this->write($key, OperationState::started($label, target: $target)->finished(false, self::busy()));
             }
 
             return false;
@@ -89,7 +90,7 @@ class Operations
         try {
             $this->log->start($key, $label);
 
-            $state = OperationState::started($label, notify: $notify)->withStep($step);
+            $state = OperationState::started($label, notify: $notify, target: $target)->withStep($step);
             $this->write($key, $state);
 
             [$command, $rest] = [$arguments[0], array_slice($arguments, 1)];

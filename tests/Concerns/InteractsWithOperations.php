@@ -37,10 +37,10 @@ trait InteractsWithOperations
      * calls endOperationProcess(). It leaves what Operations::dispatch()
      * leaves once the process takes its lock.
      */
-    protected function startOperation(OperationKey $key, OperationLabel $label = OperationLabel::Starting): void
+    protected function startOperation(OperationKey $key, OperationLabel $label = OperationLabel::Starting, ?string $target = null): void
     {
         $paths = app(Paths::class);
-        $state = OperationState::started($label, getmypid() ?: null);
+        $state = OperationState::started($label, getmypid() ?: null, target: $target);
 
         $paths->ensure();
         PrivateFile::put($paths->log($key->fileName()), '['.now()->format('H:i:s')."] {$label->value}\n");
@@ -67,9 +67,9 @@ trait InteractsWithOperations
      *
      * @param  list<Message>  $warnings
      */
-    protected function finishedOperation(OperationKey $key, bool $successful, ?Message $message = null, array $warnings = [], OperationLabel $label = OperationLabel::Starting): void
+    protected function finishedOperation(OperationKey $key, bool $successful, ?Message $message = null, array $warnings = [], OperationLabel $label = OperationLabel::Starting, ?string $target = null): void
     {
-        $this->startOperation($key, $label);
+        $this->startOperation($key, $label, $target);
         app(Operations::class)->finish($key, $successful, $message, $warnings);
         $this->endOperationProcess($key);
     }

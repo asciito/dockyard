@@ -64,6 +64,14 @@ test('an operation that ended before the window heard of it is shown at once', f
         ->assertDispatched(Toast::EVENT, fn (string $event, array $params) => $params['text'] === 'Se inició el router');
 });
 
+test('the outcome of an operation on one service names the service and its project', function () {
+    $this->finishedOperation(OperationKey::project('shop'), true, label: OperationLabel::StoppingService, target: 'queue');
+
+    Livewire::test(OperationOutcomes::class)
+        ->dispatch(OperationOutcomes::OPERATION_STARTED, key: 'project:shop')
+        ->assertDispatched(Toast::EVENT, fn (string $event, array $params) => $params['text'] === 'Se detuvo queue de shop');
+});
+
 test('a cancelled operation shows nothing: its cancel already said so', function () {
     $this->cancellableOperation(OperationKey::project('shop'));
     $component = Livewire::test(OperationOutcomes::class)->dispatch(OperationOutcomes::OPERATION_STARTED, key: 'project:shop');

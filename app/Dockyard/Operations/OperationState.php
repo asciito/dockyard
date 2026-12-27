@@ -18,9 +18,11 @@ use Illuminate\Support\Carbon;
  * that still worked (warning()). Both are kept as templates, so they are read
  * in the language the interface has when it shows them. $step says what a
  * running operation is doing right now, for the operations that publish it
- * (the launch, for its layer); it goes when the operation ends.
+ * (the launch, for its layer); it goes when the operation ends. $target names
+ * the one thing it works on inside its subject: a service of the project or a
+ * database of the add-on.
  *
- * @phpstan-type StoredState array{running?: bool, label?: string, started_at?: string, pid?: int, notify?: bool, successful?: bool, cancelled?: bool, message?: array<string, mixed>, warnings?: list<array<string, mixed>>, finished_at?: string, step?: array<string, mixed>}
+ * @phpstan-type StoredState array{running?: bool, label?: string, started_at?: string, pid?: int, notify?: bool, successful?: bool, cancelled?: bool, message?: array<string, mixed>, warnings?: list<array<string, mixed>>, finished_at?: string, step?: array<string, mixed>, target?: string}
  */
 final class OperationState
 {
@@ -37,14 +39,15 @@ final class OperationState
         public readonly bool $cancelled = false,
         public readonly bool $notify = false,
         public readonly ?Message $step = null,
+        public readonly ?string $target = null,
     ) {}
 
     /**
      * The state of an operation that just started.
      */
-    public static function started(OperationLabel $label, ?int $pid = null, bool $notify = false): self
+    public static function started(OperationLabel $label, ?int $pid = null, bool $notify = false, ?string $target = null): self
     {
-        return new self(running: true, label: $label, startedAt: now(), pid: $pid, notify: $notify);
+        return new self(running: true, label: $label, startedAt: now(), pid: $pid, notify: $notify, target: $target);
     }
 
     /**
@@ -67,6 +70,7 @@ final class OperationState
             cancelled: ($stored['cancelled'] ?? false) === true,
             notify: ($stored['notify'] ?? false) === true,
             step: Message::fromArray($stored['step'] ?? null),
+            target: is_string($stored['target'] ?? null) ? $stored['target'] : null,
         );
     }
 
@@ -89,6 +93,7 @@ final class OperationState
             'warnings' => $this->warnings === [] ? null : array_map(fn (Message $warning) => $warning->toArray(), $this->warnings),
             'finished_at' => $this->finishedAt?->toIso8601String(),
             'step' => $this->step?->toArray(),
+            'target' => $this->target,
         ], fn (mixed $value) => $value !== null);
     }
 
@@ -97,7 +102,7 @@ final class OperationState
      */
     public function withPid(?int $pid): self
     {
-        return new self($this->running, $this->label, $this->startedAt, $pid, notify: $this->notify, step: $this->step);
+        return new self($this->running, $this->label, $this->startedAt, $pid, notify: $this->notify, step: $this->step, target: $this->target);
     }
 
     /**
@@ -105,7 +110,7 @@ final class OperationState
      */
     public function withStep(?Message $step): self
     {
-        return new self($this->running, $this->label, $this->startedAt, $this->pid, notify: $this->notify, step: $step);
+        return new self($this->running, $this->label, $this->startedAt, $this->pid, notify: $this->notify, step: $step, target: $this->target);
     }
 
     /**
@@ -115,7 +120,7 @@ final class OperationState
      */
     public function finished(bool $successful, ?Message $message = null, array $warnings = []): self
     {
-        return new self(false, $this->label, $this->startedAt, $this->pid, $successful, $message, $warnings, now(), notify: $this->notify);
+        return new self(false, $this->label, $this->startedAt, $this->pid, $successful, $message, $warnings, now(), notify: $this->notify, target: $this->target);
     }
 
     /**
@@ -123,7 +128,7 @@ final class OperationState
      */
     public function cancel(): self
     {
-        return new self(false, $this->label, $this->startedAt, $this->pid, finishedAt: now(), cancelled: true, notify: $this->notify);
+        return new self(false, $this->label, $this->startedAt, $this->pid, finishedAt: now(), cancelled: true, notify: $this->notify, target: $this->target);
     }
 
     /**
@@ -192,7 +197,7 @@ final class OperationState
      */
     public function labelText(?string $fallback = null): string
     {
-        return $this->label?->translated() ?? $fallback ?? __('Working');
+        return $this->label?->translated($this->target) ?? $fallback ?? __('Working');
     }
 
     private static function date(mixed $value): ?Carbon
