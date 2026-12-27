@@ -11,15 +11,16 @@ use InvalidArgumentException;
  * selected tab is in the Tab order; the arrow keys, Home and End move to
  * another tab and select it.
  *
- * `default` underlines the selected tab and scrolls sideways when the tabs
- * do not fit; `segmented` joins them like the segmented radio group, for
- * side panels.
+ * `default` underlines the selected tab; `segmented` joins them like the
+ * segmented radio group, for side panels. Both scroll sideways when the tabs
+ * do not fit, so the focus ring goes inside the tab: the list would clip it. A
+ * segmented list has a fixed height, without room for a scroll bar.
  */
 class Tabs extends Component
 {
     private const LISTS = [
         'default' => 'flex overflow-x-auto border-b border-subtle',
-        'segmented' => 'flex gap-0.5 rounded-lg bg-surface-sunken p-0.5',
+        'segmented' => 'flex scrollbar-none gap-0.5 overflow-x-auto rounded-lg bg-surface-sunken p-0.5',
     ];
 
     private const TABS = [
@@ -28,7 +29,7 @@ class Tabs extends Component
             'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full aria-selected:after:bg-accent',
         ],
         'segmented' => [
-            'flex-1 justify-center rounded-md px-3 focus-visible:focus-ring',
+            'flex-1 justify-center rounded-md px-3 focus-visible:focus-ring-inset',
             'aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-xs not-aria-selected:hover:bg-hover',
         ],
     ];

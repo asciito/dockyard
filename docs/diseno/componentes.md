@@ -779,7 +779,7 @@ Tablas de datos: contenedores, puertos, variables.
 | `table.rows` y `table.row` | — |
 | `table.cell` | `align` (`start`, `end`: números tabulares), `variant` (`default`: texto `muted`; `strong`: texto `ink` y peso 500, la celda que nombra la fila) |
 
-Cabeceras en `caption` con peso 500 y `muted`, sin partir; celdas en `body`; filas separadas por `subtle`, relleno `space-3`. La primera y la última celda no tienen relleno lateral, para alinearse con el contenido de alrededor; en un `card.body flush` toman el de la tarjeta. Tampoco hay relleno sobre las cabeceras ni bajo la última fila: la tabla empieza y acaba donde su contenido, y en una tarjeta el margen de arriba y el de abajo son el de la tarjeta. Las cifras van alineadas a la derecha (`align="end"`). Las filas no cambian de fondo al pasar el puntero: no son pulsables.
+Cabeceras en `caption` con peso 500 y `muted`, sin partir; celdas en `body`; filas separadas por `subtle`, relleno `space-3`. La primera y la última celda no tienen relleno lateral, para alinearse con el contenido de alrededor; en un `card.body flush` toman el de la tarjeta. Tampoco hay relleno sobre las cabeceras ni bajo la última fila: la tabla empieza y acaba donde su contenido, y en una tarjeta el margen de arriba y el de abajo son el de la tarjeta. El contenedor que desplaza recorta lo que sale de él, así que llega 4 px más allá de la tabla, sin moverla, para que se vea entero el anillo de foco de un botón en el borde o en la última fila; la vista no añade nada. Las cifras van alineadas a la derecha (`align="end"`). Las filas no cambian de fondo al pasar el puntero: no son pulsables.
 
 ```blade
 <dock:table label="Contenedores">
@@ -808,7 +808,7 @@ Pestañas dentro de una vista (detalle de un proyecto, panel de un complemento).
 | `tab` | `name` (obligatorio y único en el grupo), `icon`, slot con el texto y, si hace falta, un `state-dot` o un `badge` |
 | `tab.panel` | `name` (obligatorio). Se pinta oculto y Alpine muestra el de la pestaña activa, así que un render de Livewire no cambia el panel a la vista |
 
-En `default`: texto `muted`, la activa en `ink` con una línea de 2 px en `accent` debajo; hover en `ink`. Si no caben, desplazan en horizontal.
+En `default`: texto `muted`, la activa en `ink` con una línea de 2 px en `accent` debajo; hover en `ink`. En las dos variantes, si no caben, desplazan en horizontal dentro de la lista, que recorta lo que sale: por eso el anillo de foco va por dentro de la pestaña (`focus-ring-inset`). `segmented` tiene el alto del tamaño, sin sitio para una barra de desplazamiento, así que no la muestra.
 
 ```blade
 <dock:tab.group wire:model.live="tab">
@@ -824,7 +824,7 @@ En un `flyout`, con las pestañas en la cabecera fija y los paneles en el cuerpo
 
 **Uso:** el grupo es un ámbito de Alpine que envuelve toda la vista: sus nombres internos empiezan por `tab` (`selectedTab`, `isTabSelected`…), así que la vista no usa variables de Alpine con esos nombres. Con `x-model`, la variable no puede llamarse `selectedTab`. Los ids de pestañas y paneles salen del `id` del grupo o, si no tiene, de su enlace (`wire:model`, `x-model` o `name`) como los de los controles, y no cambian entre renders de Livewire (el foco se queda en la pestaña).
 
-**Accesibilidad:** patrón de pestañas de WAI-ARIA: `role="tablist"`, `tab` con `aria-selected` y `aria-controls`, `tabpanel` con `aria-labelledby`. Foco itinerante: solo la pestaña activa está en el orden de tabulación; ← y → cambian de pestaña (activación automática), Inicio y Fin van a los extremos. Un punto dentro de una pestaña lleva texto oculto («, operación en curso»).
+**Accesibilidad:** patrón de pestañas de WAI-ARIA: `role="tablist"`, `tab` con `aria-selected` y `aria-controls`, `tabpanel` con `aria-labelledby`. Foco itinerante: solo la pestaña activa está en el orden de tabulación; ← y → cambian de pestaña (activación automática), Inicio y Fin van a los extremos, y la lista desplaza hasta que la pestaña se ve entera. Un punto dentro de una pestaña lleva texto oculto («, operación en curso»).
 
 ### `breadcrumbs`
 

@@ -91,6 +91,8 @@ registerAlpineData('dockTabGroup', () => ({
 
         event.preventDefault();
         tab.focus();
+        // The focus alone does not scroll to a tab that is already half in view.
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         this.selectTab(tab.dataset.dockTab);
     },
 }));

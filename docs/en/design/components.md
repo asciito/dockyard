@@ -779,7 +779,7 @@ Data tables: containers, ports, variables.
 | `table.rows` and `table.row` | — |
 | `table.cell` | `align` (`start`, `end`: tabular numbers), `variant` (`default`: `muted` text; `strong`: `ink` text and weight 500, the cell that names the row) |
 
-Headers in `caption` with weight 500 and `muted`, without wrapping; cells in `body`; rows separated by `subtle`, `space-3` padding. The first and last cells have no side padding, to line up with the surrounding content; in a `card.body flush` they take the card's. There is no padding above the headers or below the last row either: the table starts and ends where its content does, and in a card the top and bottom margins are the card's. Figures are aligned to the right (`align="end"`). Rows don't change background on hover: they are not clickable.
+Headers in `caption` with weight 500 and `muted`, without wrapping; cells in `body`; rows separated by `subtle`, `space-3` padding. The first and last cells have no side padding, to line up with the surrounding content; in a `card.body flush` they take the card's. There is no padding above the headers or below the last row either: the table starts and ends where its content does, and in a card the top and bottom margins are the card's. The container that scrolls clips what leaves it, so it reaches 4 px past the table, without moving it, to show the whole focus ring of a button at the edge or in the last row; the view adds nothing. Figures are aligned to the right (`align="end"`). Rows don't change background on hover: they are not clickable.
 
 ```blade
 <dock:table label="Containers">
@@ -808,7 +808,7 @@ Tabs inside a view (a project's detail, an add-on's panel).
 | `tab` | `name` (required and unique in the group), `icon`, a slot with the text and, if needed, a `state-dot` or a `badge` |
 | `tab.panel` | `name` (required). It is drawn hidden and Alpine shows the active tab's, so a Livewire render doesn't change the panel on screen |
 
-In `default`: `muted` text, the active one in `ink` with a 2 px `accent` line below; hover in `ink`. If they don't fit, they scroll horizontally.
+In `default`: `muted` text, the active one in `ink` with a 2 px `accent` line below; hover in `ink`. In both variants, if they don't fit, they scroll horizontally inside the list, which clips what leaves it: that is why the focus ring goes inside the tab (`focus-ring-inset`). `segmented` has the height of the size, with no room for a scroll bar, so it shows none.
 
 ```blade
 <dock:tab.group wire:model.live="tab">
@@ -824,7 +824,7 @@ In a `flyout`, with the tabs in the fixed header and the panels in the scrolling
 
 **Usage:** the group is an Alpine scope that wraps the whole view: its internal names start with `tab` (`selectedTab`, `isTabSelected`…), so the view doesn't use Alpine variables with those names. With `x-model`, the variable can't be called `selectedTab`. The ids of tabs and panels come from the group's `id` or, without one, from its binding (`wire:model`, `x-model` or `name`) like those of the controls, and don't change between Livewire renders (focus stays on the tab).
 
-**Accessibility:** the WAI-ARIA tabs pattern: `role="tablist"`, `tab` with `aria-selected` and `aria-controls`, `tabpanel` with `aria-labelledby`. Roving focus: only the active tab is in the tab order; ← and → switch tabs (automatic activation), Home and End go to the ends. A dot inside a tab carries hidden text (“, operation in progress”).
+**Accessibility:** the WAI-ARIA tabs pattern: `role="tablist"`, `tab` with `aria-selected` and `aria-controls`, `tabpanel` with `aria-labelledby`. Roving focus: only the active tab is in the tab order; ← and → switch tabs (automatic activation), Home and End go to the ends, and the list scrolls until the whole tab is in view. A dot inside a tab carries hidden text (“, operation in progress”).
 
 ### `breadcrumbs`
 

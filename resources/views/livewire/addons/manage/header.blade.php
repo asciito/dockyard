@@ -43,19 +43,11 @@
     </dock:button>
 </div>
 
-{{-- The four sections of a database do not fit at 200 % zoom: they scroll sideways, with room for the focus ring. --}}
-<div class="-m-1 overflow-x-auto p-1">
-    <dock:tabs
-        variant="segmented"
-        size="sm"
-        :label="__('Sections of :name', ['name' => $model->name])"
-        class="w-max min-w-full"
-    >
-        <dock:tab name="connection" icon="key">{{ __('Connection') }}</dock:tab>
-        @if ($model->type->isDatabase())
-            <dock:tab name="databases" icon="circle-stack">{{ __('Databases') }}</dock:tab>
-        @endif
-        <dock:tab name="settings" icon="adjustments-horizontal">{{ __('Settings') }}</dock:tab>
-        <dock:tab name="logs" icon="command-line">{{ __('Log') }}</dock:tab>
-    </dock:tabs>
-</div>
+<dock:tabs variant="segmented" size="sm" :label="__('Sections of :name', ['name' => $model->name])">
+    <dock:tab name="connection" icon="key">{{ __('Connection') }}</dock:tab>
+    @if ($model->type->isDatabase())
+        <dock:tab name="databases" icon="circle-stack">{{ __('Databases') }}</dock:tab>
+    @endif
+    <dock:tab name="settings" icon="adjustments-horizontal">{{ __('Settings') }}</dock:tab>
+    <dock:tab name="logs" icon="command-line">{{ __('Log') }}</dock:tab>
+</dock:tabs>

@@ -98,7 +98,17 @@ it('keeps every section of a database within reach at 200 % zoom', function () {
         ->resize(480, 640)
         ->assertVisible('dialog[open]')
         ->assertScript('(() => { const panel = document.querySelector(\'dialog[open][data-variant="flyout"]\'); return panel.scrollWidth <= panel.clientWidth; })()', true)
-        ->click('[role="tab"]:has-text("Registro")')
+        ->keys('[role="tab"]:has-text("Bases de datos")', 'End')
         ->assertSee('Actividad')
+        ->assertScript('(() => { const tab = document.activeElement.getBoundingClientRect(); const list = document.activeElement.parentElement.getBoundingClientRect(); return tab.left >= list.left && tab.right <= list.right; })()', true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the whole focus ring of the buttons in the last row of a table', function () {
+    app(Dockyard::class)->createAddon(AddonType::MySql, 'Main DB', ports: []);
+
+    visit(route('addons.index', ['addon' => 'main-db', 'panel' => 'databases']))
+        ->assertVisible('dialog[open]')
+        ->assertScript(showsItsWholeFocusRing('[aria-label="Abrir la base de datos dockyard en TablePlus"]'), true)
         ->assertNoJavaScriptErrors();
 });
