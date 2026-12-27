@@ -29,8 +29,8 @@ final class NodeServices
     /** The Node images, whose default user is root. */
     private const IMAGE = '/^(?:docker\.io\/)?(?:library\/)?node(?:[:@]|$)/';
 
-    /** The commands of the drafts (ComposeTemplate). */
-    private const COMMAND = '/^(?:corepack enable && )?(?:npm|pnpm|yarn) install && (?:exec )?(?:npm run|pnpm run|yarn) dev(?: -- --host 0\.0\.0\.0 --port \d+)?$/';
+    /** The commands of the drafts (ComposeTemplate), also of earlier versions, which put a `--` for every package manager. */
+    private const COMMAND = '/^(?:corepack enable && )?(?:npm|pnpm|yarn) install && (?:exec )?(?:npm run|pnpm run|yarn) dev(?:(?: --)? --host 0\.0\.0\.0 --port \d+)?$/';
 
     /** What a service needs to have as the draft left it. */
     private const DECISIVE = ['image', 'build', 'command', 'entrypoint', 'user'];
@@ -136,7 +136,9 @@ final class NodeServices
     /**
      * `corepack enable` writes next to itself, in a folder of root's: the
      * same command with its links in /tmp, or null when it does not use it.
-     * `$$` is a `$` that Compose does not read as a variable of its own.
+     * `$$` is a `$` that Compose does not read as a variable of its own. The
+     * `--` of an earlier draft goes: pnpm and Yarn 2 or later hand it over to
+     * Vite, which then ignores its options and only listens on localhost.
      *
      * @return list<string>|null
      */
@@ -146,7 +148,11 @@ final class NodeServices
             return null;
         }
 
-        return ['sh', '-c', str_replace('corepack enable &&', 'corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH &&', $script)];
+        return ['sh', '-c', str_replace(
+            ['corepack enable &&', ' -- --host'],
+            ['corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH &&', ' --host'],
+            $script,
+        )];
     }
 
     /**

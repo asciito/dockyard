@@ -81,13 +81,18 @@ test('a folder dockyard has no draft for is refused', function (array $files) {
     'node without vite' => [['package.json' => '{"dependencies":{"express":"^4"}}']],
 ]);
 
-test('vite listens on every interface of the container', function () {
-    $path = $this->projectFolder('shop', ['package.json' => '{"devDependencies":{"vite":"^6"}}', 'pnpm-lock.yaml' => '']);
+// pnpm and Yarn 2 or later hand a `--` over to Vite, which then ignores what follows it.
+test('vite listens on every interface of the container', function (array $lockfile, string $command) {
+    $path = $this->projectFolder('shop', ['package.json' => '{"devDependencies":{"vite":"^6"}}', ...$lockfile]);
 
     $compose = Yaml::parse($this->templates->render((new ProjectDetector)->detect($path), $path));
 
-    expect($compose['services']['app']['command'])->toBe('sh -c "corepack enable && pnpm install && pnpm run dev -- --host 0.0.0.0 --port 5173"');
-});
+    expect($compose['services']['app']['command'])->toBe("sh -c \"{$command} --host 0.0.0.0 --port 5173\"");
+})->with([
+    'npm' => [[], 'npm install && npm run dev --'],
+    'pnpm' => [['pnpm-lock.yaml' => ''], 'corepack enable && pnpm install && pnpm run dev'],
+    'yarn' => [['yarn.lock' => ''], 'corepack enable && yarn install && yarn dev'],
+]);
 
 test('every draft runs the image its table gives the stack, pinned to an exact version', function (array $files, string $language, ?string $series) {
     $path = $this->projectFolder('shop', $files);

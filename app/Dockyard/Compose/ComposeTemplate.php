@@ -125,7 +125,7 @@ final class ComposeTemplate
     {
         $port = $stack->defaultPort ?? 5173;
         $packageManager = $this->packageManager($path);
-        $command = "sh -c \"{$packageManager['install']} && {$packageManager['dev']} -- --host 0.0.0.0 --port {$port}\"";
+        $command = "sh -c \"{$packageManager['install']} && {$packageManager['dev']}{$packageManager['separator']} --host 0.0.0.0 --port {$port}\"";
 
         return ['stub' => 'vite', 'values' => [
             'image' => $this->image('node', $stack->nodeVersion),
@@ -146,16 +146,18 @@ final class ComposeTemplate
     }
 
     /**
-     * The install and dev commands of the project's package manager.
+     * The install and dev commands of the project's package manager, and
+     * what goes between the latter and the options for the script: npm needs
+     * a `--`, which pnpm and Yarn 2 or later would hand over to the script.
      *
-     * @return array{install: string, dev: string}
+     * @return array{install: string, dev: string, separator: string}
      */
     private function packageManager(string $path): array
     {
         return match (true) {
-            is_file("{$path}/pnpm-lock.yaml") => ['install' => 'corepack enable && pnpm install', 'dev' => 'pnpm run dev'],
-            is_file("{$path}/yarn.lock") => ['install' => 'corepack enable && yarn install', 'dev' => 'yarn dev'],
-            default => ['install' => 'npm install', 'dev' => 'npm run dev'],
+            is_file("{$path}/pnpm-lock.yaml") => ['install' => 'corepack enable && pnpm install', 'dev' => 'pnpm run dev', 'separator' => ''],
+            is_file("{$path}/yarn.lock") => ['install' => 'corepack enable && yarn install', 'dev' => 'yarn dev', 'separator' => ''],
+            default => ['install' => 'npm install', 'dev' => 'npm run dev', 'separator' => ' --'],
         };
     }
 
