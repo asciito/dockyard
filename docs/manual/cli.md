@@ -30,7 +30,7 @@ La mayoría de las órdenes actúan sobre el proyecto de la carpeta en la que es
 | `up`, `down`, `restart`, `rename`, `update`, `service`, `unlink`, `secure`, `unsecure`, `apply`, `cancel`, `autostart`, `snapshot` | El [slug](../glosario.md#slug) que indiques o, si no indicas ninguno, el de la carpeta actual |
 | `exec`, `artisan`, `shell`, `compose`, `ps`, `logs` | Solo el de la carpeta actual: no aceptan slug |
 | `composer`, `node`, `npm`, `npx`, `tool` | La carpeta actual, registrada o no; si está dentro de un proyecto, el proyecto (ver [Herramientas](#herramientas)) |
-| `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `trust`, `untrust`, `config`, `doctor` | Ninguno |
+| `list`, `router`, `teardown`, `addon`, `db`, `volumes`, `ca`, `trust`, `untrust`, `config`, `doctor` | Ninguno |
 
 Dockyard nunca busca un proyecto por el nombre de la carpeta: una carpeta que se llama igual que un proyecto pero no es la suya no cuenta. Fuera de un proyecto registrado, la orden falla y te pide `dockyard link`.
 
@@ -74,6 +74,7 @@ Cómo funciona por dentro: [arquitectura/cli.md](../arquitectura/cli.md).
 | `dockyard compose {args?*}` | Ejecuta cualquier orden de `docker compose` sobre el proyecto de la carpeta actual, con la configuración que añade Dockyard. |
 | `dockyard router {action=status}` | Muestra el estado del router o lo inicia (`up`), lo detiene (`down`), lo recarga (`reload`) o vuelve a escribir su configuración (`sync`). |
 | `dockyard addon {action=list} {addon?*} --name= --tag= --port= --start --purge --force --json` | Lista, muestra, crea, inicia, detiene o reinicia complementos, reinicia sus datos o los elimina. |
+| `dockyard db {action=list} {addon?} {database?} --user= --password --force --json` | Lista, crea o elimina las [bases de datos](complementos.md#varias-bases-de-datos) de los complementos de MySQL, MariaDB y PostgreSQL. |
 | `dockyard teardown` | Detiene todos los proyectos, los complementos y el router ([teardown](../glosario.md#teardown)). |
 | `dockyard volumes {action=list} {volume?*} --all --force --json` | Lista los [volúmenes sin dueño](../glosario.md#volumen-sin-dueno) o los borra con sus datos. |
 | `dockyard ca {action=create} --no-trust --force` | Crea la [CA local](../glosario.md#ca-local) y pide a macOS y a Firefox que confíen en ella; también `trust`, `untrust`, `rotate` y `remove`. |
@@ -91,7 +92,7 @@ Qué hace cada orden en detalle está en la página de su tema:
 - Registrar, nombre, servicios y puertos: [proyectos](proyectos.md).
 - HTTPS y la CA local: [HTTPS y dominios](https-y-dominios.md).
 - Directivas de Caddy (`apply`): [personalización](personalizacion.md#directivas-de-caddy).
-- Complementos (`addon`): [complementos](complementos.md).
+- Complementos (`addon`): [complementos](complementos.md); sus bases de datos (`db`): [varias bases de datos](complementos.md#varias-bases-de-datos).
 - Volúmenes sin dueño (`volumes`): [datos y respaldo](datos-y-respaldo.md#volúmenes-sin-dueño).
 - Ajustes (`config`): [ajustes](ajustes.md).
 - Comprobaciones (`doctor`): [primer uso](primer-uso.md#las-comprobaciones).
@@ -153,6 +154,7 @@ dockyard node -v              # node -v
 | `snapshot` | `thumb` |
 | `list` | `ls`, `status` |
 | `addon` | `addons` |
+| `db` | `databases` |
 | `exec` | `x` |
 | `artisan` | `art` |
 | `compose` | `dc` |
@@ -168,7 +170,7 @@ Y estos atajos, que no son órdenes propias:
 | `dockyard composer`, `node`, `npm`, `npx` | `dockyard tool composer`, `tool node`, `tool npm`, `tool npx` |
 | `dockyard ps`, `dockyard logs` | `dockyard compose ps`, `dockyard compose logs` |
 
-Las acciones de `dockyard addon` tienen también los suyos: `ls` (`list`), `add` (`create`), `start` (`up`), `stop` (`down`) y `rm` (`remove`). Los de `dockyard volumes` son `ls` y `rm`, `dockyard service` acepta `ls` y `dockyard config` acepta `ls`.
+Las acciones de `dockyard addon` tienen también los suyos: `ls` (`list`), `add` (`create`), `start` (`up`), `stop` (`down`) y `rm` (`remove`). Los de `dockyard db` son `ls`, `add` y `rm`, los de `dockyard volumes`, `ls` y `rm`, `dockyard service` acepta `ls` y `dockyard config` acepta `ls`.
 
 ## Lo que borra pregunta antes
 
@@ -176,6 +178,7 @@ Estas órdenes borran datos que no se recuperan, así que te dicen qué se pierd
 
 - `unlink` de un proyecto con [compose generado](../glosario.md#compose-generado): borra también sus volúmenes e imágenes. Con `--keep-running` no borra nada ni pregunta.
 - `addon reset` y `addon remove --purge`.
+- `db remove`.
 - `volumes remove`.
 - `ca rotate` y `ca remove`.
 
@@ -194,7 +197,8 @@ Estas órdenes aceptan `--json` para usarlas en scripts:
 | Orden | Con `--json` |
 |---|---|
 | `list` | Los proyectos y su estado |
-| `addon list`, `addon show` | Los complementos, o la conexión y las credenciales de uno |
+| `addon list`, `addon show` | Los complementos, o la conexión y las credenciales de uno, con su administrador y sus bases de datos |
+| `db` (`list`) | Las bases de datos y sus usuarios, sin contraseñas |
 | `service` (`list`) | Los servicios del proyecto, cómo se enrutan y si los detuviste tú |
 | `volumes` (`list`) | Los volúmenes sin dueño |
 | `config list`, `config get` | Los ajustes, o uno |

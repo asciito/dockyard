@@ -13,6 +13,7 @@ use Illuminate\Contracts\Process\InvokedProcess;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
+use SensitiveParameter;
 
 /**
  * The docker CLI as a process: which binary, with which environment and for
@@ -141,17 +142,18 @@ class DockerProcess
     /**
      * Run docker with $args, from the user's home unless $cwd is given. A
      * command that fails does not throw (check the result); one that runs
-     * past $timeout seconds does. $env is laid over env().
+     * past $timeout seconds does. $env is laid over env(), and $input goes
+     * to its standard input.
      *
      * @param  list<string>  $args
      * @param  array<string, string|false>  $env
      *
      * @throws DockyardException when it times out
      */
-    public function run(array $args, ?string $cwd = null, int $timeout = 120, ?callable $output = null, array $env = []): ProcessResult
+    public function run(array $args, ?string $cwd = null, int $timeout = 120, ?callable $output = null, array $env = [], #[SensitiveParameter] ?string $input = null): ProcessResult
     {
         try {
-            return $this->process($args, $cwd, $timeout, $output, $env);
+            return $this->process($args, $cwd, $timeout, $output, $env, $input);
         } catch (ProcessTimedOutException) {
             throw DockyardException::timedOut('docker '.implode(' ', $args), $timeout);
         }
@@ -163,11 +165,12 @@ class DockerProcess
      *
      * @throws ProcessTimedOutException
      */
-    private function process(array $args, ?string $cwd, int $timeout, ?callable $output = null, array $env = []): ProcessResult
+    private function process(array $args, ?string $cwd, int $timeout, ?callable $output = null, array $env = [], #[SensitiveParameter] ?string $input = null): ProcessResult
     {
         return Process::path($cwd ?? HomeDirectory::user())
             ->env([...$this->env(), ...$env])
             ->timeout($timeout)
+            ->input($input)
             ->run([$this->binary(), ...$args], ProgressWriter::forProcess($output));
     }
 

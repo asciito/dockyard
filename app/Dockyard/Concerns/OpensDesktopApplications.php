@@ -2,6 +2,7 @@
 
 namespace App\Dockyard\Concerns;
 
+use App\Dockyard\Addons\DatabaseLogin;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Host\DatabaseClient;
 use App\Dockyard\Host\DesktopApplication;
@@ -54,14 +55,15 @@ trait OpensDesktopApplications
 
     /**
      * Open the add-on in the database client, which connects right away.
-     * False when the client did not open it: it is not installed.
+     * False when the client did not open it: it is not installed. $login as
+     * in ManagesAddons::addonConnection().
      *
      * @throws DockyardException when the client does not open add-ons of its type
      */
-    public function openInDatabaseClient(Addon $addon): bool
+    public function openInDatabaseClient(Addon $addon, ?DatabaseLogin $login = null): bool
     {
         $client = $this->databaseClient();
-        $url = $this->addons->clientUrl($addon, $client)
+        $url = $this->addons->clientUrl($addon, $client, $login)
             ?? throw new DockyardException(':client does not open :type add-ons.', ['client' => $client->label(), 'type' => $addon->type->label()]);
 
         return $this->host->openWith($client->application(), $url);

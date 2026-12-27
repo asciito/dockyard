@@ -30,7 +30,7 @@ Most subcommands act on the project of the folder you are in. You don't need to 
 | `up`, `down`, `restart`, `rename`, `update`, `service`, `unlink`, `secure`, `unsecure`, `apply`, `cancel`, `autostart`, `snapshot` | The [slug](../glossary.md#slug) you give or, if you give none, the current folder's |
 | `exec`, `artisan`, `shell`, `compose`, `ps`, `logs` | Only the current folder's: they don't accept a slug |
 | `composer`, `node`, `npm`, `npx`, `tool` | The current folder, registered or not; inside a project, the project (see [Tools](#tools)) |
-| `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `trust`, `untrust`, `config`, `doctor` | None |
+| `list`, `router`, `teardown`, `addon`, `db`, `volumes`, `ca`, `trust`, `untrust`, `config`, `doctor` | None |
 
 Dockyard never looks up a project by the folder's name: a folder with the same name as a project that isn't that project's folder doesn't count. Outside a registered project, the subcommand fails and asks you for `dockyard link`.
 
@@ -74,6 +74,7 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard compose {args?*}` | Runs any `docker compose` subcommand on the current folder's project, with the configuration Dockyard adds. |
 | `dockyard router {action=status}` | Shows the router's status or starts it (`up`), stops it (`down`), reloads it (`reload`) or writes its configuration again (`sync`). |
 | `dockyard addon {action=list} {addon?*} --name= --tag= --port= --start --purge --force --json` | Lists, shows, creates, starts, stops or restarts add-ons, resets their data or deletes them. |
+| `dockyard db {action=list} {addon?} {database?} --user= --password --force --json` | Lists, creates or removes the [databases](add-ons.md#several-databases) of the MySQL, MariaDB and PostgreSQL add-ons. |
 | `dockyard teardown` | Stops all projects, the add-ons and the router ([teardown](../glossary.md#teardown)). |
 | `dockyard volumes {action=list} {volume?*} --all --force --json` | Lists the [leftover volumes](../glossary.md#volumen-sin-dueno) or deletes them with their data. |
 | `dockyard ca {action=create} --no-trust --force` | Creates the [local CA](../glossary.md#ca-local) and asks macOS and Firefox to trust it; also `trust`, `untrust`, `rotate` and `remove`. |
@@ -91,7 +92,7 @@ What each subcommand does in detail is on the page for its topic:
 - Registering, name, services and ports: [projects](projects.md).
 - HTTPS and the local CA: [HTTPS and domains](https-and-domains.md).
 - Caddy directives (`apply`): [customization](customization.md#caddy-directives).
-- Add-ons (`addon`): [add-ons](add-ons.md).
+- Add-ons (`addon`): [add-ons](add-ons.md); their databases (`db`): [several databases](add-ons.md#several-databases).
 - Leftover volumes (`volumes`): [data and backup](data-and-backup.md#leftover-volumes).
 - Settings (`config`): [settings](settings.md).
 - Checks (`doctor`): [first run](first-run.md#the-checks).
@@ -153,6 +154,7 @@ dockyard node -v              # node -v
 | `snapshot` | `thumb` |
 | `list` | `ls`, `status` |
 | `addon` | `addons` |
+| `db` | `databases` |
 | `exec` | `x` |
 | `artisan` | `art` |
 | `compose` | `dc` |
@@ -168,7 +170,7 @@ And these shortcuts, which aren't subcommands of their own:
 | `dockyard composer`, `node`, `npm`, `npx` | `dockyard tool composer`, `tool node`, `tool npm`, `tool npx` |
 | `dockyard ps`, `dockyard logs` | `dockyard compose ps`, `dockyard compose logs` |
 
-The `dockyard addon` actions have their own too: `ls` (`list`), `add` (`create`), `start` (`up`), `stop` (`down`) and `rm` (`remove`). Those of `dockyard volumes` are `ls` and `rm`, `dockyard service` accepts `ls`, and `dockyard config` accepts `ls`.
+The `dockyard addon` actions have their own too: `ls` (`list`), `add` (`create`), `start` (`up`), `stop` (`down`) and `rm` (`remove`). Those of `dockyard db` are `ls`, `add` and `rm`, those of `dockyard volumes`, `ls` and `rm`, `dockyard service` accepts `ls`, and `dockyard config` accepts `ls`.
 
 ## Anything that deletes asks first
 
@@ -176,6 +178,7 @@ These subcommands delete data that can't be recovered, so they tell you what wil
 
 - `unlink` of a project with a [generated compose file](../glossary.md#compose-generado): it also deletes its volumes and images. With `--keep-running` it deletes nothing and doesn't ask.
 - `addon reset` and `addon remove --purge`.
+- `db remove`.
 - `volumes remove`.
 - `ca rotate` and `ca remove`.
 
@@ -194,7 +197,8 @@ These subcommands accept `--json` for use in scripts:
 | Subcommand | With `--json` |
 |---|---|
 | `list` | The projects and their status |
-| `addon list`, `addon show` | The add-ons, or one's connection and credentials |
+| `addon list`, `addon show` | The add-ons, or one's connection and credentials, with its administrator and its databases |
+| `db` (`list`) | The databases and their users, without passwords |
 | `service` (`list`) | The project's services, how they are routed and whether you stopped them |
 | `volumes` (`list`) | The leftover volumes |
 | `config list`, `config get` | The settings, or one of them |

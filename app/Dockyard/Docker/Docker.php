@@ -13,6 +13,7 @@ use Closure;
 use Illuminate\Contracts\Process\InvokedProcess;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Sleep;
+use SensitiveParameter;
 
 /**
  * The only door to the docker CLI. It says what to ask Docker and what the
@@ -143,21 +144,21 @@ class Docker
      * Run `docker compose` for a project. Several files are merged in order
      * (the project's file, then Dockyard's override). With no files and no
      * $cwd, Compose works by the Compose project name alone (see
-     * FILELESS_FOLDER).
+     * FILELESS_FOLDER). $input goes to its standard input.
      *
      * @param  string|list<string>|null  $files
      * @param  list<string>  $args
      */
-    public function compose(string $composeProject, string|array|null $files, array $args, ?string $cwd = null, ?callable $output = null, int $timeout = 1800): ProcessResult
+    public function compose(string $composeProject, string|array|null $files, array $args, ?string $cwd = null, ?callable $output = null, int $timeout = 1800, #[SensitiveParameter] ?string $input = null): ProcessResult
     {
         $files = array_values(array_filter((array) $files));
         $args = [...$this->composeBase($composeProject, $files, $cwd), ...$args];
 
         if ($files === [] && $cwd === null) {
-            return $this->process->run($args, self::FILELESS_FOLDER, $timeout, $output, self::FILELESS_ENVIRONMENT);
+            return $this->process->run($args, self::FILELESS_FOLDER, $timeout, $output, self::FILELESS_ENVIRONMENT, $input);
         }
 
-        return $this->run($args, $cwd ?? dirname($files[0]), $timeout, $output);
+        return $this->process->run($args, $cwd ?? dirname($files[0]), $timeout, $output, input: $input);
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Console\Commands\Concerns\ConfirmsDestructiveActions;
 use App\Console\Commands\Concerns\ReadsPortOption;
 use App\Console\Summary;
 use App\Dockyard\Addons\AddonType;
+use App\Dockyard\Addons\DatabaseLogin;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Operations\OperationKey;
@@ -88,9 +89,9 @@ class AddonCommand extends DockyardCommand
     }
 
     /**
-     * How to connect to the add-on, as its Connection tab shows it: from
-     * other containers and from the Mac, with its credentials in clear and
-     * the `.env` block of each.
+     * How to connect to the add-on: from other containers and from the Mac,
+     * with its credentials in clear and the `.env` block of each and, in a
+     * database, as its administrator and to each database created in it.
      */
     private function show(Dockyard $dockyard): void
     {
@@ -99,6 +100,8 @@ class AddonCommand extends DockyardCommand
         $fromMac = $dockyard->addonConnectionFromMac($addon);
         $web = $dockyard->addonWebUrl($addon);
         $credentials = array_intersect_key($addon->credentials ?? [], $addon->type->connectionFields());
+        $administrator = $dockyard->addonAdministrator($addon);
+        $databases = $dockyard->addonDatabases($addon)->reject->isInitial()->map->login()->values();
 
         if ($this->wantsJson()) {
             $this->json([
@@ -110,6 +113,8 @@ class AddonCommand extends DockyardCommand
                 'web' => $web,
                 'network' => $this->connectionJson($fromContainers),
                 'mac' => $this->connectionJson($fromMac),
+                'administrator' => $administrator === null ? null : $this->loginJson($dockyard, $addon, $administrator),
+                'databases' => $databases->map(fn (DatabaseLogin $login) => $this->loginJson($dockyard, $addon, $login)),
             ]);
 
             return;
@@ -127,6 +132,38 @@ class AddonCommand extends DockyardCommand
 
         $this->showConnection("From containers (the {$dockyard->sharedNetwork()} network)", $fromContainers);
         $this->showConnection('From your Mac (127.0.0.1 only)', $fromMac);
+
+        if ($administrator !== null) {
+            $this->showLogin($dockyard, $addon, 'Administrator (every right on every database)', $administrator);
+        }
+
+        foreach ($databases as $login) {
+            $this->showLogin($dockyard, $addon, "Database {$login->database}", $login);
+        }
+    }
+
+    private function showLogin(Dockyard $dockyard, Addon $addon, string $title, DatabaseLogin $login): void
+    {
+        $this->newLine();
+        $this->line("  <fg=yellow>{$title}</>");
+        $this->components->twoColumnDetail('User', $login->username);
+        $this->components->twoColumnDetail('Password', $login->password);
+        $this->components->twoColumnDetail('URL from containers', (string) $dockyard->addonConnection($addon, $login)->url);
+        $this->components->twoColumnDetail('URL from your Mac', (string) $dockyard->addonConnectionFromMac($addon, $login)->url);
+    }
+
+    /**
+     * @return array{database: string, username: string, password: string, network_url: string|null, mac_url: string|null}
+     */
+    private function loginJson(Dockyard $dockyard, Addon $addon, DatabaseLogin $login): array
+    {
+        return [
+            'database' => $login->database,
+            'username' => $login->username,
+            'password' => $login->password,
+            'network_url' => $dockyard->addonConnection($addon, $login)->url,
+            'mac_url' => $dockyard->addonConnectionFromMac($addon, $login)->url,
+        ];
     }
 
     private function showConnection(string $title, ConnectionDetails $connection): void

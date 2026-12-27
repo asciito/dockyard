@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
 /**
@@ -68,6 +69,17 @@ final class Addon extends Model
                 throw new InvalidArgumentException("[{$key}] is not a valid add-on key.");
             }
         });
+    }
+
+    /**
+     * The databases Dockyard created in it, by name; the one in its
+     * credentials, which it creates on its own, is not among them.
+     *
+     * @return HasMany<AddonDatabase, $this>
+     */
+    public function databases(): HasMany
+    {
+        return $this->hasMany(AddonDatabase::class)->orderBy('name')->chaperone();
     }
 
     public static function findByKey(string $key): ?self

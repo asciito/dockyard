@@ -119,6 +119,7 @@ Ni su SMTP ni su interfaz web piden contraseña. Cualquier contenedor de la red 
 - Se guardan en claro en la [base del registro](../glosario.md#base-del-registro), `dockyard.sqlite` (`0600`), y en el compose de cada complemento, `addons/<nombre>/compose.yml` (`0600`). No se cifran: Compose las necesita en claro en ese compose, así que cifrarlas en la base no protegería nada más.
 - Las bases de datos y RustFS las reciben como variables de entorno, y Redis como argumento. Quien pueda usar Docker las ve con `docker inspect`.
 - Abrir un complemento en el cliente de base de datos pasa a macOS una dirección con la contraseña: se ve en la lista de procesos (`ps`) mientras se abre.
+- Las contraseñas de los usuarios que creas con `dockyard db` se guardan igual, en claro en la base del registro. Al crearlos viajan por la entrada estándar, no como argumentos ni en el log de la operación.
 
 Son credenciales de desarrollo, aleatorias para cada complemento y publicadas solo en `127.0.0.1`.
 

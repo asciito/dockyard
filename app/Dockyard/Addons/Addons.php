@@ -7,7 +7,9 @@ use App\Dockyard\Host\DatabaseClient;
 use App\Dockyard\Support\ConnectionDetails;
 use App\Dockyard\Support\ContainerStatus;
 use App\Models\Addon;
+use App\Models\AddonDatabase;
 use Illuminate\Support\Collection;
+use SensitiveParameter;
 
 /**
  * Entry point for add-ons: each one is its own Compose project
@@ -24,6 +26,7 @@ class Addons
         private readonly AddonAllocator $allocator,
         private readonly AddonCompose $compose,
         private readonly AddonConnection $connections,
+        private readonly AddonDatabases $databases,
     ) {}
 
     /** @return Collection<string, Addon> */
@@ -102,7 +105,8 @@ class Addons
 
     /**
      * Delete the data volume and start again from an empty one: the
-     * credentials in Dockyard are applied to the new database.
+     * credentials in Dockyard are applied to the new database, and the
+     * databases Dockyard created in it are forgotten with their data.
      */
     public function reset(string $key, ?callable $output = null): Addon
     {
@@ -136,24 +140,75 @@ class Addons
     }
 
     /**
-     * How to connect from other containers on the shared network.
+     * How to connect from other containers on the shared network, as $login
+     * instead of the add-on's own user when given.
      */
-    public function connection(Addon $addon): ConnectionDetails
+    public function connection(Addon $addon, ?DatabaseLogin $login = null): ConnectionDetails
     {
-        return $this->connections->connection($addon);
+        return $this->connections->connection($addon, $login);
     }
 
     /**
-     * How to connect from the Mac itself, through the published port.
+     * How to connect from the Mac itself, through the published port, as
+     * $login instead of the add-on's own user when given.
      */
-    public function connectionFromMac(Addon $addon): ConnectionDetails
+    public function connectionFromMac(Addon $addon, ?DatabaseLogin $login = null): ConnectionDetails
     {
-        return $this->connections->connectionFromMac($addon);
+        return $this->connections->connectionFromMac($addon, $login);
     }
 
-    public function clientUrl(Addon $addon, DatabaseClient $client): ?string
+    public function clientUrl(Addon $addon, DatabaseClient $client, ?DatabaseLogin $login = null): ?string
     {
-        return $this->connections->clientUrl($addon, $client);
+        return $this->connections->clientUrl($addon, $client, $login);
+    }
+
+    /**
+     * The database an add-on starts with and the ones Dockyard created in
+     * it; none when it is not a database.
+     *
+     * @return Collection<int, AddonDatabase>
+     */
+    public function databases(Addon $addon): Collection
+    {
+        return $this->databases->all($addon);
+    }
+
+    /**
+     * Refuse what createDatabase() would refuse without asking the server.
+     *
+     * @throws DockyardException
+     */
+    public function assertCanCreateDatabase(string $key, string $database, ?string $username = null, #[SensitiveParameter] ?string $password = null): void
+    {
+        $this->databases->assertCanCreate($key, $database, $username, $password);
+    }
+
+    public function createDatabase(string $key, string $database, ?string $username = null, #[SensitiveParameter] ?string $password = null): AddonDatabase
+    {
+        return $this->databases->create($key, $database, $username, $password);
+    }
+
+    /**
+     * The database removeDatabase() would remove.
+     *
+     * @throws DockyardException when it would refuse
+     */
+    public function assertCanRemoveDatabase(string $key, string $database): AddonDatabase
+    {
+        return $this->databases->assertCanRemove($key, $database);
+    }
+
+    /**
+     * Whether removing the database removes its user too.
+     */
+    public function removesDatabaseUser(AddonDatabase $database): bool
+    {
+        return $this->databases->removesUser($database);
+    }
+
+    public function removeDatabase(string $key, string $database): void
+    {
+        $this->databases->remove($key, $database);
     }
 
     public function webUrl(Addon $addon): ?string

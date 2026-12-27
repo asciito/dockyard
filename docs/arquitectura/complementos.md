@@ -70,13 +70,38 @@ La base y el compose llevan las credenciales en claro (Compose las necesita así
 
 ## Conectarse
 
-[`AddonConnection`](../../app/Dockyard/Addons/AddonConnection.php) da las dos formas de llegar al complemento que la sección «Conexión» del panel muestra: `connection()` desde otros contenedores y `connectionFromMac()` desde el Mac. Cada una es un `ConnectionDetails` con el host, el puerto, la URL de conexión y las variables del `.env`, que `dotenv()` da ya como líneas del archivo. `dockyard addon show` imprime los mismos `ConnectionDetails`. Lo que ve el usuario (hosts, puertos, el bloque `.env` y los clientes que abren cada tipo) está en el manual: [Conectar un proyecto](../manual/complementos.md#conectar-un-proyecto) y [Abrir en un cliente de base de datos](../manual/complementos.md#abrir-en-un-cliente-de-base-de-datos).
+[`AddonConnection`](../../app/Dockyard/Addons/AddonConnection.php) da las dos formas de llegar al complemento que la sección «Conexión» del panel muestra: `connection()` desde otros contenedores y `connectionFromMac()` desde el Mac. Cada una es un `ConnectionDetails` con el host, el puerto, la URL de conexión y las variables del `.env`, que `dotenv()` da ya como líneas del archivo. `dockyard addon show` imprime los mismos `ConnectionDetails` y los del administrador y de cada base de datos. Lo que ve el usuario (hosts, puertos, el bloque `.env` y los clientes que abren cada tipo) está en el manual: [Conectar un proyecto](../manual/complementos.md#conectar-un-proyecto) y [Abrir en un cliente de base de datos](../manual/complementos.md#abrir-en-un-cliente-de-base-de-datos).
 
 Cualquier contenedor conectado a la red `dockyard` llega con `<nombre>:<puerto>`, esté registrado en Dockyard o no. De un proyecto registrado, el [override](../glosario.md#override) solo conecta a esa red el servicio web y los servicios con `dockyard.host` o `dockyard.vite` (ver [compose.md](compose.md#el-override-de-dockyard)); otro servicio que necesite el complemento (una cola, un *worker*) tiene que añadirla en el [override personalizado](../glosario.md#override-personalizado), junto con `default` si no declaraba redes, para no salir de la red del proyecto.
 
 Las variables del bloque `.env` salen de `AddonType::dotenv()`, con los nombres de Laravel; la app lo resalta en local, como todo el código. Qué campos muestra cada tipo y cuáles se ocultan hasta que se piden lo deciden `AddonType::connectionFields()`, `AddonType::url()` y `AddonType::isSecret()`.
 
 El botón del [cliente de base de datos](../glosario.md#cliente-de-base-de-datos) arma la URL de conexión desde el Mac con las credenciales (`AddonConnection::clientUrl()`) y `Dockyard::openInDatabaseClient()` la abre con `open -a <cliente>`; devuelve `false` si el cliente no está instalado, y la app ofrece entonces su página de descarga. Qué tipos abre cada cliente lo dice `DatabaseClient::scheme()`: sin esquema para un tipo, no hay botón.
+
+### Como administrador y en cada base de datos
+
+`connection()`, `connectionFromMac()`, `clientUrl()` y `Dockyard::openInDatabaseClient()` aceptan un [`DatabaseLogin`](../../app/Dockyard/Addons/DatabaseLogin.php) (base, usuario y contraseña) para entrar con otro usuario que el del complemento. Lo dan `AddonType::administrator()` (`root` en MySQL y MariaDB; en PostgreSQL, el usuario del complemento, que es superusuario) y `AddonDatabase::login()`.
+
+## Las bases de datos de un complemento
+
+[`AddonDatabases`](../../app/Dockyard/Addons/AddonDatabases.php) crea y elimina bases de datos dentro de un complemento, y [`DatabaseServer`](../../app/Dockyard/Addons/DatabaseServer.php) ejecuta el SQL de cada motor como administrador, con el cliente de la propia imagen (`docker compose exec`). El complemento tiene que estar en marcha. Lo que ve el usuario está en el [manual](../manual/complementos.md#varias-bases-de-datos).
+
+| Paso | MySQL y MariaDB | PostgreSQL |
+|---|---|---|
+| Usuario, si es nuevo | `CREATE USER 'u'@'%' IDENTIFIED BY …` | `CREATE ROLE "u" LOGIN PASSWORD …` |
+| Base | ``CREATE DATABASE `b` `` | `CREATE DATABASE "b" OWNER "u"` |
+| Permisos | ``GRANT ALL PRIVILEGES ON `b`.* TO 'u'@'%'`` | `REVOKE ALL ON DATABASE "b" FROM PUBLIC` |
+| Eliminar | `DROP DATABASE`, y `DROP USER` o `REVOKE` | `DROP DATABASE … WITH (FORCE)` y `DROP ROLE` |
+
+- **Los nombres** pasan por `AddonRules` antes de ejecutar nada y, aun así, van entre las comillas de su motor. En el `GRANT` se escapa `_`, que MySQL y MariaDB leen como comodín: sin eso, los permisos sobre `my_shop` valdrían también para `my1shop`.
+- **Las contraseñas** van por la entrada estándar: la del administrador en la primera línea, que la shell del contenedor pasa al cliente en una variable de entorno, y la del usuario dentro del SQL. Nunca son un argumento. Del error se queda solo la línea que dice el motivo, con las contraseñas tapadas, porque el cliente de MariaDB repite la sentencia entera. PostgreSQL la escribiría en el log del contenedor al fallar, así que la sesión lo desactiva antes de crear el usuario.
+- **Se conecta a `127.0.0.1`**, no al socket: mientras la imagen prepara los datos, el servidor temporal solo escucha en el socket, y una base creada ahí podría perderse. Si aún no escucha, el error pide reintentar.
+- **Si un paso falla**, se deshace lo que creó esa llamada, en orden inverso, o se dice qué quedó. La fila se guarda al final. Un cliente que no responde en 60 segundos se da por fallido y el error avisa de que pudo hacerse.
+- **Eliminar se puede repetir.** Todo se borra con `IF EXISTS` y la fila se va al final, así que una eliminación a medias se termina volviendo a pedirla. MySQL y MariaDB conservan los permisos de una base borrada, por eso se retiran.
+
+La tabla `addon_databases` guarda lo que Dockyard creó. La base inicial no está en ella: `AddonDatabases::all()` la añade desde las credenciales. Si el usuario es el del complemento, la fila no guarda contraseña y sigue la del complemento. Reiniciar los datos borra las filas en cuanto el volumen ya no existe, aunque después no vuelva a iniciar; eliminar el complemento las borra con él, también cuando su volumen se conserva; cambiarle el nombre no las toca.
+
+Las credenciales que se cambian después de crear los datos dejan de valer dentro. MySQL y MariaDB rechazan entonces al administrador y el error lo dice. PostgreSQL acepta cualquier contraseña desde `127.0.0.1`, así que solo se nota si cambió el usuario.
 
 ## Consolas web
 
@@ -105,7 +130,7 @@ En el CLI, lo que borra datos pregunta antes (ver el [manual](../manual/cli.md#l
 
 ## Dónde cambia el código
 
-[`Addons`](../../app/Dockyard/Addons/Addons.php) es la entrada y solo delega: `AddonLifecycle` crea, edita, inicia, detiene y elimina; `AddonCompose` escribe el compose y el sitio y ejecuta `docker compose`; `AddonAllocator` elige nombres, claves y puertos libres; `AddonRules` dice qué valores se aceptan, y `AddonConnection`, cómo conectarse. Los nombres `dockyard-addon-*` y el del sitio salen solo del modelo `Addon`, que también tiene las consultas (`findByKey()`, `findByName()`, `allByName()`): no hay una clase de registro aparte. La interfaz y los comandos no usan `Addons`: llegan a los complementos por `Dockyard` (`createAddon()`, `addonStatus()`…, en el trait [`ManagesAddons`](../../app/Dockyard/Concerns/ManagesAddons.php)).
+[`Addons`](../../app/Dockyard/Addons/Addons.php) es la entrada y solo delega: `AddonLifecycle` crea, edita, inicia, detiene y elimina; `AddonCompose` escribe el compose y el sitio y ejecuta `docker compose`; `AddonAllocator` elige nombres, claves y puertos libres; `AddonRules` dice qué valores se aceptan; `AddonConnection`, cómo conectarse, y `AddonDatabases` crea y elimina las bases de datos de dentro. Los nombres `dockyard-addon-*` y el del sitio salen solo del modelo `Addon`, que también tiene las consultas (`findByKey()`, `findByName()`, `allByName()`): no hay una clase de registro aparte. La interfaz y los comandos no usan `Addons`: llegan a los complementos por `Dockyard` (`createAddon()`, `addonStatus()`…, en el trait [`ManagesAddons`](../../app/Dockyard/Concerns/ManagesAddons.php)).
 
 Un complemento cuenta en los choques de puertos de los proyectos ([compose.md](compose.md#puertos-del-equipo)): lo que se mueve es el puerto del proyecto, nunca el del complemento.
 

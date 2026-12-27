@@ -83,7 +83,7 @@ The credentials are stored in plain text on your Mac (see [security](security.md
 
 ## Connect a project
 
-Click the add-on's name or “Connection” on its card. The **Connection** tab has two views: “From containers” and “From your Mac”. Each one shows the host, the port, the credentials, the web console if there is one, and the connection URL, each value with its button to copy it. Passwords and the URL stay hidden until you click the eye. The MySQL and MariaDB root password doesn't show here: it is in **Settings**.
+Click the add-on's name or “Connection” on its card. The **Connection** tab has two views: “From containers” and “From your Mac”. Each one shows the host, the port, the credentials, the web console if there is one, and the connection URL, each value with its button to copy it. Passwords and the URL stay hidden until you click the eye. The MySQL and MariaDB root password doesn't show here: it is in **Settings** and in `dockyard addon show`.
 
 Below it is the `.env` block, ready to paste, with Laravel's variable names.
 
@@ -144,7 +144,29 @@ dockyard addon show mysql --json   # the same, as JSON
 dockyard addon list                # all of them, with their version, their ports and their status
 ```
 
-`addon show` gives the same as the Connection tab: both ways of connecting, each with its host, its port, its URL and its `.env` block.
+`addon show` gives the same as the Connection tab: both ways of connecting, each with its host, its port, its URL and its `.env` block. In a database it also gives how to get in as the administrator and into each of its [databases](#several-databases), with the user, the password and both URLs.
+
+### The administrator
+
+The administrator has every right on every database of the add-on. In MySQL and MariaDB it is `root`, with its own password. In PostgreSQL it is the add-on's user (`dockyard`), which the image creates as a superuser. Use it to manage the server, not to connect an app.
+
+## Several databases
+
+A MySQL, MariaDB or PostgreSQL add-on starts with one database. You can create more inside, one per project for example, without another container. For now, from the terminal and with the add-on running:
+
+```bash
+dockyard db create mysql shop               # the database shop, for the add-on's user
+dockyard db create mysql blog --user=blog   # the database blog, for the user blog
+dockyard db list mysql                      # the databases and their users; without a name, everyone's
+dockyard db remove mysql blog               # deletes the database with its data; asks first
+dockyard addon show mysql                   # the password and the URLs of each one
+```
+
+- **The user** gets every right on that database and on no other. Without `--user` it is the add-on's, which keeps its password. With `--user`, if the user is new, Dockyard creates it with a random password; with `--password` it asks you for one in the terminal, without showing it. If Dockyard already created it for another database, it only adds the rights and keeps its password.
+- **The names** follow the rules of the [credentials](#credentials), with the limit of each engine: 64 characters for a database and 32 for a user in MySQL, 64 for both in MariaDB and 63 in PostgreSQL.
+- **Nothing is overwritten.** If the database already exists, or the user exists and Dockyard didn't create it, it fails without changing anything. If a step fails halfway, it undoes what it did or says what remained.
+- **Removing a database** also deletes its user if Dockyard created it and no other database uses it. PostgreSQL first disconnects whoever is inside. The database the add-on starts with isn't removed this way: it goes with the data of the whole add-on. The ones you created with SQL don't appear in the list and can't be removed from here.
+- **If you changed the credentials** in Settings after the data was created, the server keeps the first ones and Dockyard can't get in as the administrator: the command fails and says so. Put the first ones back or reset the data.
 
 ## Web consoles
 
@@ -199,9 +221,9 @@ In the add-on's **Settings** tab you change the name (its host on the network), 
 
 ## Reset the data and delete
 
-**Reset data**, at the bottom of the Settings tab, deletes the add-on's volume with everything in it and starts it again empty, with the credentials it has in Dockyard. It asks first. It can't be undone.
+**Reset data**, at the bottom of the Settings tab, deletes the add-on's volume with everything in it, including the [databases](#several-databases) you created inside and their users, and starts it again empty, with the credentials it has in Dockyard. It asks first. It can't be undone.
 
-**Delete**, in the panel, stops it and deletes its container, its port and its configuration. The projects that use it can no longer reach it. The dialog has the “Delete the data too” checkbox:
+**Delete**, in the panel, stops it and deletes its container, its port and its configuration. The projects that use it can no longer reach it, and Dockyard forgets its credentials, those of its databases included. The dialog has the “Delete the data too” checkbox:
 
 - **Unchecked**, the volume stays in Docker. It becomes a [leftover volume](../glossary.md#volumen-sin-dueno): you see it and delete it in Settings (see [data and backup](data-and-backup.md#leftover-volumes)).
 - **Checked**, the volume is deleted with everything in it.
@@ -220,7 +242,7 @@ dockyard addon remove mysql --purge   # also deletes the data; asks first
 
 ## Limitations
 
-- **They can't be edited from the terminal.** The name, the version, the ports and the credentials are only changed in the app. `dockyard addon` creates, starts, stops, restarts, resets the data and deletes.
+- **They can't be edited from the terminal.** The name, the version, the ports and the credentials are only changed in the app. `dockyard addon` creates, starts, stops, restarts, resets the data and deletes, and `dockyard db` creates and removes [databases](#several-databases).
 - **Only on your Mac.** The ports are published on `127.0.0.1`. “Expose on the local network” doesn't reach them: it only affects the sites.
 - **Dockyard writes their configuration.** They don't accept a custom override or the engine's own configuration files (`my.cnf`, `postgresql.conf`…). Whatever you change by hand in their compose file is lost.
 - **Credentials don't change inside a database with data** (see [Credentials](#credentials)).

@@ -33,7 +33,7 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
 
 ```
 ~/.dockyard/
-  dockyard.sqlite                la base del registro: proyectos, sus servicios y complementos
+  dockyard.sqlite                la base del registro: proyectos, sus servicios, complementos y sus bases de datos
   dockyard.sqlite-wal, -shm      los crea SQLite mientras hay conexiones abiertas (modo WAL)
   dockyard.damaged-<fecha>.sqlite una base ilegible apartada al recuperar el registro
   locks/                         candados compartidos por la app y el CLI (el de migrar la base)
@@ -171,7 +171,7 @@ Aunque el CLI pudiera apuntar a la base de NativePHP (el script podría exportar
 
 ### Las tablas
 
-Tres tablas, cada una con su modelo de Eloquent en `app/Models`, que se conecta a la base del registro con el atributo `#[Connection('dockyard')]`:
+Cuatro tablas, cada una con su modelo de Eloquent en `app/Models`, que se conecta a la base del registro con el atributo `#[Connection('dockyard')]`:
 
 ```mermaid
 erDiagram
@@ -206,15 +206,23 @@ erDiagram
         json ports
         json credentials "en claro"
     }
+    addons ||--o{ addon_databases : tiene
+    addon_databases {
+        integer addon_id FK
+        string name "base de datos en el servidor"
+        string username "quien tiene los permisos"
+        string password "en claro; nula si es el usuario del complemento"
+    }
 ```
 
-Las tres llevan además `id`, `created_at` y `updated_at`.
+Las cuatro llevan además `id`, `created_at` y `updated_at`.
 
 | Tabla | Modelo | Qué guarda | Qué no se repite | Más detalle |
 |---|---|---|---|---|
 | `projects` | [`Project`](../../app/Models/Project.php) | Un proyecto: su identidad, su carpeta, con qué compose corre (`ComposeSource`), su [proyecto de Compose](../glosario.md#proyecto-de-compose) si no es el slug, HTTPS, si se inicia al abrir Dockyard (`start_on_launch`) y el [stack](../glosario.md#stack) detectado con su hora. | `slug` y `path` | [proyectos.md](proyectos.md#qué-se-guarda), [detección del stack](proyectos.md#detección-del-stack) |
 | `project_services` | [`ProjectService`](../../app/Models/ProjectService.php) | Lo que Dockyard sabe de cada servicio del compose: si es el servicio web y en qué puerto escucha, un subdominio extra, si es Vite, los puertos del equipo que liberó o cambió y de dónde sale esa configuración (`ServiceSource`: el usuario, las etiquetas `dockyard.*` o la detección, en ese orden de prioridad), y si el usuario lo detuvo a mano. Se borra con su proyecto. | El nombre dentro de un proyecto; un solo servicio web por proyecto | [proyectos.md](proyectos.md#qué-se-guarda) |
 | `addons` | [`Addon`](../../app/Models/Addon.php) | Un complemento: clave, nombre en la red, tipo, versión, puertos, credenciales en claro y si se inicia al abrir Dockyard (`start_on_launch`). | `key` y `name` | [complementos.md](complementos.md#una-instancia) |
+| `addon_databases` | [`AddonDatabase`](../../app/Models/AddonDatabase.php) | Una base de datos que Dockyard creó dentro de un complemento, con su usuario y, si también lo creó Dockyard, su contraseña en claro. Se borra con su complemento y al reiniciar sus datos. | El nombre dentro de un complemento | [complementos.md](complementos.md#las-bases-de-datos-de-un-complemento) |
 
 Lo que no se repite lo garantiza la base con índices únicos, así que tampoco dos procesos a la vez pueden registrar el mismo proyecto ni crear dos complementos con el mismo nombre. El de un solo servicio web es un [índice parcial](../glosario.md#indice-parcial) (`WHERE is_web = 1`), escrito en SQL porque el constructor de esquemas de Laravel no los tiene. Dos reglas no caben en un índice y las aplica el código: un nombre no se repite entre proyectos y complementos, y la carpeta se guarda normalizada (con [`FolderPath`](../../app/Dockyard/Support/FolderPath.php), ver [proyectos.md](proyectos.md#encontrar-el-proyecto-de-una-carpeta)).
 

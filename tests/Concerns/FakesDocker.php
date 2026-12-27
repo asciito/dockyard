@@ -9,6 +9,7 @@ use App\Dockyard\Projects\SiteChecks;
 use App\Dockyard\Runtime\Resources;
 use App\Dockyard\Support\FileLock;
 use App\Dockyard\Support\Message;
+use App\Models\Addon;
 use Closure;
 use Illuminate\Foundation\Application;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
@@ -34,6 +35,13 @@ trait FakesDocker
     private ?FileLock $dockerStatusLock = null;
 
     /**
+     * What fakeDatabaseServer() was asked to run, in order.
+     *
+     * @var list<string>
+     */
+    protected array $databaseStatements = [];
+
+    /**
      * Replace every process fake: `docker ps` lists $containers and each
      * pattern in $results answers its processes, first match first; any other
      * docker or colima command succeeds with no output. Any other program
@@ -52,6 +60,32 @@ trait FakesDocker
             $this->dockerCommand("'ps' '-a'*") => Process::result($this->dockerPsOutput($containers)),
             $this->dockerCommand() => Process::result(),
             $this->colimaCommand() => Process::result(),
+        ]);
+    }
+
+    /**
+     * Fake the running container of a database add-on. Its server has the
+     * users and databases of $existing, the add-on's own user unless told
+     * otherwise, and accepts every statement; $answer gives another result
+     * for the ones it wants. Each statement it runs goes to
+     * $this->databaseStatements, without the password that comes before it.
+     *
+     * @param  list<string>|null  $existing
+     * @param  (Closure(string): mixed)|null  $answer
+     */
+    protected function fakeDatabaseServer(Addon $addon, ?array $existing = null, ?Closure $answer = null): void
+    {
+        $existing ??= [$addon->credentials['username']];
+        $this->databaseStatements = [];
+
+        $this->fakeDocker([$addon->composeProjectName() => [$addon->type->value => 'running']], [
+            $this->dockerCommand("*'exec' '-T'*") => function (PendingProcess $process) use ($existing, $answer): mixed {
+                $statement = trim(explode("\n", (string) $process->input, 2)[1]);
+                $this->databaseStatements[] = $statement;
+                $count = array_any($existing, fn (string $name): bool => str_contains($statement, "= '{$name}'")) ? 1 : 0;
+
+                return ($answer === null ? null : $answer($statement)) ?? Process::result(str_starts_with($statement, 'SELECT count') ? "{$count}\n" : '');
+            },
         ]);
     }
 

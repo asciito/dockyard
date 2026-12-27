@@ -8,6 +8,7 @@ use App\Dockyard\Host\Host;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Slug;
 use App\Models\Addon;
+use SensitiveParameter;
 
 /**
  * What an add-on accepts as name, image tag, host port and credentials.
@@ -106,6 +107,59 @@ final class AddonRules
 
         if ($addon->type === AddonType::RustFs && strlen($addon->credentials['password']) < 8) {
             throw new DockyardException('The RustFS secret key needs at least 8 characters.');
+        }
+    }
+
+    /**
+     * The name of a database to create, in the characters of the add-on's
+     * own and with the length its engine takes. PostgreSQL would cut a
+     * longer name short without failing.
+     *
+     * @throws DockyardException
+     */
+    public function assertValidDatabase(AddonType $type, string $database): void
+    {
+        $this->assertValidValue('database', 'Database', $database, $type === AddonType::Postgres ? 63 : 64);
+    }
+
+    /**
+     * The name of a user to create, as assertValidDatabase().
+     *
+     * @throws DockyardException
+     */
+    public function assertValidDatabaseUser(AddonType $type, string $username): void
+    {
+        $this->assertValidValue('username', 'User', $username, match ($type) {
+            AddonType::MySql => 32,
+            AddonType::Postgres => 63,
+            default => 64,
+        });
+    }
+
+    /**
+     * @throws DockyardException
+     */
+    public function assertValidPassword(#[SensitiveParameter] string $password): void
+    {
+        $this->assertValidValue('password', 'Password', $password, 128);
+    }
+
+    private function assertValidValue(string $field, string $label, #[SensitiveParameter] string $value, int $length): void
+    {
+        if ($value === '') {
+            throw new DockyardException(self::missingCredential($label));
+        }
+
+        if (strlen($value) > $length) {
+            throw new DockyardException(match ($field) {
+                'database' => new Message('The database name can have :count characters at most.', ['count' => $length]),
+                'username' => new Message('The user can have :count characters at most.', ['count' => $length]),
+                default => new Message('The password can have :count characters at most.', ['count' => $length]),
+            });
+        }
+
+        if (! preg_match(self::CREDENTIAL_RULES[$field], $value)) {
+            throw new DockyardException(self::credentialHint($field));
         }
     }
 

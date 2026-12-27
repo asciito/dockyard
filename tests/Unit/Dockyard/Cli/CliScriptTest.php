@@ -90,6 +90,11 @@ test('doctor checks this Mac and check the current folder: one is no longer an a
         ->and(runCliScript($this->dir, 'check'))->toBe(['dockyard:check', $this->dir]);
 });
 
+test('the databases have their own order', function (string $order) {
+    expect(runCliScript($this->dir, $order, 'create', 'mysql', 'shop', '--user=shop'))->toBe(['dockyard:db', 'create', 'mysql', 'shop', '--user=shop'])
+        ->and(runCliScript($this->dir, 'help', $order))->toBe(['dockyard:db', '--help']);
+})->with(['db', 'databases']);
+
 test('the certificate authority and the settings have their own orders', function (array $arguments, array $artisan) {
     expect(runCliScript($this->dir, ...$arguments))->toBe($artisan);
 })->with([
