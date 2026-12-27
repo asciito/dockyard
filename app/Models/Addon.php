@@ -141,12 +141,6 @@ final class Addon extends Model
         return self::composeProjectNameFor($key).'-data';
     }
 
-    /** Service key inside the add-on's compose file. */
-    public function service(): string
-    {
-        return $this->type->value;
-    }
-
     public function image(): string
     {
         return $this->type->image($this->version);

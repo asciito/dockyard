@@ -1,0 +1,28 @@
+# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.
+name: dockyard-addon-redis-1
+services:
+  redis:
+    image: 'redis:1.2.3-alpine'
+    restart: 'no'
+    command:
+      - redis-server
+      - '--appendonly'
+      - 'yes'
+      - '--requirepass'
+      - 'p#ss: {w}0rd!'
+    ports:
+      - '127.0.0.1:41000:6379'
+    volumes:
+      - 'data:/data'
+    labels:
+      dev.dockyard.addon: redis
+    networks:
+      dockyard:
+        aliases:
+          - my-redis
+volumes:
+  data:
+    name: dockyard-addon-redis-1-data
+networks:
+  dockyard:
+    external: true

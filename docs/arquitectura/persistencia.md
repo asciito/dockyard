@@ -52,6 +52,8 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
   state/_ca.lock                 candado de quien crea la CA local, para que los demás esperen
   state/_router-start.lock       candado de un proyecto que inicia el router, para que los demás esperen
   state/_settings.lock           candado de quien guarda config.json, para que los demás esperen
+  state/_stubs.json              la huella de cada stub tal como lo publicó Dockyard
+  state/_stubs.lock              candado de quien publica los stubs, para que los demás esperen
   state/_machine-stopped         la máquina de Dockyard se detuvo a propósito
   logs/<operación>.log           log de una operación
   logs/watchdog.log              salida del watchdog
@@ -70,6 +72,7 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
   custom/<slug>.yml              el override del usuario
   custom/<slug>.caddy            las directivas de Caddy del usuario
   composes/<slug>.yml            compose generado
+  stubs/<área>/<nombre>.stub     las definiciones de los contenedores, para que el usuario las edite
   shell/laravel.sh               perfil de shell para proyectos Laravel (de resources/shell)
   colima/                        COLIMA_HOME de la máquina de Dockyard (modo administrado)
     _lima/                       su LIMA_HOME: el disco y la configuración de la máquina
@@ -98,6 +101,7 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
 | `state/_ca.lock` | `Certificates`, mientras falta la CA | Vacío; solo cuenta el `flock` | No hace falta | [https.md](https.md#mkcert-en-el-equipo) |
 | `state/_router-start.lock` | `Router::ensureRunning()` | Vacío; solo cuenta el `flock` | No hace falta | [router.md](router.md#arrancar-y-detener) |
 | `state/_settings.lock` | `Settings`, al guardar | Vacío; solo cuenta el `flock` | No hace falta | [Leer y escribir a la vez](#leer-y-escribir-a-la-vez) |
+| `state/_stubs.json` y `_stubs.lock` | `Stubs::publish()`, solo si cambia | Atómico; el candado, vacío | Sí, pero un stub distinto del de la app cuenta entonces como editado | [Los stubs publicados](#los-stubs-publicados) |
 | `state/_machine-stopped` | `ManagedColima::stop()`; la borran `start`, `create` y `delete` | Vacío | No hace falta | [entorno-de-contenedores.md](entorno-de-contenedores.md#qué-se-puede-hacer-con-ella) |
 | `logs/*.log` | `Operations` y el `>>` del shell | Añadiendo al final | No hace falta | [operaciones.md](operaciones.md#el-log) |
 | `router/compose.yml`, `Caddyfile`, Dockerfiles, `snapshot/`, `errors/` | `Router::writeFiles()`, solo los que cambian | Atómico, salvo el `Caddyfile`, en el mismo archivo | Sí, con `sync` o `router up` | [router.md](router.md) |
@@ -108,6 +112,7 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
 | `overrides/<slug>.yml` | `Dockyard`, cada vez que publica el proyecto (registrar, actualizar, iniciar, HTTPS) | Atómico | Sí, al iniciar el proyecto | [compose.md](compose.md#el-override-de-dockyard) |
 | `custom/<slug>.yml`, `custom/<slug>.caddy` | El usuario, en su editor. Dockyard solo los crea con una plantilla si faltan, los mueve al renombrar y los borra al quitar el proyecto | — | No | [compose.md](compose.md#override-personalizado), [router.md](router.md#directivas-personalizadas) |
 | `composes/<slug>.yml` | `Dockyard`, al registrar una carpeta sin compose y al guardar desde la pestaña Compose, después de validar el YAML | Atómico | No: el usuario lo puede haber editado | [compose.md](compose.md#compose-generado) |
+| `stubs/` | `Stubs::publish()`, los que faltan y los que cambiaron sin que el usuario los editara; el usuario, en su editor | Atómico | Los originales, sí; los editados, no | [Los stubs publicados](#los-stubs-publicados) |
 | `shell/laravel.sh` | `Dockyard`, solo si cambia | En el mismo archivo, `0644` | Sí, al publicar un proyecto Laravel | [compose.md](compose.md#el-override-de-dockyard) |
 | `colima/` | Colima y Lima, lanzados por `ManagedColima` | Lo deciden ellos | No: la máquina tiene dentro los contenedores, las imágenes y los volúmenes; solo se borra eliminándola | [entorno-de-contenedores.md](entorno-de-contenedores.md#modo-administrado) |
 | `docker/config.json` | `ManagedColima`, que solo añade `cliPluginsExtraDirs`; Colima, su contexto | Atómico, lo de Dockyard | Sí, al iniciar la máquina | [entorno-de-contenedores.md](entorno-de-contenedores.md#modo-administrado) |
@@ -431,6 +436,26 @@ El registro, los composes, los overrides, las credenciales y los logs llevan a m
 - **Los certificados** los escribe mkcert, que corre en el Mac y no en un contenedor, con sus propios permisos; los protege la carpeta `certs/` en `0700`.
 - **Los `.lock` de las operaciones y de las miniaturas** se crean vacíos con `PrivateFile::create()` al tomar el candado (`flock`).
 - **Los candados de `locks/`** los escribe la caché de Laravel con sus permisos normales: solo guardan un identificador de su dueño, y la carpeta es `0700`.
+
+## Los stubs publicados
+
+Las definiciones de los contenedores que usa Dockyard son [stubs](../glosario.md#stub): archivos `.stub` en [stubs/](../../stubs), con marcadores `{{ nombre }}`. [`Stubs`](../../app/Dockyard/Support/Stubs.php) los publica en `~/.dockyard/stubs` con las mismas carpetas y los lee: usa el publicado si existe y el de la app si no.
+
+| Carpeta | Qué define | Quién lo usa |
+|---|---|---|
+| `addons/` | El compose de cada tipo de complemento | [`AddonCompose`](complementos.md#su-compose) |
+| `compose/` | Los borradores para carpetas sin compose | [`ComposeTemplate`](compose.md#compose-generado) |
+| `router/` | El compose del router y el Dockerfile de la imagen de las miniaturas | [`RouterStack`](router.md#el-stack) |
+
+**Cuándo se publican.** Al abrir la app (`NativeAppServiceProvider::boot()`) y antes de cada comando `dockyard:*` (`DockyardCommand::execute()`), como la base del registro: el CLI puede correr antes que la app, o tras una actualización sin haberla abierto. Sin nada que hacer, `Stubs::publish()` solo lee los stubs, que son pocos y pequeños. Si algo falta o cambió, toma `state/_stubs.lock` y vuelve a mirar, así que dos procesos a la vez no se pisan. Si no se puede publicar, se anota en el log y Dockyard sigue con los suyos.
+
+**Qué se actualiza.** `state/_stubs.json` guarda el hash de cada stub tal como se publicó:
+
+- el que falta se publica, también si el usuario lo borró: así se vuelve al original;
+- el que conserva ese hash no se ha tocado y se sustituye por el de la versión nueva;
+- cualquier otro lo editó el usuario y no se toca nunca. Sin el manifiesto, uno distinto del de la app cuenta como editado. `dockyard doctor` lista los editados.
+
+**Rellenar un stub.** `render()` cambia los marcadores en una sola pasada, así que un valor que parezca un marcador se queda como está. Quien llama entrega cada valor ya seguro para su sitio: en los complementos, un escalar de YAML completo, con comillas si las necesita. Un stub que no se puede leer, al que le falta un marcador obligatorio, que tiene uno desconocido o que no da un compose válido lanza una `DockyardException` con su ruta y cómo volver al original. Ocurre antes de escribir nada. El error del YAML cita el stub, no los valores, que pueden ser contraseñas.
 
 ## Escrituras atómicas
 

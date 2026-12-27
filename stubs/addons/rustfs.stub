@@ -1,0 +1,32 @@
+name: {{ compose_project }}
+services:
+  rustfs:
+    image: {{ image }}
+    restart: 'no'
+    entrypoint:
+      - sh
+      - '-c'
+      - "mkdir -p /data/{{ bucket }} && exec /etc/rustfs/entrypoint.sh rustfs"
+    environment:
+      RUSTFS_ACCESS_KEY: {{ username }}
+      RUSTFS_SECRET_KEY: {{ password }}
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+    ports:
+      - '127.0.0.1:{{ main_port }}:9000'
+      - '127.0.0.1:{{ web_port }}:9001'
+    volumes:
+      - 'data:/data'
+    labels:
+      dev.dockyard.addon: rustfs
+    networks:
+      {{ network }}:
+        aliases:
+          - {{ name }}
+volumes:
+  data:
+    name: {{ volume }}
+networks:
+  {{ network }}:
+    external: true

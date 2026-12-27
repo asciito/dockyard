@@ -6,7 +6,7 @@ Lo que ve y puede cambiar quien usa la app está en el manual: [complementos](..
 
 ## El catálogo
 
-[`AddonType`](../../app/Dockyard/Addons/AddonType.php) describe cada tipo: su imagen, sus puertos, dónde guarda los datos, qué credenciales tiene y qué variables necesita una app para conectarse. Los puertos, las versiones y las credenciales de cada tipo están en el [catálogo del manual](../manual/complementos.md#el-catálogo).
+[`AddonType`](../../app/Dockyard/Addons/AddonType.php) describe cada tipo: su imagen, sus puertos, qué credenciales tiene y qué variables necesita una app para conectarse. Cómo corre su contenedor está en su [stub](../glosario.md#stub), en [stubs/addons](../../stubs/addons). Los puertos, las versiones y las credenciales de cada tipo están en el [catálogo del manual](../manual/complementos.md#el-catálogo).
 
 | Tipo | Imagen | Datos |
 |---|---|---|
@@ -56,13 +56,15 @@ En la app, la creación es una [operación](operaciones.md#claves) en segundo pl
 
 ## Su compose
 
-[`AddonCompose::write()`](../../app/Dockyard/Addons/AddonCompose.php) genera `~/.dockyard/addons/<clave>/compose.yml` cada vez que el complemento se crea, se edita, se inicia o se sincroniza. Se sobrescribe siempre: se edita desde la app, no a mano. Tiene un solo [servicio](../glosario.md#servicio):
+[`AddonCompose::write()`](../../app/Dockyard/Addons/AddonCompose.php) genera `~/.dockyard/addons/<clave>/compose.yml` a partir del stub de su tipo cada vez que el complemento se crea, se edita, se inicia o se sincroniza. Se sobrescribe siempre: se edita desde la app, no a mano; lo que se puede editar es el stub (ver [Los stubs publicados](persistencia.md#los-stubs-publicados)). Tiene un solo [servicio](../glosario.md#servicio):
 
 - la imagen de la versión elegida y `restart: "no"`, para que nada reviva tras el [teardown](../glosario.md#teardown);
 - el `entrypoint`, el comando y las variables de entorno del tipo;
 - los puertos publicados **solo en `127.0.0.1`**;
 - el volumen de datos con nombre (`dockyard-addon-<clave>-data`) en la carpeta de datos del tipo;
 - la red compartida con el nombre del complemento como alias.
+
+El stub puede prescindir de `{{ image }}`, para usar otra imagen; los demás marcadores son obligatorios, porque sin uno de ellos el complemento no sería lo que dice la app. Con un stub que no se puede usar no se crea, edita, reinicia ni restablece ningún complemento de ese tipo, y no se cambia ni se detiene nada; `sync` salta los suyos con un aviso. Detenerlos y eliminarlos no usa el stub.
 
 La base y el compose llevan las credenciales en claro (Compose las necesita así, y cifrarlas solo en la base no protegería nada), así que los dos tienen permisos `0600`. Lo que eso supone está en el [modelo de seguridad](../manual/seguridad.md#las-credenciales-de-los-complementos-se-ven).
 

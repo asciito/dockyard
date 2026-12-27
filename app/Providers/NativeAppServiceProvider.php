@@ -12,6 +12,7 @@ use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
+use App\Dockyard\Support\Stubs;
 use App\Events\OpenMainWindowClicked;
 use App\Events\QuitClicked;
 use App\Livewire\MenuBar\Panel as MenuBarPanel;
@@ -63,6 +64,10 @@ class NativeAppServiceProvider implements ProvidesPhpIni
         if ($readable) {
             rescue(fn () => $database->ensureMigrated());
         }
+
+        // The stubs of this version, for the ones the user did not edit. Without
+        // them Dockyard uses the ones it ships.
+        rescue(fn () => app(Stubs::class)->publish());
 
         // native:run copies the project's storage/ over the app's on every
         // launch, compiled views included, and the copies get a fresh date:

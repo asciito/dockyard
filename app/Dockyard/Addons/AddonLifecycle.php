@@ -185,6 +185,8 @@ final class AddonLifecycle
      */
     public function restart(string $key, ?callable $output = null): Addon
     {
+        // Before it stops: with a stub that cannot be used it would not start again.
+        $this->compose->assertCanWrite(Addon::findByKeyOrFail($key));
         $this->stop($key, $output);
 
         return $this->start($key, $output);
@@ -197,6 +199,7 @@ final class AddonLifecycle
     public function reset(string $key, ?callable $output = null): Addon
     {
         $addon = Addon::findByKeyOrFail($key);
+        $this->compose->assertCanWrite($addon);
         ProgressWriter::to($output)->line("Removing the data volume {$addon->volume()}…");
         $result = $this->compose->down($addon, 10, ['--volumes'], $output);
 
@@ -245,11 +248,16 @@ final class AddonLifecycle
     }
 
     /**
+     * Save the add-on, once its compose file can be written: a stub that
+     * cannot be used would leave it registered without one.
+     *
      * The database refuses a key or a name that another process took since
      * the rules checked them.
      */
     private function persist(Addon $addon): void
     {
+        $this->compose->assertCanWrite($addon);
+
         try {
             $addon->save();
         } catch (UniqueConstraintViolationException) {

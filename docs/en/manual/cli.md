@@ -198,7 +198,7 @@ These subcommands accept `--json` for use in scripts:
 | `service` (`list`) | The project's services and how they are routed |
 | `volumes` (`list`) | The leftover volumes |
 | `config list`, `config get` | The settings, or one of them |
-| `doctor` | The checks and their result |
+| `doctor` | The checks and their result, and the container definitions you edited |
 
 - **Only JSON on the output.** With `--json`, standard output carries only the JSON; warnings and errors go to standard error, so a script can read it as it is.
 - **Exit code.** 0 if everything went well; 1 if it failed, with an `ERROR` message that says why. With [several names](#several-at-once), 1 if any of them failed. Options are checked before anything runs: an invalid combination (for example `secure --off --regenerate`, `link --all` with `--https` and `--no-https`, an out-of-range port or a command with nothing to change) fails at once, even while the app is working on the same thing, and without touching anything. An unknown action fails and lists the ones that exist. `doctor` exits with 1 if any check fails; warnings don't count. `exec`, `artisan` and `compose` exit with the code of the command they run.

@@ -84,7 +84,7 @@ La carpeta de un test refleja la de la clase que prueba en `app/`, sea cual sea 
 | `tests/Browser` | Solo lo que necesita un navegador real (ver [Tests de navegador](#tests-de-navegador)). |
 | `tests/Screenshots` | Las capturas de la documentación; no pertenece a ninguna suite (ver [Capturas de la documentación](#capturas-de-la-documentación)). |
 | `tests/Concerns`, `tests/Support` | Los traits con los helpers de `Tests\TestCase` y las clases de apoyo; no son tests (ver [Helpers](#helpers)). |
-| `tests/Fixtures` | Archivos esperados: los Caddyfile generados (`caddy/`) y una [CA local](../glosario.md#ca-local) y un certificado de prueba (`certs/`, sin llaves privadas), una migración que este código no incluye (`migrations/`) y las miniaturas de demostración de las capturas (`thumbnails/`). |
+| `tests/Fixtures` | Archivos esperados: los Caddyfile generados (`caddy/`), el compose de cada complemento (`addons/`), el del router y el Dockerfile de las miniaturas (`router/`); y una [CA local](../glosario.md#ca-local) y un certificado de prueba (`certs/`, sin llaves privadas), una migración que este código no incluye (`migrations/`) y las miniaturas de demostración de las capturas (`thumbnails/`). |
 
 `tests/Feature/Dockyard/HostileInputTest.php` reúne las entradas hostiles (slugs que salen del home, nombres que rompen el Caddyfile o el YAML, rutas con comillas). Una entrada hostil nueva se añade ahí.
 

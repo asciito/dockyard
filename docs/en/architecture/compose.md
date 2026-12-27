@@ -134,7 +134,7 @@ For a folder without a compose file, `Dockyard::draftCompose()` prepares a draft
 
 There is only a draft for Laravel, WordPress and Vite. A folder without a compose file that is none of the three isn't registered: `LinkPreview::$needsCompose` marks it, the add dialog explains it and disables the button, and `dockyard link` and `dockyard check` fail with the same reason. With its own compose file it is registered like any other.
 
-[`ComposeTemplate`](../../../app/Dockyard/Compose/ComposeTemplate.php) chooses a template from [stubs/compose](../../../stubs/compose), which starts with the common header of `header.stub`:
+[`ComposeTemplate`](../../../app/Dockyard/Compose/ComposeTemplate.php) chooses a template from [stubs/compose](../../../stubs/compose), or the one the user edited in `~/.dockyard/stubs/compose` (see [The published stubs](persistence.md#the-published-stubs)), which starts with the common header of `header.stub`. A draft already saved doesn't change with its template:
 
 | Template | For |
 |---|---|

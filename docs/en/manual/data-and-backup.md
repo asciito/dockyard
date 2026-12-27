@@ -14,6 +14,7 @@ Broadly, inside there is:
 | The settings | `config.json` |
 | The [generated compose files](../glossary.md#compose-generado) | `composes/` |
 | Your customizations: each project's [custom override](../glossary.md#override-personalizado) and [Caddy directives](../glossary.md#directivas-personalizadas) | `custom/` |
+| The [container definitions](customization.md#the-container-definitions), which you can edit | `stubs/` |
 | The [local CA](../glossary.md#ca-local) and the certificates | `router/certs/` |
 | What Dockyard generates for the [router](../glossary.md#router), the overrides and the add-ons | `router/`, `overrides/`, `addons/` |
 | The state and the log of each [operation](../glossary.md#operacion) | `state/` and `logs/` |
@@ -60,7 +61,7 @@ Dockyard doesn't make copies on its own. What you need to keep is what can't be 
 - the registry database, `dockyard.sqlite`;
 - the settings, `config.json`;
 - the generated compose files, `composes/`;
-- your customizations, `custom/`;
+- your customizations, `custom/`, and `stubs/` if you edited any definition;
 - the local CA, `router/certs/ca/`.
 
 The rest (the router's sites, the overrides, the add-ons' compose files, the logs) Dockyard writes again from the database, and `cache/` is the [tools](cli.md#tools)' cache, downloaded again. The simplest thing is to copy the whole folder, except `colima/` and `cache/`.

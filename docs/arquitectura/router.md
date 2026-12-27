@@ -23,7 +23,7 @@ Detalles del servicio `caddy`:
 - **`restart: "no"`**: Docker no lo revive después del [teardown](../glosario.md#teardown).
 - **No confía en cabeceras `X-Forwarded-*`** de nadie: el Caddyfile no declara `trusted_proxies`.
 
-`Router::writeFiles()` vuelve a escribir los archivos del stack (el compose, el `Caddyfile`, el Dockerfile de `snapshot`, el script de captura y las plantillas de error) antes de cada acción, y solo toca los que cambiaron. `Router` arranca, detiene, recarga y valida; lo que genera viene de `RouterStack` (el compose, el Dockerfile y la imagen de `snapshot`), de `CaddyConfig` (el `Caddyfile`) y de `ErrorPages` (las páginas de error).
+`Router::writeFiles()` vuelve a escribir los archivos del stack (el compose, el `Caddyfile`, el Dockerfile de `snapshot`, el script de captura y las plantillas de error) antes de cada acción, y solo toca los que cambiaron. `Router` arranca, detiene, recarga y valida; lo que genera viene de `RouterStack` (el compose y el Dockerfile, de los [stubs](persistencia.md#los-stubs-publicados) de `stubs/router`, y la imagen de `snapshot`), de `CaddyConfig` (el `Caddyfile`) y de `ErrorPages` (las páginas de error). Todo se genera antes de escribir el primer archivo: un stub que no se puede usar deja los que había. Un cambio en el stub del compose llega al contenedor con el siguiente `router up`, y uno en el del Dockerfile, con la siguiente captura.
 
 ### La imagen de snapshot
 

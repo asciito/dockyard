@@ -9,6 +9,7 @@ Cómo ajustar lo que Dockyard hace con un [proyecto](../glosario.md#proyecto) m�
 | Variables, volúmenes o servicios extra, solo en tu Mac | [Override personalizado](#override-personalizado), `~/.dockyard/custom/<slug>.yml` |
 | Cabeceras, compresión, autenticación, rutas del sitio | [Directivas de Caddy](#directivas-de-caddy), `~/.dockyard/custom/<slug>.caddy` |
 | El compose de un proyecto que no tenía | [El compose generado](#el-compose-generado), en la pestaña Compose |
+| La imagen o la configuración de los complementos, del router o de las miniaturas, en todo Dockyard | [Las definiciones de los contenedores](#las-definiciones-de-los-contenedores), en `~/.dockyard/stubs` |
 
 Lo más habitual (servicio web, subdominios, puertos) se hace sin tocar archivos, desde la pestaña Servicios: ver [Proyectos](proyectos.md).
 
@@ -218,6 +219,22 @@ Si agregas una carpeta Laravel, WordPress o Vite sin compose, Dockyard genera un
 
 **Sus datos son de Dockyard.** Al quitar un proyecto con compose generado se borran también sus volúmenes (ver [Quitar un proyecto](proyectos.md#quitar-un-proyecto)). Volver a agregar la carpeta conserva el compose generado, con lo que le hayas cambiado.
 
+## Las definiciones de los contenedores
+
+No hace falta tocarlas para usar Dockyard. Son los [stubs](../glosario.md#stub) con los que crea sus contenedores, en `~/.dockyard/stubs`, por si quieres cambiar qué lleva una imagen o cómo corre un servicio:
+
+| Archivos | Qué definen | Tu cambio se aplica |
+|---|---|---|
+| `addons/<tipo>.stub` | El compose de los [complementos](complementos.md) de ese tipo | Al reiniciar el complemento |
+| `router/compose.stub` | El compose del router | Con `dockyard router up`, o al volver a abrir Dockyard |
+| `router/snapshot.Dockerfile.stub` | La imagen que hace las miniaturas | En la siguiente miniatura, que antes construye la imagen |
+| `compose/*.stub` | Los borradores para carpetas sin compose | En los proyectos que registres después; [los que ya tienes](#el-compose-generado) no cambian |
+
+- **Los marcadores.** Dockyard rellena lo que va entre llaves, como `{{ password }}`. En los complementos y en el compose del router tienen que seguir todos, salvo los de la imagen (`{{ image }}`, `{{ caddy_image }}`): cámbialos por otra imagen si quieres. No pongas comillas alrededor de un marcador que no las tenga: su valor ya las trae si las necesita.
+- **Las actualizaciones.** Una versión nueva de Dockyard actualiza los que no has tocado y respeta los que editaste, que ya no reciben sus cambios. `dockyard doctor` dice cuáles son.
+- **Volver al original.** Borra el archivo: Dockyard usa el suyo y lo vuelve a dejar ahí.
+- **Si algo está mal** (un marcador que falta, un YAML que no es válido), lo que use ese archivo no arranca y el error dice cuál es. Lo que ya estaba en marcha sigue igual.
+
 ## Lo que no se edita a mano
 
 Dockyard vuelve a escribir estos archivos cada vez que los necesita, así que cualquier cambio a mano se pierde:
@@ -227,4 +244,4 @@ Dockyard vuelve a escribir estos archivos cada vez que los necesita, así que cu
 | `~/.dockyard/router/` | La configuración del router: su compose, el `Caddyfile`, un sitio por proyecto en `sites/`, los certificados en `certs/`, las páginas de error y las miniaturas. |
 | `~/.dockyard/overrides/` | El override de Dockyard de cada proyecto, que lo conecta a la [red compartida](../glosario.md#red-compartida) y libera los puertos del router. |
 
-Puedes leerlos: la pestaña Compose muestra el override («Override de Dockyard») y la pestaña Caddy, el sitio («Configuración de Caddy»). Para cambiar algo, usa lo de esta página: tus archivos de `~/.dockyard/custom/` y el compose generado son los únicos que Dockyard nunca pisa. Qué más hay en la carpeta de datos está en [Datos y respaldo](datos-y-respaldo.md).
+Puedes leerlos: la pestaña Compose muestra el override («Override de Dockyard») y la pestaña Caddy, el sitio («Configuración de Caddy»). Para cambiar algo, usa lo de esta página: tus archivos de `~/.dockyard/custom/`, el compose generado y los stubs que edites son los únicos que Dockyard nunca pisa. Qué más hay en la carpeta de datos está en [Datos y respaldo](datos-y-respaldo.md).

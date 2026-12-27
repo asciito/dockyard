@@ -4,6 +4,8 @@ use App\Dockyard\Compose\ComposeInspector;
 use App\Dockyard\Compose\ComposeTemplate;
 use App\Dockyard\Detection\ProjectDetector;
 use App\Dockyard\Exceptions\DockyardException;
+use App\Dockyard\Support\Paths;
+use App\Dockyard\Support\Stubs;
 use Illuminate\Support\Arr;
 use Symfony\Component\Yaml\Yaml;
 
@@ -13,7 +15,8 @@ beforeEach(function () {
         'wordpress' => 'wp:1.0.0',
         'node' => sentinelNodeImages(['22', '24', '26']),
     ];
-    $this->templates = new ComposeTemplate(dirname(__DIR__, 4).'/stubs/compose', $this->images, ['13' => '24', '12' => '22', '10' => '18']);
+    $this->stubs = new Stubs(new Paths('/no-dockyard-home'), dirname(__DIR__, 4).'/stubs');
+    $this->templates = new ComposeTemplate($this->stubs, $this->images, ['13' => '24', '12' => '22', '10' => '18']);
     $this->inspector = new ComposeInspector('dockyard');
 });
 
@@ -210,7 +213,7 @@ test('a laravel project gets a queue worker and a scheduler on the image of the 
 
 test('the queue worker and the scheduler join the shared network, where the add-ons are', function () {
     $path = $this->projectFolder('shop', ['composer.json' => '{"require":{"laravel/framework":"^12"}}']);
-    $templates = new ComposeTemplate(dirname(__DIR__, 4).'/stubs/compose', $this->images, network: 'shared-net');
+    $templates = new ComposeTemplate($this->stubs, $this->images, network: 'shared-net');
 
     $compose = Yaml::parse($templates->render((new ProjectDetector)->detect($path), $path));
 
@@ -221,7 +224,7 @@ test('the queue worker and the scheduler join the shared network, where the add-
 
 test('every draft declares the shared network, so a service can join it', function (array $files) {
     $path = $this->projectFolder('shop', $files);
-    $templates = new ComposeTemplate(dirname(__DIR__, 4).'/stubs/compose', $this->images, network: 'shared-net');
+    $templates = new ComposeTemplate($this->stubs, $this->images, network: 'shared-net');
 
     $compose = Yaml::parse($templates->render((new ProjectDetector)->detect($path), $path));
 

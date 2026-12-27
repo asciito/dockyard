@@ -83,7 +83,7 @@ Artisan::call('view:clear');
 - **Every external process goes through the `Process` facade**, so it can be faked in the tests. Never `exec()`, `shell_exec()` or the like.
 - **The user's compose file is never modified:** what Dockyard needs goes in its [override](../glossary.md#override).
 - **The `dockyard` [Compose project](../glossary.md#proyecto-de-compose) belongs to the [router](../glossary.md#router) only.** With `--remove-orphans`, any other use would delete its containers.
-- **Generated files aren't edited by hand:** their templates in `Router` or `CaddyConfig` are changed. User customizations go in `custom/`.
+- **Generated files aren't edited by hand:** the [stubs](../glossary.md#stub) in `stubs/` (the router's compose file, the thumbnails Dockerfile and the add-ons) or `CaddyConfig` are changed. User customizations go in `custom/`.
 
 The first and the third are partly guarded by the [architecture rules](testing.md#architecture-rules).
 
