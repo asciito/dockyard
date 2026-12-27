@@ -17,18 +17,22 @@ use Livewire\Component;
 
 /**
  * The side panel of an add-on: its state, its actions and its sections.
- * Connection and Settings are components of their own (Manage\Connection,
- * Manage\Settings), mounted only while on screen; the logs section is the
- * panel's, which follows the log of a running operation. The page mounts
- * the panel for the add-on in the address (`?addon=`) and drops it once it
- * closes.
+ * Connection, Databases and Settings are components of their own
+ * (Manage\Connection, Manage\Databases, Manage\Settings), mounted only while
+ * on screen; the logs section is the panel's, which follows the log of a
+ * running operation. The page mounts the panel for the add-on in the address
+ * (`?addon=`) and drops it once it closes.
  */
 class Manage extends Component
 {
     use InteractsWithDesktop;
 
-    /** The sections of the panel, by the name in the address (`?panel=`). An unknown one shows the first. */
-    public const SECTIONS = ['connection', 'settings', 'logs'];
+    /**
+     * The sections of the panel, by the name in the address (`?panel=`). An
+     * unknown one, or the databases of an add-on that has none, shows the
+     * first.
+     */
+    public const SECTIONS = ['connection', 'databases', 'settings', 'logs'];
 
     /** Sent when the panel closes or its add-on is gone, for the page to drop it. */
     public const CLOSED = 'addon-panel-closed';
@@ -99,7 +103,10 @@ class Manage extends Component
 
     public function updatedPanel(): void
     {
-        $this->panel = in_array($this->panel, self::SECTIONS, true) ? $this->panel : 'connection';
+        $exists = in_array($this->panel, self::SECTIONS, true)
+            && ($this->panel !== 'databases' || $this->current?->type->isDatabase());
+
+        $this->panel = $exists ? $this->panel : 'connection';
     }
 
     public function start(): void

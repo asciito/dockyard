@@ -8,6 +8,10 @@
  * `composer docs:screenshots`.
  */
 
+use App\Dockyard\Addons\AddonType;
+use App\Dockyard\Docker\Docker;
+use App\Dockyard\Dockyard;
+use App\Models\AddonDatabase;
 use Tests\Support\Screenshots\Annotator;
 
 it('captures the add-on list', function (string $locale) {
@@ -58,6 +62,28 @@ it('captures the connection panel of an add-on', function (string $locale) {
     ]);
 
     Annotator::save($page, 'addon-connection', $locale);
+})->with(['es', 'en']);
+
+it('captures the databases of an add-on', function (string $locale) {
+    $this->seedDemoData($locale);
+    $addon = app(Dockyard::class)->createAddon(AddonType::MySql, 'mysql', ports: [], credentials: ['password' => 'demo-password', 'root_password' => 'demo-password']);
+    AddonDatabase::factory()->for($addon)->create(['name' => 'shop']);
+    AddonDatabase::factory()->for($addon)->withUser('blog', 'demo-password')->create(['name' => 'blog']);
+    $this->fakeDocker([...$this->demoContainers(), $addon->composeProjectName() => ['mysql' => 'running']]);
+    app(Docker::class)->forgetCache();
+
+    $page = visit(route('addons.index', ['addon' => 'mysql', 'panel' => 'databases']))->resize(1240, 800);
+    $page->assertVisible('dialog[open] table');
+    $page = Annotator::prepare($page);
+
+    Annotator::annotate($page, [
+        ['n' => 1, 'text' => __('Create database'), 'within' => 'dialog[open]', 'badge' => 'top-right'],
+        ['n' => 2, 'selector' => 'dialog[open] tbody tr:nth-child(2) td'],
+        ['n' => 3, 'selector' => 'dialog[open] tbody tr:nth-child(3) td:last-child > div', 'badge' => 'bottom-left'],
+        ['n' => 4, 'text' => __('Open in :client', ['client' => 'TablePlus']), 'within' => 'dialog[open]', 'badge' => 'top-right'],
+    ]);
+
+    Annotator::save($page, 'addon-databases', $locale);
 })->with(['es', 'en']);
 
 it('captures the settings of an add-on', function (string $locale) {

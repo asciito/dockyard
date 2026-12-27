@@ -80,11 +80,11 @@ The [database client](../glossary.md#cliente-de-base-de-datos) button builds the
 
 ### As the administrator and into each database
 
-`connection()`, `connectionFromMac()`, `clientUrl()` and `Dockyard::openInDatabaseClient()` accept a [`DatabaseLogin`](../../../app/Dockyard/Addons/DatabaseLogin.php) (database, user and password) to get in as a user other than the add-on's. It comes from `AddonType::administrator()` (`root` in MySQL and MariaDB; in PostgreSQL, the add-on's user, which is a superuser) and `AddonDatabase::login()`.
+`connection()`, `connectionFromMac()`, `clientUrl()` and `Dockyard::openInDatabaseClient()` accept a [`DatabaseLogin`](../../../app/Dockyard/Addons/DatabaseLogin.php) (database, user and password) to get in as a user other than the add-on's. It comes from `AddonType::administrator()` (`root` in MySQL and MariaDB; in PostgreSQL, the add-on's user, which is a superuser) and `AddonDatabase::login()`. The panel's “Databases” section uses them for the connection of each database and to open the client (see [interface.md](interface.md)).
 
 ## The databases of an add-on
 
-[`AddonDatabases`](../../../app/Dockyard/Addons/AddonDatabases.php) creates and removes databases inside an add-on, and [`DatabaseServer`](../../../app/Dockyard/Addons/DatabaseServer.php) runs each engine's SQL as the administrator, with the client of the image itself (`docker compose exec`). The add-on has to be running. What the user sees is in the [manual](../manual/add-ons.md#several-databases).
+[`AddonDatabases`](../../../app/Dockyard/Addons/AddonDatabases.php) creates and removes databases inside an add-on, and [`DatabaseServer`](../../../app/Dockyard/Addons/DatabaseServer.php) runs each engine's SQL as the administrator, with the client of the image itself (`docker compose exec`). The add-on has to be running. The app asks for it as an [operation](operations.md) of the add-on (`OperationRequest::databaseCommand()`), which runs `dockyard db`: without standard input, the password of a new user is always generated. What the user sees is in the [manual](../manual/add-ons.md#several-databases).
 
 | Step | MySQL and MariaDB | PostgreSQL |
 |---|---|---|

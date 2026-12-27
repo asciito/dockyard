@@ -13,6 +13,7 @@ use App\Dockyard\Dockyard;
 use App\Dockyard\Settings;
 use App\Livewire\Addons\Create as AddonsCreate;
 use App\Livewire\Addons\Manage;
+use App\Livewire\Addons\Manage\Databases;
 use App\Livewire\Projects\Create as ProjectsCreate;
 use App\Livewire\Projects\Show\Activity;
 use App\Livewire\Projects\Show\Caddy;
@@ -90,6 +91,7 @@ test('each screen shows no text of the other language', function (string $locale
     Http::fake();
     $this->linked('shop');
     app(Dockyard::class)->createAddon(AddonType::Redis);
+    app(Dockyard::class)->createAddon(AddonType::MySql);
     app(Settings::class)->update(['locale' => $locale]);
     app()->setLocale($locale);
 
@@ -108,6 +110,7 @@ test('each screen shows no text of the other language', function (string $locale
     'Complementos' => fn () => test()->get(route('addons.index'))->assertOk()->getContent(),
     'agregar un complemento' => fn () => Livewire::test(AddonsCreate::class)->call('open')->html(),
     'panel de un complemento' => fn () => Livewire::test(Manage::class, ['addon' => 'redis'])->html(),
+    'panel: Bases de datos' => fn () => Livewire::test(Databases::class, ['addon' => 'mysql', 'client' => 'TablePlus'])->html(),
     'Ajustes' => fn () => test()->get(route('settings'))->assertOk()->getContent(),
     'barra de menús' => fn () => test()->get(route('menubar'))->assertOk()->getContent(),
 ]);

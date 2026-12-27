@@ -18,6 +18,7 @@ beforeEach(function () {
     $this->linked('shop');
     $this->linked('blog');
     app(Dockyard::class)->createAddon(AddonType::Postgres, 'Main DB', ports: []);
+    app(Dockyard::class)->createAddon(AddonType::MySql, 'Shop DB', ports: []);
 
     $this->fakeDocker(['shop' => ['web' => 'running']]);
 });
@@ -31,6 +32,7 @@ it('has no accessibility issues on each screen', function (string $route, array 
 })->with([
     'add-ons' => ['addons.index', [], 'main-db'],
     'add-on panel' => ['addons.index', ['addon' => 'main-db'], 'DB_CONNECTION'],
+    'add-on databases' => ['addons.index', ['addon' => 'shop-db', 'panel' => 'databases'], 'Administrador'],
     'add-on settings' => ['addons.index', ['addon' => 'main-db', 'panel' => 'settings'], 'Guardar'],
     'settings' => ['settings', [], 'Entorno'],
 ])->with(['light', 'dark']);

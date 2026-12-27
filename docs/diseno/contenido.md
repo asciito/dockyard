@@ -102,12 +102,13 @@ Una palabra para cada cosa, la misma en toda la interfaz. Sigue las [reglas de v
 | Español | Inglés | Cuándo | No usar |
 |---|---|---|---|
 | Agregar | Add | Registrar un proyecto o crear un complemento. | Registrar, Crear, Añadir |
+| Crear | Create | Crear una base de datos dentro de un complemento. | Agregar |
 | Iniciar | Start | Levantar un proyecto, un complemento o el router. | Arrancar, Levantar, Up |
 | Detener | Stop | Pararlo. No borra nada. | Parar, Apagar, Down |
 | Reiniciar | Restart | Detener e iniciar. | Reanudar |
 | Detener todo | Stop all | Detener todos los proyectos, los complementos y el router. | Teardown, Apagar todo |
 | Quitar | Remove | Sacar un proyecto de Dockyard. La carpeta no se toca. | Eliminar, Borrar |
-| Eliminar | Delete | Borrar algo con sus datos (un complemento). | Quitar |
+| Eliminar | Delete | Borrar algo con sus datos (un complemento, una base de datos). | Quitar |
 | Reiniciar datos | Reset data | Borrar el volumen de un complemento y empezar de cero. | Limpiar, Purgar |
 | Confiar | Trust | Que el sistema confíe en la [CA local](../glosario.md#ca-local). | Instalar certificado |
 | Renovar | Renew | Sustituir la CA local por una nueva, con certificados nuevos para los proyectos con HTTPS. | Rotar, Regenerar |

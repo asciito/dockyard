@@ -102,12 +102,13 @@ One word for each thing, the same across the whole interface. It follows the glo
 | Spanish | English | When | Don't use |
 |---|---|---|---|
 | Agregar | Add | Register a project or create an add-on. | Register, Create, «Añadir» |
+| Crear | Create | Create a database inside an add-on. | Add |
 | Iniciar | Start | Bring up a project, an add-on or the router. | Boot, Bring up, Up |
 | Detener | Stop | Stop it. Deletes nothing. | Halt, Shut down, Down |
 | Reiniciar | Restart | Stop and start. | Resume |
 | Detener todo | Stop all | Stop every project, the add-ons and the router. | Teardown, Shut down all |
 | Quitar | Remove | Take a project out of Dockyard. The folder is not touched. | Delete, Erase |
-| Eliminar | Delete | Erase something along with its data (an add-on). | Remove |
+| Eliminar | Delete | Erase something along with its data (an add-on, a database). | Remove |
 | Reiniciar datos | Reset data | Erase an add-on's volume and start from scratch. | Clean, Purge |
 | Confiar | Trust | Have the system trust the [local CA](../glossary.md#ca-local). | Install certificate |
 | Renovar | Renew | Replace the local CA with a new one, with new certificates for the projects with HTTPS. | Rotate, Regenerate |

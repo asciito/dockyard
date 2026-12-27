@@ -57,6 +57,19 @@ test('only what Dockyard created is removed', function (string $database, string
     'a database created by other means' => ['legacy', 'Dockyard did not create a database named [legacy] in db.'],
 ]);
 
+// PHP takes two numeric strings with the same value for equal.
+test('a database whose name is another way to write the same number is another database', function () {
+    AddonDatabase::factory()->for($this->mysql)->withUser('0010')->create(['name' => '010']);
+    AddonDatabase::factory()->for($this->mysql)->withUser('10')->create(['name' => 'shop']);
+    $this->fakeDatabaseServer($this->mysql, existing: ['dockyard', '0010', '10']);
+    $dockyard = app(Dockyard::class);
+
+    expect(fn () => $dockyard->removeAddonDatabase('db', '10'))->toThrow(DockyardException::class, 'Dockyard did not create a database named [10] in db.')
+        ->and($this->databaseStatements)->toBe([])
+        ->and($dockyard->removesAddonDatabaseUser(AddonDatabase::query()->firstWhere('name', 'shop')))->toBeTrue()
+        ->and(fn () => $dockyard->assertCanCreateAddonDatabase('db', '10'))->not->toThrow(DockyardException::class);
+});
+
 test('a removal that fails halfway stays registered so it can be repeated', function (string $failing, string $message) {
     AddonDatabase::factory()->for($this->mysql)->withUser('shop')->create(['name' => 'shop']);
     $this->fakeDatabaseServer($this->mysql, answer: fn (string $sql) => str_starts_with($sql, $failing) ? Process::result(errorOutput: 'ERROR 1 (HY000): nope', exitCode: 1) : null);

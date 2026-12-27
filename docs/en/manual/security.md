@@ -119,7 +119,7 @@ Neither its SMTP nor its web interface asks for a password. Any container on the
 - They are stored in plain text in the [registry database](../glossary.md#base-del-registro), `dockyard.sqlite` (`0600`), and in each add-on's compose file, `addons/<name>/compose.yml` (`0600`). They aren't encrypted: Compose needs them in plain text in that compose file, so encrypting them in the database wouldn't protect anything more.
 - The databases and RustFS receive them as environment variables, and Redis as an argument. Whoever can use Docker sees them with `docker inspect`.
 - Opening an add-on in the database client passes macOS an address with the password: it is visible in the process list (`ps`) while it opens.
-- The passwords of the users you create with `dockyard db` are stored the same way, in plain text in the registry database. When they are created they travel through standard input, not as arguments nor in the operation's log.
+- The passwords of the users you create for the [databases](add-ons.md#several-databases) of an add-on are stored the same way, in plain text in the registry database. When they are created they travel through standard input, not as arguments nor in the operation's log.
 
 They are development credentials, random for each add-on and published only on `127.0.0.1`.
 

@@ -118,3 +118,20 @@ test('removing an add-on keeps its data unless the panel asks to purge it', func
 
     $this->assertOperationLaunched(OperationKey::addon('cache'), ['dockyard:addon', '--', 'remove', 'cache']);
 });
+
+test('only the database add-ons have a databases section', function (AddonType $type, string $panel) {
+    app(Dockyard::class)->createAddon($type, 'tools');
+
+    Livewire::withQueryParams(['panel' => 'databases'])
+        ->test(Manage::class, ['addon' => 'tools'])
+        ->assertSet('panel', $panel)
+        ->set('panel', 'databases')
+        ->assertSet('panel', $panel)
+        ->assertSeeHtml("wire:name=\"addons.manage.{$panel}\"");
+})->with([
+    'mysql' => [AddonType::MySql, 'databases'],
+    'mariadb' => [AddonType::MariaDb, 'databases'],
+    'postgres' => [AddonType::Postgres, 'databases'],
+    'redis' => [AddonType::Redis, 'connection'],
+    'mailpit' => [AddonType::Mailpit, 'connection'],
+]);

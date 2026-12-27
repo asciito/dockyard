@@ -7,7 +7,9 @@
  */
 
 use App\Dockyard\Addons\AddonType;
+use App\Dockyard\Docker\Docker;
 use App\Dockyard\Dockyard;
+use App\Models\AddonDatabase;
 
 beforeEach(function () {
     $this->fakeDocker();
@@ -63,5 +65,40 @@ it('starts a new section of the panel at the top', function () {
         ->click('[role="tab"]:has-text("Ajustes")')
         ->assertSee('Guardar')
         ->assertScript("{$body}.scrollTop", 0)
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens the dialogs of a database over the panel, and Escape closes only them', function () {
+    $addon = app(Dockyard::class)->createAddon(AddonType::MySql, 'Main DB', ports: []);
+    AddonDatabase::factory()->for($addon)->create(['name' => 'shop']);
+    $this->fakeDocker(['dockyard-addon-main-db' => ['mysql' => 'running']]);
+    app(Docker::class)->forgetCache();
+
+    $page = visit(route('addons.index', ['addon' => 'main-db', 'panel' => 'databases']))
+        ->click('button[aria-label="Conexión de shop"]')
+        ->assertSee('DB_DATABASE=shop');
+
+    $page->keys('dialog[open][data-variant="dialog"] input[value="network"]', 'Escape');
+
+    $page->assertMissing('dialog[open][data-variant="dialog"]')
+        ->assertVisible('dialog[open][data-variant="flyout"]')
+        ->click('button:has-text("Crear base de datos")')
+        ->type('input[wire\\:model="newDatabase"]', 'my shop')
+        ->click('dialog[open][data-variant="dialog"] button[type="submit"]')
+        ->assertSee('solo puede tener letras')
+        ->assertScript(eventually('document.activeElement?.getAttribute("wire:model") === "newDatabase"'), true)
+        ->assertNoJavaScriptErrors();
+});
+
+// 480 px is the smallest window at 200 % zoom.
+it('keeps every section of a database within reach at 200 % zoom', function () {
+    app(Dockyard::class)->createAddon(AddonType::MySql, 'Main DB', ports: []);
+
+    visit(route('addons.index', ['addon' => 'main-db', 'panel' => 'databases']))
+        ->resize(480, 640)
+        ->assertVisible('dialog[open]')
+        ->assertScript('(() => { const panel = document.querySelector(\'dialog[open][data-variant="flyout"]\'); return panel.scrollWidth <= panel.clientWidth; })()', true)
+        ->click('[role="tab"]:has-text("Registro")')
+        ->assertSee('Actividad')
         ->assertNoJavaScriptErrors();
 });
