@@ -71,7 +71,7 @@ final class ProjectPublisher
         $sitesChanged[] = $this->addons->sync();
 
         $addonSites = $this->addons->all()->map(fn (Addon $addon) => $addon->site())->values()->all();
-        $sitesChanged[] = $this->caddy->pruneExcept([...$projects->keys()->all(), ...$addonSites]);
+        $sitesChanged[] = $this->caddy->pruneExcept([...$projects->pluck('slug')->all(), ...$addonSites]);
 
         // Writes the router's files too, and reloads when the Caddyfile changed.
         $reload = $this->router->reloadQuietly(sitesChanged: in_array(true, $sitesChanged, true));

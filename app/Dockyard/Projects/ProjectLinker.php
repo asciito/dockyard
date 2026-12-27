@@ -477,7 +477,8 @@ final class ProjectLinker
     private function freeComposeProject(string $slug, callable $usedByOthers): string
     {
         try {
-            $withContainers = array_keys($this->docker->containersByComposeProjectOrFail());
+            // PHP turns a key that looks like a number into an integer.
+            $withContainers = array_map(strval(...), array_keys($this->docker->containersByComposeProjectOrFail()));
 
             $taken = fn (string $composeProject) => in_array($composeProject, $withContainers, true)
                 || $this->docker->volumesOf($composeProject) !== []
