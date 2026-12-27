@@ -26,6 +26,8 @@ use RuntimeException;
  *     custom/<slug>.yml      the user's own compose override, merged last
  *     custom/<slug>.caddy    the user's Caddy directives for the project's site
  *     composes/<slug>.yml    compose file generated for projects without one
+ *     stubs/<area>/<name>.stub
+ *                            container definitions published for the user to edit (see Stubs)
  *     shell/laravel.sh       shell profile mounted in the containers of Laravel projects
  *     addons/<key>/compose.yml
  *                            compose file of a managed database/storage/mail instance
@@ -41,6 +43,8 @@ use RuntimeException;
  *     state/_watchdog.lock   held by the watchdog, with the app's process in it
  *     state/_router-start.lock held by a project starting the router, for the others to wait
  *     state/_ca.lock         held by whoever creates the local CA, for the others to wait
+ *     state/_stubs.json      hash of each stub as Dockyard published it
+ *     state/_stubs.lock      held by whoever publishes the stubs, for the others to wait
  *     state/_machine-stopped the user stopped the Dockyard machine on purpose
  *     state/_last-running.json the Compose projects running the last time Docker answered
  *     colima/                COLIMA_HOME of the Dockyard machine (profile `dockyard`)
@@ -300,6 +304,14 @@ final class Paths
         return $this->join($this->composes(), $slug.'.yml');
     }
 
+    /**
+     * The published stub $name, its path inside the app's stubs folder.
+     */
+    public function stub(string $name): string
+    {
+        return $this->join($this->home(), "stubs/{$name}");
+    }
+
     public function shell(): string
     {
         return $this->join($this->home(), 'shell');
@@ -402,6 +414,18 @@ final class Paths
     public function caLock(): string
     {
         return $this->join($this->state(), '_ca.lock');
+    }
+
+    /** The hash of each stub as Dockyard published it. */
+    public function stubsManifest(): string
+    {
+        return $this->join($this->state(), '_stubs.json');
+    }
+
+    /** Held while the stubs are published, for the others to wait. */
+    public function stubsLock(): string
+    {
+        return $this->join($this->state(), '_stubs.lock');
     }
 
     /** Held while a project starts the router, for the others to wait. */

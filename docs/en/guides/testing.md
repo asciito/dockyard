@@ -84,7 +84,7 @@ A test's folder mirrors the folder of the class it tests in `app/`, whatever the
 | `tests/Browser` | Only what needs a real browser (see [Browser tests](#browser-tests)). |
 | `tests/Screenshots` | The documentation screenshots; it belongs to no suite (see [Documentation screenshots](#documentation-screenshots)). |
 | `tests/Concerns`, `tests/Support` | The traits with the `Tests\TestCase` helpers and the support classes; they aren't tests (see [Helpers](#helpers)). |
-| `tests/Fixtures` | Expected files: the generated Caddyfiles (`caddy/`) and a test [local CA](../glossary.md#ca-local) and certificate (`certs/`, without private keys), a migration this code does not ship (`migrations/`) and the demo thumbnails of the screenshots (`thumbnails/`). |
+| `tests/Fixtures` | Expected files: the generated Caddyfiles (`caddy/`), the compose file of each add-on (`addons/`), the router's and the thumbnails Dockerfile (`router/`); and a test [local CA](../glossary.md#ca-local) and certificate (`certs/`, without private keys), a migration this code does not ship (`migrations/`) and the demo thumbnails of the screenshots (`thumbnails/`). |
 
 `tests/Feature/Dockyard/HostileInputTest.php` gathers the hostile inputs (slugs that escape the home, names that break the Caddyfile or the YAML, paths with quotes). A new hostile input is added there.
 

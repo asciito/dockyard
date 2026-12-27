@@ -1,0 +1,25 @@
+name: {{ compose_project }}
+services:
+  postgres:
+    image: {{ image }}
+    restart: 'no'
+    environment:
+      POSTGRES_DB: {{ database }}
+      POSTGRES_USER: {{ username }}
+      POSTGRES_PASSWORD: {{ password }}
+    ports:
+      - '127.0.0.1:{{ main_port }}:5432'
+    volumes:
+      - 'data:/var/lib/postgresql/data'
+    labels:
+      dev.dockyard.addon: postgres
+    networks:
+      {{ network }}:
+        aliases:
+          - {{ name }}
+volumes:
+  data:
+    name: {{ volume }}
+networks:
+  {{ network }}:
+    external: true

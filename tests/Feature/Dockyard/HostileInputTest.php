@@ -1,5 +1,6 @@
 <?php
 
+use App\Dockyard\Addons\AddonCompose;
 use App\Dockyard\Addons\AddonType;
 use App\Dockyard\Cli\CliScript;
 use App\Dockyard\Compose\CustomOverride;
@@ -228,6 +229,32 @@ test('a project name cannot break the custom override template', function (strin
 })->with([
     'line break in the name' => ["shop\nservices:\n  web:\n    privileged: true", 'web'],
     'line break in the service' => ['shop', "web\nservices:"],
+]);
+
+test('an add-on cannot break its compose file', function (string $value) {
+    // A registry edited by hand skips the rules of the credentials.
+    $password = Addon::factory()->make(['key' => 'db', 'type' => AddonType::MySql, 'credentials' => ['database' => $value, 'username' => $value, 'password' => $value, 'root_password' => $value]]);
+    $bucket = Addon::factory()->make(['key' => 's3', 'type' => AddonType::RustFs, 'ports' => ['main' => 9000, 'web' => 9001], 'credentials' => ['username' => $value, 'password' => $value, 'bucket' => $value]]);
+    $services = function (Addon $addon): array {
+        app(AddonCompose::class)->write($addon);
+
+        return Yaml::parseFile(app(Paths::class)->addonCompose($addon->key))['services'];
+    };
+
+    $mysql = $services($password)['mysql'];
+    $rustfs = $services($bucket)['rustfs'];
+
+    expect($mysql['environment'])->toBe(['MYSQL_ROOT_PASSWORD' => $value, 'MYSQL_DATABASE' => $value, 'MYSQL_USER' => $value, 'MYSQL_PASSWORD' => $value])
+        ->and($mysql)->not->toHaveKey('privileged')
+        ->and($rustfs['entrypoint'])->toBe(['sh', '-c', 'mkdir -p /data/'.escapeshellarg($value).' && exec /etc/rustfs/entrypoint.sh rustfs']);
+})->with([
+    'line break' => "x\n    privileged: true",
+    'double quote' => '" && reboot "',
+    'single quote' => "'; reboot; '",
+    'comment' => 'x # y',
+    'mapping' => 'a: b',
+    'a placeholder' => '{{ root_password }}',
+    'backslash' => 'x\\',
 ]);
 
 test('the cli script keeps paths with quotes and spaces intact', function (string $path) {

@@ -83,7 +83,7 @@ Artisan::call('view:clear');
 - **Todo proceso externo pasa por el facade `Process`**, para poder simularlo en los tests. Nunca `exec()`, `shell_exec()` ni parecidos.
 - **El compose del usuario no se modifica:** lo que Dockyard necesita va en su [override](../glosario.md#override).
 - **El [proyecto de Compose](../glosario.md#proyecto-de-compose) `dockyard` es solo del [router](../glosario.md#router).** Con `--remove-orphans`, otro uso borraría sus contenedores.
-- **Los archivos generados no se editan a mano:** se cambian sus plantillas en `Router` o `CaddyConfig`. Las personalizaciones del usuario van en `custom/`.
+- **Los archivos generados no se editan a mano:** se cambian los [stubs](../glosario.md#stub) de `stubs/` (el compose del router, el Dockerfile de las miniaturas y los complementos) o `CaddyConfig`. Las personalizaciones del usuario van en `custom/`.
 
 La primera y la tercera las vigilan en parte las [reglas de arquitectura](pruebas.md#reglas-de-arquitectura).
 

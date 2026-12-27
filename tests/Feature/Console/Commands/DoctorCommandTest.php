@@ -1,6 +1,7 @@
 <?php
 
 use App\Dockyard\Host\Homebrew;
+use App\Dockyard\Support\Paths;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -79,4 +80,22 @@ test('it changes nothing, even when something fails', function () {
 
     Process::assertDidntRun(fn (PendingProcess $p) => in_array(((array) $p->command)[1] ?? null, ['install', 'start', 'upgrade'], true));
     expect(File::exists($this->home.'/config.json'))->toBeFalse();
+});
+
+test('it names the stubs the user edited, only when there are any', function () {
+    installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
+    fakeDoctorSystem();
+    $stub = app(Paths::class)->stub('addons/mysql.stub');
+
+    $this->artisan('dockyard:doctor')->doesntExpectOutputToContain('stubs')->assertSuccessful();
+    file_put_contents($stub, "# Mine\n", FILE_APPEND);
+
+    $exitCode = Artisan::call('dockyard:doctor');
+    // The terminal wraps long lines.
+    $output = preg_replace('/\s+/', '', Artisan::output());
+    Artisan::call('dockyard:doctor', ['--json' => true]);
+
+    expect($exitCode)->toBe(0)
+        ->and($output)->toContain('Youeditedthesestubs', $stub)
+        ->and(json_decode(Artisan::output(), true)['edited_stubs'])->toBe([$stub]);
 });

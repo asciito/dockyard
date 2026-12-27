@@ -6,7 +6,7 @@ What people using the app see and can change is in the manual: [add-ons](../manu
 
 ## The catalog
 
-[`AddonType`](../../../app/Dockyard/Addons/AddonType.php) describes each type: its image, its ports, where it stores data, which credentials it has and which variables an app needs to connect. The ports, versions and credentials of each type are in the [manual's catalog](../manual/add-ons.md#the-catalog).
+[`AddonType`](../../../app/Dockyard/Addons/AddonType.php) describes each type: its image, its ports, which credentials it has and which variables an app needs to connect. How its container runs is in its [stub](../glossary.md#stub), in [stubs/addons](../../../stubs/addons). The ports, versions and credentials of each type are in the [manual's catalog](../manual/add-ons.md#the-catalog).
 
 | Type | Image | Data |
 |---|---|---|
@@ -56,13 +56,15 @@ In the app, creation is a background [operation](operations.md#keys): the dialog
 
 ## Its compose file
 
-[`AddonCompose::write()`](../../../app/Dockyard/Addons/AddonCompose.php) generates `~/.dockyard/addons/<key>/compose.yml` every time the add-on is created, edited, started or synced. It is always overwritten: it is edited from the app, not by hand. It has a single [service](../glossary.md#servicio):
+[`AddonCompose::write()`](../../../app/Dockyard/Addons/AddonCompose.php) generates `~/.dockyard/addons/<key>/compose.yml` from the stub of its type every time the add-on is created, edited, started or synced. It is always overwritten: it is edited from the app, not by hand; what can be edited is the stub (see [The published stubs](persistence.md#the-published-stubs)). It has a single [service](../glossary.md#servicio):
 
 - the image of the chosen version and `restart: "no"`, so nothing comes back after the [teardown](../glossary.md#teardown);
 - the type's `entrypoint`, command and environment variables;
 - the ports published **only on `127.0.0.1`**;
 - the named data volume (`dockyard-addon-<key>-data`) in the type's data folder;
 - the shared network with the add-on's name as alias.
+
+The stub can do without `{{ image }}`, to use another image; the other placeholders are required, because without one of them the add-on would not be what the app says. With a stub that can't be used, no add-on of that type is created, edited, restarted or reset, and nothing is changed or stopped; `sync` skips its add-ons with a warning. Stopping and removing them doesn't use the stub.
 
 The database and the compose file carry the credentials in plain text (Compose needs them that way, and encrypting them only in the database wouldn't protect anything), so both have `0600` permissions. What that means is in the [security model](../manual/security.md#add-on-credentials-are-visible).
 

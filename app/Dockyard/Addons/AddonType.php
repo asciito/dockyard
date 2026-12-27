@@ -7,8 +7,8 @@ use App\Models\Addon;
 /**
  * Kinds of add-on Dockyard can run for every project: databases, a cache,
  * S3-compatible storage and a mail catcher. Each describes its image, the
- * ports it listens on, where it keeps data, its credentials and the
- * environment variables an app needs to connect.
+ * ports it listens on, its credentials and the environment variables an app
+ * needs to connect; how its container runs is in its stub, stubs/addons.
  *
  * Its texts (description(), versionHint(), portLabels() and the labels of
  * credentialFields()) are English phrases: the interface shows them through
@@ -155,16 +155,6 @@ enum AddonType: string
         return isset($this->ports()['web']) ? 'web' : null;
     }
 
-    /** Folder inside the container where the image keeps its data: the volume goes there. */
-    public function dataPath(): string
-    {
-        return match ($this) {
-            self::MySql, self::MariaDb => '/var/lib/mysql',
-            self::Postgres => '/var/lib/postgresql/data',
-            self::Redis, self::RustFs, self::Mailpit => '/data',
-        };
-    }
-
     /**
      * Editable credential fields and their labels.
      *
@@ -225,54 +215,6 @@ enum AddonType: string
         ];
 
         return array_intersect_key($defaults, $this->credentialFields());
-    }
-
-    /**
-     * Environment of the container.
-     *
-     * @return array<string, string>
-     */
-    public function environment(Addon $addon): array
-    {
-        $c = $addon->credentials;
-
-        return match ($this) {
-            self::MySql => ['MYSQL_ROOT_PASSWORD' => $c['root_password'], 'MYSQL_DATABASE' => $c['database'], 'MYSQL_USER' => $c['username'], 'MYSQL_PASSWORD' => $c['password']],
-            self::MariaDb => ['MARIADB_ROOT_PASSWORD' => $c['root_password'], 'MARIADB_DATABASE' => $c['database'], 'MARIADB_USER' => $c['username'], 'MARIADB_PASSWORD' => $c['password']],
-            self::Postgres => ['POSTGRES_DB' => $c['database'], 'POSTGRES_USER' => $c['username'], 'POSTGRES_PASSWORD' => $c['password']],
-            self::Redis => [],
-            self::RustFs => [
-                'RUSTFS_ACCESS_KEY' => $c['username'],
-                'RUSTFS_SECRET_KEY' => $c['password'],
-                'RUSTFS_ADDRESS' => ':9000',
-                'RUSTFS_CONSOLE_ENABLE' => 'true',
-                'RUSTFS_CONSOLE_ADDRESS' => ':9001',
-            ],
-            self::Mailpit => ['MP_DATABASE' => '/data/mailpit.db'],
-        };
-    }
-
-    /**
-     * Replaces the image's entrypoint. RustFS reads a folder in /data as a
-     * bucket, so the configured one is created before its own entrypoint runs.
-     *
-     * @return list<string>|null
-     */
-    public function entrypoint(Addon $addon): ?array
-    {
-        return match ($this) {
-            self::RustFs => ['sh', '-c', 'mkdir -p /data/'.escapeshellarg($addon->credentials['bucket'] ?: 'dockyard').' && exec /etc/rustfs/entrypoint.sh rustfs'],
-            default => null,
-        };
-    }
-
-    /** @return list<string>|null */
-    public function command(Addon $addon): ?array
-    {
-        return match ($this) {
-            self::Redis => ['redis-server', '--appendonly', 'yes', '--requirepass', $addon->credentials['password']],
-            default => null,
-        };
     }
 
     /**

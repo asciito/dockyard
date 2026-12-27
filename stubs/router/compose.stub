@@ -1,0 +1,51 @@
+name: {{ compose_project }}
+
+services:
+  caddy:
+    image: {{ caddy_image }}
+    container_name: {{ caddy_container }}
+    restart: "no"
+    ports:
+      {{ ports }}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      - ./errors:/etc/caddy/errors:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    labels:
+      dev.dockyard.role: router
+    networks:
+      - {{ network }}
+
+  snapshot:
+    build:
+      context: .
+      dockerfile: snapshot.Dockerfile
+      labels:
+        {{ snapshot_label }}: {{ snapshot_inputs }}
+    image: {{ snapshot_image }}
+    profiles: ["tools"]
+    init: true
+    user: pwuser
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Chromium keeps its profile in /tmp. Ports below 1024 (the router's 80
+    # and 443, forwarded inside the container) need no privileges.
+    tmpfs: [/tmp]
+    environment:
+      HOME: /tmp
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    networks:
+      - {{ network }}
+
+networks:
+  {{ network }}:
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:

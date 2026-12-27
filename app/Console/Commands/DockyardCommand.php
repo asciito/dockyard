@@ -12,6 +12,7 @@ use App\Dockyard\Host\Host;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Support\Message;
+use App\Dockyard\Support\Stubs;
 use App\Dockyard\Support\TerminalMode;
 use App\Dockyard\Support\Warnings;
 use App\Models\Addon;
@@ -93,6 +94,8 @@ abstract class DockyardCommand extends Command
         }
 
         try {
+            rescue(fn () => $this->laravel->make(Stubs::class)->publish());
+
             return $this->executeWithRegistry($input, $output);
         } finally {
             $lock?->release();

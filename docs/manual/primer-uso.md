@@ -145,7 +145,8 @@ dockyard doctor --json
 - Dice el modo, el estado de la máquina de Dockyard si la usas y cada comprobación con su marca: `✓` pasa, `!` aviso, `✗` falla, `–` no aplica. Como todo el CLI, en inglés.
 - **Solo lee.** Si algo falla, termina con «Dockyard lacks something it needs. Open Dockyard to fix it: Settings → Environment.»: instalar y crear la máquina solo se hace desde la app.
 - **Código de salida:** 1 si alguna comprobación falla; 0 si todo pasa o solo hay avisos. Útil en un script.
-- `--json` da lo mismo en JSON: `mode`, `machine`, `ready` y la lista `checks`.
+- `--json` da lo mismo en JSON: `mode`, `machine`, `ready`, la lista `checks` y `edited_stubs`.
+- Si editaste alguna [definición de los contenedores](personalizacion.md#las-definiciones-de-los-contenedores), dice cuáles: Dockyard no las actualiza.
 
 Más órdenes del CLI: [CLI](cli.md#órdenes).
 

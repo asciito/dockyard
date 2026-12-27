@@ -1,0 +1,26 @@
+# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.
+name: dockyard-addon-postgres-1
+services:
+  postgres:
+    image: 'postgres:1.2.3-alpine'
+    restart: 'no'
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop.user
+      POSTGRES_PASSWORD: 'p#ss: {w}0rd!'
+    ports:
+      - '127.0.0.1:41000:5432'
+    volumes:
+      - 'data:/var/lib/postgresql/data'
+    labels:
+      dev.dockyard.addon: postgres
+    networks:
+      dockyard:
+        aliases:
+          - my-postgres
+volumes:
+  data:
+    name: dockyard-addon-postgres-1-data
+networks:
+  dockyard:
+    external: true

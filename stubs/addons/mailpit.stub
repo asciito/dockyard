@@ -1,0 +1,24 @@
+name: {{ compose_project }}
+services:
+  mailpit:
+    image: {{ image }}
+    restart: 'no'
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - '127.0.0.1:{{ main_port }}:1025'
+      - '127.0.0.1:{{ web_port }}:8025'
+    volumes:
+      - 'data:/data'
+    labels:
+      dev.dockyard.addon: mailpit
+    networks:
+      {{ network }}:
+        aliases:
+          - {{ name }}
+volumes:
+  data:
+    name: {{ volume }}
+networks:
+  {{ network }}:
+    external: true

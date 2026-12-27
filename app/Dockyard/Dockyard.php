@@ -60,6 +60,7 @@ use App\Dockyard\Support\LocalDomain;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\Slug;
+use App\Dockyard\Support\Stubs;
 use App\Dockyard\Support\SyncSummary;
 use App\Dockyard\Support\Warnings;
 use App\Dockyard\Tools\ToolRunner;
@@ -136,6 +137,7 @@ class Dockyard
         private readonly EnvironmentChecks $checks,
         private readonly DependencyInstaller $installer,
         private readonly Onboarding $onboarding,
+        private readonly Stubs $stubs,
         private readonly Launch $launch,
         private readonly LoginItem $loginItem,
         private readonly Paths $paths,

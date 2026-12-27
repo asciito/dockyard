@@ -41,6 +41,7 @@ use App\Dockyard\Settings;
 use App\Dockyard\Support\AppKey;
 use App\Dockyard\Support\HomeDirectory;
 use App\Dockyard\Support\Paths;
+use App\Dockyard\Support\Stubs;
 use App\Dockyard\Support\Warnings;
 use App\Dockyard\Tools\ProjectTools;
 use App\Dockyard\Tools\ToolRunner;
@@ -54,6 +55,8 @@ class AppServiceProvider extends ServiceProvider
         $this->useInstallationKey();
 
         $this->app->singleton(Paths::class, fn () => new Paths(HomeDirectory::dockyard()));
+
+        $this->app->singleton(Stubs::class, fn ($app) => new Stubs($app->make(Paths::class), base_path('stubs')));
 
         $this->app->singleton(DockyardDatabase::class, fn ($app) => new DockyardDatabase(
             paths: $app->make(Paths::class),
@@ -80,7 +83,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(ComposeOverride::class, fn () => new ComposeOverride(config('dockyard.network')));
 
-        $this->app->singleton(ComposeTemplate::class, fn () => new ComposeTemplate(base_path('stubs/compose'), config('dockyard.compose_images'), config('dockyard.laravel_node'), config('dockyard.network')));
+        $this->app->singleton(ComposeTemplate::class, fn ($app) => new ComposeTemplate($app->make(Stubs::class), config('dockyard.compose_images'), config('dockyard.laravel_node'), config('dockyard.network')));
 
         $this->app->singleton(ToolRunner::class, fn ($app) => new ToolRunner(
             $app->make(ProjectLocator::class),

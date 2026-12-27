@@ -1,0 +1,27 @@
+# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.
+name: dockyard-addon-mysql-1
+services:
+  mysql:
+    image: 'mysql:1.2.3'
+    restart: 'no'
+    environment:
+      MYSQL_ROOT_PASSWORD: '12345'
+      MYSQL_DATABASE: shop
+      MYSQL_USER: shop.user
+      MYSQL_PASSWORD: 'p#ss: {w}0rd!'
+    ports:
+      - '127.0.0.1:41000:3306'
+    volumes:
+      - 'data:/var/lib/mysql'
+    labels:
+      dev.dockyard.addon: mysql
+    networks:
+      dockyard:
+        aliases:
+          - my-mysql
+volumes:
+  data:
+    name: dockyard-addon-mysql-1-data
+networks:
+  dockyard:
+    external: true

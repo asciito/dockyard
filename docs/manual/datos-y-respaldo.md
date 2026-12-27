@@ -14,6 +14,7 @@ A grandes rasgos, dentro hay:
 | Los ajustes | `config.json` |
 | Los [composes generados](../glosario.md#compose-generado) | `composes/` |
 | Tus personalizaciones: el [override personalizado](../glosario.md#override-personalizado) y las [directivas de Caddy](../glosario.md#directivas-personalizadas) de cada proyecto | `custom/` |
+| Las [definiciones de los contenedores](personalizacion.md#las-definiciones-de-los-contenedores), que puedes editar | `stubs/` |
 | La [CA local](../glosario.md#ca-local) y los certificados | `router/certs/` |
 | Lo que Dockyard genera para el [router](../glosario.md#router), los overrides y los complementos | `router/`, `overrides/`, `addons/` |
 | El estado y el registro de cada [operación](../glosario.md#operacion) | `state/` y `logs/` |
@@ -60,7 +61,7 @@ Dockyard no hace copias por su cuenta. Lo que hay que guardar es lo que no se pu
 - la base del registro, `dockyard.sqlite`;
 - los ajustes, `config.json`;
 - los composes generados, `composes/`;
-- tus personalizaciones, `custom/`;
+- tus personalizaciones, `custom/`, y `stubs/` si editaste alguna definición;
 - la CA local, `router/certs/ca/`.
 
 Lo demás (los sitios del router, los overrides, los composes de los complementos, los registros) Dockyard lo vuelve a escribir desde la base, y `cache/` es la caché de las [herramientas](cli.md#herramientas), que se vuelve a descargar. Lo más sencillo es copiar la carpeta entera, salvo `colima/` y `cache/`.

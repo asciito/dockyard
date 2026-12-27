@@ -7,13 +7,15 @@ use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Settings;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
+use App\Dockyard\Support\Stubs;
 use Illuminate\Contracts\Process\ProcessResult;
+use Illuminate\Support\Arr;
 
 /**
  * The router's Compose project: its names, the compose file and the
- * snapshot Dockerfile Dockyard writes for it, the snapshot image built from
- * them, and `docker compose` run on it. No project or add-on may take its
- * Compose project name (Slug::reservedNames()).
+ * snapshot Dockerfile Dockyard writes for it from stubs/router, the snapshot
+ * image built from them, and `docker compose` run on it. No project or add-on
+ * may take its Compose project name (Slug::reservedNames()).
  */
 class RouterStack
 {
@@ -41,6 +43,7 @@ class RouterStack
         private readonly Paths $paths,
         private readonly Settings $settings,
         private readonly Docker $docker,
+        private readonly Stubs $stubs,
         private readonly string $network,
         private readonly string $composeProject,
         private readonly array $containers,
@@ -164,9 +167,10 @@ class RouterStack
     }
 
     /**
-     * Port mappings of the router, one YAML list item per line. Only on the
-     * loopback addresses unless the user exposes the sites to the network:
-     * otherwise anyone on the same Wi-Fi reaches the projects in development.
+     * Port mappings of the router, one YAML list item per line, indented as
+     * the `{{ ports }}` of the stub is. Only on the loopback addresses unless
+     * the user exposes the sites to the network: otherwise anyone on the same
+     * Wi-Fi reaches the projects in development.
      *
      * @param  array<int, int>  $ports  host port => container port
      */
@@ -177,76 +181,32 @@ class RouterStack
 
         foreach ($ports as $host => $container) {
             foreach ($addresses as $address) {
-                $lines[] = "      - \"{$address}{$host}:{$container}\"";
+                $lines[] = "- \"{$address}{$host}:{$container}\"";
             }
         }
 
-        return implode("\n", $lines);
+        return implode("\n      ", $lines);
     }
 
+    /**
+     * The stub may leave out the image, to run another one. Everything else
+     * in it is what the rest of Dockyard counts on.
+     */
     private function composeFile(): string
     {
-        $image = $this->caddyImage();
-        $container = $this->caddyContainer();
-        $ports = $this->publishedPorts([$this->settings->httpPort() => 80, $this->settings->httpsPort() => 443]);
-        $snapshotImage = self::SNAPSHOT_IMAGE;
-        $label = self::INPUTS_LABEL;
+        $values = [
+            'compose_project' => $this->composeProject,
+            'caddy_image' => $this->caddyImage(),
+            'caddy_container' => $this->caddyContainer(),
+            'ports' => $this->publishedPorts([$this->settings->httpPort() => 80, $this->settings->httpsPort() => 443]),
+            'network' => $this->network,
+            'snapshot_label' => self::INPUTS_LABEL,
+            'snapshot_inputs' => $this->snapshotInputsHash(),
+            'snapshot_image' => self::SNAPSHOT_IMAGE,
+        ];
 
-        return <<<YAML
-# Managed by Dockyard. Changes are overwritten.
-name: {$this->composeProject}
-
-services:
-  caddy:
-    image: {$image}
-    container_name: {$container}
-    restart: "no"
-    ports:
-{$ports}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./sites:/etc/caddy/sites:ro
-      - ./errors:/etc/caddy/errors:ro
-      - ./certs:/certs:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    labels:
-      dev.dockyard.role: router
-    networks:
-      - {$this->network}
-
-  snapshot:
-    build:
-      context: .
-      dockerfile: snapshot.Dockerfile
-      labels:
-        {$label}: {$this->snapshotInputsHash()}
-    image: {$snapshotImage}
-    profiles: ["tools"]
-    init: true
-    user: pwuser
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    # Chromium keeps its profile in /tmp. Ports below 1024 (the router's 80
-    # and 443, forwarded inside the container) need no privileges.
-    tmpfs: [/tmp]
-    environment:
-      HOME: /tmp
-    sysctls:
-      net.ipv4.ip_unprivileged_port_start: 0
-    networks:
-      - {$this->network}
-
-networks:
-  {$this->network}:
-    external: true
-
-volumes:
-  caddy_data:
-  caddy_config:
-
-YAML;
+        return "# Managed by Dockyard. Changes are overwritten.\n"
+            .$this->stubs->renderCompose('router/compose.stub', $values, required: array_keys(Arr::except($values, 'caddy_image')));
     }
 
     /**
@@ -259,13 +219,6 @@ YAML;
      */
     private function snapshotDockerfile(): string
     {
-        return <<<DOCKER
-FROM {$this->images['playwright']}
-WORKDIR /opt/snapshot
-COPY --chmod=0644 snapshot/package.json snapshot/package-lock.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
-COPY --chmod=0644 snapshot/snapshot.mjs ./
-
-DOCKER;
+        return $this->stubs->render('router/snapshot.Dockerfile.stub', ['playwright_image' => $this->images['playwright']]);
     }
 }

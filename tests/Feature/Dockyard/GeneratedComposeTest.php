@@ -4,6 +4,7 @@ use App\Dockyard\Dockyard;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Exceptions\InvalidComposeException;
 use App\Dockyard\Support\Paths;
+use App\Dockyard\Support\Stubs;
 use App\Dockyard\Support\Warnings;
 use App\Models\Project;
 use Illuminate\Support\Facades\Process;
@@ -217,4 +218,20 @@ test('unlinking a generated project removes its containers, volumes, built image
     $this->assertComposeRan('docs-1', ['down', '--remove-orphans', '--timeout', '5', '--volumes', '--rmi', 'local'], files: []);
     expect(app(Paths::class)->generatedCompose('docs'))->not->toBeFile();
     expect(app(Paths::class)->override('docs'))->not->toBeFile();
+});
+
+test('a draft comes from the stub the user edited, and a saved one never changes with it', function () {
+    app(Stubs::class)->publish();
+    $paths = app(Paths::class);
+    $stub = $paths->stub('compose/vite.stub');
+    file_put_contents($stub, str_replace('image: {{ image }}', 'image: node:mine', file_get_contents($stub)));
+
+    $this->linkedWithGeneratedCompose('docs');
+    $saved = file_get_contents($paths->generatedCompose('docs'));
+    file_put_contents($stub, 'services: broken');
+    app(Dockyard::class)->sync();
+    app(Dockyard::class)->start('docs');
+
+    expect($saved)->toContain('image: node:mine')
+        ->and(file_get_contents($paths->generatedCompose('docs')))->toBe($saved);
 });

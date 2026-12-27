@@ -3,18 +3,23 @@
 namespace App\Dockyard\Addons;
 
 use App\Dockyard\Docker\Docker;
+use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Router\CaddyConfig;
 use App\Dockyard\Router\Router;
 use App\Dockyard\Support\LocalDomain;
 use App\Dockyard\Support\Paths;
 use App\Dockyard\Support\PrivateFile;
+use App\Dockyard\Support\Stubs;
+use App\Dockyard\Support\Warnings;
 use App\Models\Addon;
 use Illuminate\Contracts\Process\ProcessResult;
+use Illuminate\Support\Arr;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * The files Dockyard writes for each add-on (its compose and, for web UIs,
- * its router site) and the `docker compose` commands that run on them.
+ * The files Dockyard writes for each add-on (its compose, from the stub of
+ * its type in stubs/addons, and, for web UIs, its router site) and the
+ * `docker compose` commands that run on them.
  */
 final class AddonCompose
 {
@@ -23,6 +28,7 @@ final class AddonCompose
         private readonly CaddyConfig $caddy,
         private readonly Router $router,
         private readonly Paths $paths,
+        private readonly Stubs $stubs,
         private readonly string $network,
     ) {}
 
@@ -30,6 +36,8 @@ final class AddonCompose
      * Write the add-on's compose file and, for a web UI, its router site.
      * Caddy only serves the console at <name>.localhost once it reloads the
      * new site.
+     *
+     * @throws DockyardException when its stub cannot be used: nothing is written then
      */
     public function write(Addon $addon): void
     {
@@ -41,16 +49,34 @@ final class AddonCompose
     }
 
     /**
+     * Refuse the add-on when its stub cannot be used, before a change that
+     * would end by writing its compose file.
+     *
+     * @throws DockyardException
+     */
+    public function assertCanWrite(Addon $addon): void
+    {
+        $this->render($addon);
+    }
+
+    /**
      * Rewrite every add-on's compose and site (e.g. after the published
      * ports changed). The caller reloads the router when this returns
-     * whether a site changed.
+     * whether a site changed. An add-on whose stub cannot be used keeps the
+     * compose file it has, with a warning: the others are still written.
      */
     public function sync(): bool
     {
         $sitesWritten = [];
 
         foreach (Addon::all() as $addon) {
-            $this->writeCompose($addon);
+            try {
+                $this->writeCompose($addon);
+            } catch (DockyardException $e) {
+                report($e);
+                app(Warnings::class)->add($e->reason);
+            }
+
             $sitesWritten[] = $this->writeSite($addon);
         }
 
@@ -113,47 +139,63 @@ final class AddonCompose
      */
     private function writeCompose(Addon $addon): void
     {
-        $type = $addon->type;
-
-        $service = array_filter([
-            'image' => $addon->image(),
-            'restart' => 'no',
-            'entrypoint' => $type->entrypoint($addon),
-            'command' => $type->command($addon),
-            'environment' => $type->environment($addon) ?: null,
-            'ports' => $this->publishedPorts($addon),
-            'volumes' => ["data:{$type->dataPath()}"],
-            'labels' => ['dev.dockyard.addon' => $type->value],
-            'networks' => [$this->network => ['aliases' => [$addon->name]]],
-        ], fn ($value) => $value !== null);
-
-        $compose = [
-            'name' => $addon->composeProjectName(),
-            'services' => [$addon->service() => $service],
-            'volumes' => ['data' => ['name' => $addon->volume()]],
-            'networks' => [$this->network => ['external' => true]],
-        ];
-
-        $header = "# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.\n";
-
-        PrivateFile::replace($this->paths->addonCompose($addon->key), $header.Yaml::dump($compose, 6, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE));
+        PrivateFile::replace($this->paths->addonCompose($addon->key), $this->render($addon));
     }
 
     /**
-     * Each container port, published on 127.0.0.1 at the add-on's host port
-     * for that role.
+     * The compose file of the add-on. Its stub may leave out the image, to
+     * run another one; without any other value the add-on would not be what
+     * the app says it is.
      *
-     * @return list<string>
+     * @throws DockyardException when its stub cannot be used
      */
-    private function publishedPorts(Addon $addon): array
+    private function render(Addon $addon): string
     {
-        $ports = [];
+        $values = $this->values($addon);
+        $compose = $this->stubs->renderCompose("addons/{$addon->type->value}.stub", $values, required: array_keys(Arr::except($values, 'image')));
 
-        foreach ($addon->type->ports() as $role => $container) {
-            $ports[] = "127.0.0.1:{$addon->ports[$role]}:{$container}";
+        return "# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.\n".$compose;
+    }
+
+    /**
+     * What the stub's placeholders stand for. Each value is a whole YAML
+     * scalar, with quotes when it needs them, except the ports, which are
+     * numbers, and the bucket (see bucketArgument()).
+     *
+     * @return array<string, string>
+     */
+    private function values(Addon $addon): array
+    {
+        $texts = [
+            'compose_project' => $addon->composeProjectName(),
+            'image' => $addon->image(),
+            'name' => $addon->name,
+            'volume' => $addon->volume(),
+            'network' => $this->network,
+            ...array_intersect_key($addon->credentials, $addon->type->credentialFields()),
+        ];
+
+        $values = array_map(fn (string $text) => Yaml::dump($text), $texts);
+
+        foreach (array_keys($addon->type->ports()) as $role) {
+            $values["{$role}_port"] = (string) (int) $addon->ports[$role];
         }
 
-        return $ports;
+        if (isset($addon->type->credentialFields()['bucket'])) {
+            $values['bucket'] = self::bucketArgument($addon->credentials['bucket'] ?: 'dockyard');
+        }
+
+        return $values;
+    }
+
+    /**
+     * RustFS reads a folder in /data as a bucket, so a shell command in its
+     * stub creates it: the bucket is quoted as an argument of that command
+     * and escaped for the double-quoted YAML scalar the command is in.
+     */
+    private static function bucketArgument(string $bucket): string
+    {
+        return substr(json_encode(escapeshellarg($bucket), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 1, -1);
     }
 
     /**

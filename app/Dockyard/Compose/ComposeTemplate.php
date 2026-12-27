@@ -6,10 +6,11 @@ use App\Dockyard\Detection\DetectedStack;
 use App\Dockyard\Detection\Framework;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Support\PinnedImages;
+use App\Dockyard\Support\Stubs;
 
 /**
  * Draft compose files for projects that do not have one, rendered from the
- * stubs in stubs/compose, after the header.stub they all share, based on
+ * stubs of stubs/compose, after the header.stub they all share, based on
  * the detected stack: only Laravel, WordPress and Vite have one. The draft
  * is saved under ~/.dockyard/composes, where the user adjusts it; the
  * project folder is never written to.
@@ -37,7 +38,7 @@ final class ComposeTemplate
      * @param  string  $network  the shared network, declared in every draft so a service can join it to reach the add-ons, as the queue worker and the scheduler of a Laravel project do
      */
     public function __construct(
-        private readonly string $stubs,
+        private readonly Stubs $stubs,
         private readonly array $images,
         private readonly array $laravelNode = [],
         private readonly string $network = 'dockyard',
@@ -54,7 +55,7 @@ final class ComposeTemplate
     /**
      * @param  int  $vitePort  Host port for the Vite dev server of Laravel projects that use Vite.
      *
-     * @throws DockyardException when there is no draft for the stack (see supports())
+     * @throws DockyardException when there is no draft for the stack (see supports()), or its stub cannot be used
      */
     public function render(DetectedStack $stack, string $path, int $vitePort = self::VITE_PORT): string
     {
@@ -64,14 +65,9 @@ final class ComposeTemplate
             default => throw DockyardException::noComposeDraft(),
         };
 
-        $values = $draft['values'] + ['label' => $stack->label()];
-        $contents = (string) file_get_contents("{$this->stubs}/header.stub").(string) file_get_contents("{$this->stubs}/{$draft['stub']}.stub");
+        $values = array_map(strval(...), $draft['values'] + ['label' => $stack->label()]);
 
-        foreach ($values as $key => $value) {
-            $contents = str_replace("{{ {$key} }}", (string) $value, $contents);
-        }
-
-        return $contents;
+        return $this->stubs->render('compose/header.stub', $values).$this->stubs->renderCompose("compose/{$draft['stub']}.stub", $values);
     }
 
     /** @return Draft */

@@ -52,6 +52,23 @@ beforeEach(function () {
     App::shouldReceive('getSystemLocale')->andReturn('es-MX')->byDefault();
 });
 
+test('launching publishes the stubs', function () {
+    (new NativeAppServiceProvider)->boot();
+
+    expect(app(Paths::class)->stub('router/compose.stub'))->toBeFile();
+});
+
+test('launching goes on when the stubs cannot be published', function () {
+    Exceptions::fake();
+    File::ensureDirectoryExists($this->home);
+    file_put_contents($this->home.'/stubs', 'in the way');
+
+    (new NativeAppServiceProvider)->boot();
+
+    $this->childProcess->shouldHaveReceived('artisan');
+    Exceptions::assertReported(ErrorException::class);
+});
+
 test('launching shows the interface in the language of the system', function () {
     App::shouldReceive('getSystemLocale')->andReturn('en-US');
 

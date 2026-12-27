@@ -9,6 +9,7 @@ How to adjust what Dockyard does with a [project](../glossary.md#proyecto) beyon
 | Variables, volumes or extra services, only on your Mac | [Custom override](#custom-override), `~/.dockyard/custom/<slug>.yml` |
 | Headers, compression, authentication, routes of the site | [Caddy directives](#caddy-directives), `~/.dockyard/custom/<slug>.caddy` |
 | The compose file of a project that didn't have one | [The generated compose file](#the-generated-compose-file), in the Compose tab |
+| The image or the configuration of the add-ons, the router or the thumbnails, in all of Dockyard | [The container definitions](#the-container-definitions), in `~/.dockyard/stubs` |
 
 The most common things (web service, subdomains, ports) are done without touching files, from the Services tab: see [Projects](projects.md).
 
@@ -218,6 +219,22 @@ If you add a Laravel, WordPress or Vite folder without a compose file, Dockyard 
 
 **Its data belongs to Dockyard.** When you remove a project with a generated compose file, its volumes are deleted too (see [Remove a project](projects.md#remove-a-project)). Adding the folder again keeps the generated compose file, with whatever you changed in it.
 
+## The container definitions
+
+You don't need to touch them to use Dockyard. They are the [stubs](../glossary.md#stub) it creates its containers from, in `~/.dockyard/stubs`, in case you want to change what an image has or how a service runs:
+
+| Files | What they define | Your change applies |
+|---|---|---|
+| `addons/<type>.stub` | The compose file of the [add-ons](add-ons.md) of that type | When you restart the add-on |
+| `router/compose.stub` | The router's compose file | With `dockyard router up`, or when you open Dockyard again |
+| `router/snapshot.Dockerfile.stub` | The image that takes the thumbnails | On the next thumbnail, which builds the image first |
+| `compose/*.stub` | The drafts for folders without a compose file | In the projects you register afterwards; [the ones you have](#the-generated-compose-file) don't change |
+
+- **The placeholders.** Dockyard fills in what goes between braces, like `{{ password }}`. In the add-ons and the router's compose file they all have to stay, except the image ones (`{{ image }}`, `{{ caddy_image }}`): replace them with another image if you want. Don't put quotes around a placeholder that has none: its value already brings them if it needs them.
+- **Updates.** A new version of Dockyard updates the ones you haven't touched and respects the ones you edited, which no longer get its changes. `dockyard doctor` says which ones they are.
+- **Going back to the original.** Delete the file: Dockyard uses its own and puts it back there.
+- **If something is wrong** (a missing placeholder, YAML that isn't valid), what uses that file doesn't start and the error says which one it is. What was already running stays the same.
+
 ## What you don't edit by hand
 
 Dockyard writes these files again every time it needs them, so any change by hand is lost:
@@ -227,4 +244,4 @@ Dockyard writes these files again every time it needs them, so any change by han
 | `~/.dockyard/router/` | The router's configuration: its compose file, the `Caddyfile`, one site per project in `sites/`, the certificates in `certs/`, the error pages and the thumbnails. |
 | `~/.dockyard/overrides/` | Dockyard's override for each project, which connects it to the [shared network](../glossary.md#red-compartida) and frees the router's ports. |
 
-You can read them: the Compose tab shows the override (“Dockyard override”) and the Caddy tab, the site (“Caddy configuration”). To change something, use what is on this page: your files in `~/.dockyard/custom/` and the generated compose file are the only ones Dockyard never overwrites. What else is in the data folder is in [Data and backup](data-and-backup.md).
+You can read them: the Compose tab shows the override (“Dockyard override”) and the Caddy tab, the site (“Caddy configuration”). To change something, use what is on this page: your files in `~/.dockyard/custom/`, the generated compose file and the stubs you edit are the only ones Dockyard never overwrites. What else is in the data folder is in [Data and backup](data-and-backup.md).

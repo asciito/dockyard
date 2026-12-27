@@ -1,0 +1,33 @@
+# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.
+name: dockyard-addon-rustfs-1
+services:
+  rustfs:
+    image: 'rustfs/rustfs:1.2.3'
+    restart: 'no'
+    entrypoint:
+      - sh
+      - '-c'
+      - "mkdir -p /data/'shop-files' && exec /etc/rustfs/entrypoint.sh rustfs"
+    environment:
+      RUSTFS_ACCESS_KEY: shop.user
+      RUSTFS_SECRET_KEY: 'p#ss: {w}0rd!'
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+    ports:
+      - '127.0.0.1:41000:9000'
+      - '127.0.0.1:41001:9001'
+    volumes:
+      - 'data:/data'
+    labels:
+      dev.dockyard.addon: rustfs
+    networks:
+      dockyard:
+        aliases:
+          - my-rustfs
+volumes:
+  data:
+    name: dockyard-addon-rustfs-1-data
+networks:
+  dockyard:
+    external: true

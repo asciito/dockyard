@@ -18,7 +18,7 @@ Dockyard is a macOS desktop app (NativePHP, Laravel, Livewire) that serves Docke
 - Every external process goes through the `Process` facade, with arguments as an array. Never `exec()` or `shell_exec()`.
 - The Compose project name `dockyard` belongs to the router only: with `--remove-orphans`, any other use deletes its containers.
 - The user's compose file is never modified; what Dockyard needs goes in its override.
-- `~/.dockyard/router` and `overrides/` are generated: change the templates in `Router` or `CaddyConfig`. User customizations live in `custom/`.
+- `~/.dockyard/router` and `overrides/` are generated: change the stubs in `stubs/` (the router's compose file, the thumbnails Dockerfile, the add-ons) or `CaddyConfig`. A shipped stub is published to `~/.dockyard/stubs`, where the user may edit it (`Support\Stubs`). User customizations live in `custom/`.
 - `env()` only inside `config/`.
 - Before hand-writing infrastructure (locks, retries, caches, versioning), look for what Laravel already offers, including its extension points, and use or extend it.
 - Vocabulary: a **project** is the registered folder, a **service** is a Compose service (a container) inside it, and the name passed to `-p` is the **Compose project** (`composeProjectName()`). A network alias is `$alias`. Full rules: [docs/glosario.md](docs/glosario.md#reglas-de-vocabulario).

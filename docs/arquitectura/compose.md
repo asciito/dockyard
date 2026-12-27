@@ -134,7 +134,7 @@ Para una carpeta sin compose, `Dockyard::draftCompose()` prepara un borrador a p
 
 Solo hay borrador para Laravel, WordPress y Vite. Una carpeta sin compose que no es ninguno de los tres no se registra: `LinkPreview::$needsCompose` lo marca, el diálogo de agregar lo explica y deshabilita el botón, y `dockyard link` y `dockyard check` fallan con el mismo motivo. Con compose propio se registra como cualquier otra.
 
-[`ComposeTemplate`](../../app/Dockyard/Compose/ComposeTemplate.php) elige una plantilla de [stubs/compose](../../stubs/compose), que empieza con la cabecera común de `header.stub`:
+[`ComposeTemplate`](../../app/Dockyard/Compose/ComposeTemplate.php) elige una plantilla de [stubs/compose](../../stubs/compose), o la que el usuario editó en `~/.dockyard/stubs/compose` (ver [Los stubs publicados](persistencia.md#los-stubs-publicados)), que empieza con la cabecera común de `header.stub`. Un borrador ya guardado no cambia con su plantilla:
 
 | Plantilla | Para |
 |---|---|

@@ -1,0 +1,25 @@
+# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.
+name: dockyard-addon-mailpit-1
+services:
+  mailpit:
+    image: 'axllent/mailpit:1.2.3'
+    restart: 'no'
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - '127.0.0.1:41000:1025'
+      - '127.0.0.1:41001:8025'
+    volumes:
+      - 'data:/data'
+    labels:
+      dev.dockyard.addon: mailpit
+    networks:
+      dockyard:
+        aliases:
+          - my-mailpit
+volumes:
+  data:
+    name: dockyard-addon-mailpit-1-data
+networks:
+  dockyard:
+    external: true

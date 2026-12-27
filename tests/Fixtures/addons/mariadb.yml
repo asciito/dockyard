@@ -1,0 +1,27 @@
+# Managed by Dockyard. Changes are overwritten: edit the add-on in the app.
+name: dockyard-addon-mariadb-1
+services:
+  mariadb:
+    image: 'mariadb:1.2.3'
+    restart: 'no'
+    environment:
+      MARIADB_ROOT_PASSWORD: '12345'
+      MARIADB_DATABASE: shop
+      MARIADB_USER: shop.user
+      MARIADB_PASSWORD: 'p#ss: {w}0rd!'
+    ports:
+      - '127.0.0.1:41000:3306'
+    volumes:
+      - 'data:/var/lib/mysql'
+    labels:
+      dev.dockyard.addon: mariadb
+    networks:
+      dockyard:
+        aliases:
+          - my-mariadb
+volumes:
+  data:
+    name: dockyard-addon-mariadb-1-data
+networks:
+  dockyard:
+    external: true

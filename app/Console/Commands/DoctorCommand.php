@@ -10,7 +10,8 @@ use App\Dockyard\Runtime\RuntimeMode;
 /**
  * Whether this Mac has what Dockyard needs: the same checks as the setup
  * assistant and Settings, with the mode and the state of the Dockyard
- * machine. It only reads: what fails is fixed from the app. It exits
+ * machine, and the stubs the user edited, when there are any. It only
+ * reads: what fails is fixed from the app. It exits
  * with 1 when something Dockyard cannot work without fails; warnings
  * leave it at 0.
  */
@@ -37,6 +38,7 @@ class DoctorCommand extends DockyardCommand
             $mode = $dockyard->runtimeMode();
             $machine = $mode === RuntimeMode::Managed ? $dockyard->machineStatus() : null;
             $checks = $dockyard->environmentChecks($mode);
+            $editedStubs = $dockyard->editedStubs();
             $blocked = array_filter($checks, fn (Check $check) => $check->blocks()) !== [];
 
             if ($this->wantsJson()) {
@@ -56,6 +58,7 @@ class DoctorCommand extends DockyardCommand
                         'explanation' => $check->explanation->english(),
                         'fix' => $check->fix?->value,
                     ], $checks),
+                    'edited_stubs' => $editedStubs,
                 ]);
 
                 return;
@@ -74,6 +77,11 @@ class DoctorCommand extends DockyardCommand
             }
 
             $this->newLine();
+
+            if ($editedStubs !== []) {
+                $this->components->warn('You edited these stubs, so they differ from the ones this version of Dockyard ships and are not updated. Delete one to get the original back.');
+                $this->components->bulletList($editedStubs);
+            }
 
             if ($blocked) {
                 $this->components->error('Dockyard lacks something it needs. Open Dockyard to fix it: Settings → Environment.');

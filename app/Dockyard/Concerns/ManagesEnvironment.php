@@ -35,6 +35,17 @@ trait ManagesEnvironment
     }
 
     /**
+     * The stubs in the Dockyard home the user edited, by path: they differ
+     * from the ones this version ships, and Dockyard does not update them.
+     *
+     * @return list<string>
+     */
+    public function editedStubs(): array
+    {
+        return $this->stubs->edited();
+    }
+
+    /**
      * What installing for $mode would do now, in order (DependencyInstaller::plan()).
      *
      * @return list<InstallStep>

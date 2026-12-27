@@ -1,7 +1,9 @@
 <?php
 
 use App\Console\BundleCheck;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Symfony\Component\Finder\SplFileInfo;
 
 /*
  * The build copies the project folder from the disk and removes what
@@ -65,6 +67,13 @@ test('every top-level path git ignores is either bundled or left out', function 
     ));
 
     expect($wrong)->toBe([]);
+});
+
+test('every stub goes in the bundle', function () use ($excluded) {
+    $names = collect(File::allFiles(base_path('stubs')))->map(fn (SplFileInfo $file) => "stubs/{$file->getRelativePathname()}");
+
+    expect($names)->not->toBeEmpty()
+        ->and($names->filter($excluded)->values()->all())->toBe([]);
 });
 
 test('what is only for development is left out of the bundle', function () {
