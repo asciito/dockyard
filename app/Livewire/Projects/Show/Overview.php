@@ -14,6 +14,7 @@ use App\View\Components\Dock\State;
 use App\View\LocalTime;
 use App\View\PathMask;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -169,17 +170,18 @@ class Overview extends Tab
     {
         $project = $this->project();
         $report = $dockyard->inspect($project);
+        $services = array_keys($report->services);
         $thumbnail = $dockyard->thumbnail($project);
         $capture = $operations->state(OperationKey::thumbnail($this->slug));
         $certificate = $dockyard->certificate($project);
         $expiresAt = $certificate['expires_at'] ?? null;
         $docker = $dockyard->isDockerAvailable();
-        $operation = $this->busy ? $operations->state(OperationKey::project($this->slug)) : null;
+        $operation = $this->busy || $this->askedForOperation ? $operations->state(OperationKey::project($this->slug)) : null;
 
         return view('livewire.projects.show.overview', [
             'project' => $project,
-            'containers' => $this->containers($dockyard->status($project), $operation),
-            'services' => array_keys($report->services),
+            'containers' => $this->inOrderOf($services, $this->containers($dockyard->status($project), $operation)),
+            'services' => $services,
             'route' => $this->route($project->domain(), $project->webService ? $report->upstreamHost($project->slug, $project->webService->name) : null, $project->webService?->port),
             'url' => $dockyard->url($project),
             'thumbnail' => $thumbnail,
@@ -190,7 +192,7 @@ class Overview extends Tab
             'certificateExpiry' => $expiresAt !== null ? $localTime->date($expiresAt) : null,
             'dockerAvailable' => $docker,
             'lifecycle' => $docker,
-            'working' => $this->busy,
+            'working' => $this->busy || $operation?->running,
             'composeFile' => $report->file ? basename($report->file) : '—',
             'path' => PathMask::mask($project->path),
             'generated' => $dockyard->isGenerated($project),
@@ -267,6 +269,24 @@ class Overview extends Tab
         }
 
         return $rows;
+    }
+
+    /**
+     * $rows in the order of $services, those of the compose file, and then
+     * the rest: Docker lists the newest container first, so the row of a
+     * service would move each time it restarts.
+     *
+     * @template TRow of array{service: ?string}
+     *
+     * @param  list<string>  $services
+     * @param  list<TRow>  $rows
+     * @return list<TRow>
+     */
+    private function inOrderOf(array $services, array $rows): array
+    {
+        $positions = array_flip($services);
+
+        return array_values(Arr::sort($rows, fn (array $row): int => $positions[$row['service'] ?? ''] ?? count($services)));
     }
 
     /**

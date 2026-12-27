@@ -170,6 +170,17 @@ test('the containers say which service the user stopped, with or without a conta
     'no container' => [['web' => 'running']],
 ]);
 
+test('the services keep their place, whichever container docker lists first', function (array $containers) {
+    $this->fakeDocker(['shop' => $containers]);
+    $this->linked('shop')->services()->where('name', 'web')->update(['stopped_by_user' => true]);
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertViewHas('containers', fn (array $rows) => array_column($rows, 'service') === ['web', 'db']);
+})->with([
+    'the one just restarted' => [['db' => 'running', 'web' => 'exited']],
+    'none for the one the user stopped' => [['db' => 'running']],
+]);
+
 test('a service that something else stopped shows what docker says of it', function () {
     $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'exited']]);
     $this->linked('shop');
@@ -236,6 +247,16 @@ test('while an operation works on the project, the buttons of every service stay
     'starting a service' => [OperationLabel::StartingService, 'db', 'Iniciar db'],
     'restarting the project' => [OperationLabel::Restarting, null, null],
 ]);
+
+test('the buttons are disabled in the answer to the click itself', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'running']], $this->operationLaunches());
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->call('restart', 'web')
+        ->assertViewHas('working', true)
+        ->assertViewHas('containers', fn (array $rows) => array_column($rows, 'running', 'service') === ['web' => 'restart', 'db' => null]);
+});
 
 test('a service without its container for a moment keeps the button that is restarting it', function () {
     $this->fakeDocker(['shop' => ['web' => 'exited', 'db' => 'running']]);

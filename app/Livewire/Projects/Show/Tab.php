@@ -32,6 +32,9 @@ abstract class Tab extends Component
     #[Reactive]
     public bool $busy = false;
 
+    /** Whether this request asked for an operation: $busy says so only once the page draws again. */
+    protected bool $askedForOperation = false;
+
     /** The project, read once per request. */
     private ?Project $project = null;
 
@@ -59,6 +62,7 @@ abstract class Tab extends Component
     protected function operateOnProject(OperationLabel $label, array $command, ?string $target = null): void
     {
         $this->operate(OperationKey::project($this->slug), $label, $command, target: $target);
+        $this->askedForOperation = true;
         $this->dispatch(self::OPERATION_STARTED);
     }
 

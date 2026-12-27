@@ -150,7 +150,8 @@ class ContainerListing
      * run`, such as a project's tool) or the one that prepares the
      * `node_modules` volume and ends (NodeServices::OWNER) unless
      * $withOneOff: it is not part of what the project runs, so it does not
-     * change its state, but going down removes it.
+     * change its state, but going down removes it. The same goes for a
+     * container about to replace another (withoutReplacements()).
      *
      * @return array<string, list<Container>>
      */
@@ -186,7 +187,23 @@ class ContainerListing
             ];
         }
 
-        return $composeProjects;
+        return $withOneOff ? $composeProjects : array_map(self::withoutReplacements(...), $composeProjects);
+    }
+
+    /**
+     * $containers without those that wait for the one they replace to stop.
+     * To recreate a container, Compose first creates the new one, named
+     * after the old one's id (`<id>_shop-web-1`), and gives it its name once
+     * the old one is gone: until then, both belong to the same service.
+     *
+     * @param  list<Container>  $containers
+     * @return list<Container>
+     */
+    private static function withoutReplacements(array $containers): array
+    {
+        $ids = array_column($containers, 'id');
+
+        return array_values(array_filter($containers, fn (array $container) => ! in_array(strstr($container['name'], '_', true), $ids, true)));
     }
 
     /**
