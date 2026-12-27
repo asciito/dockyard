@@ -78,6 +78,36 @@ pest()->tia()->watch([
 const ACCESSIBILITY_LEVEL = 2;
 
 /**
+ * A screen of the app in a real browser, in the light or the dark appearance.
+ *
+ * @param  array<string, mixed>  $parameters
+ */
+function screen(string $route, array $parameters, string $appearance): mixed
+{
+    $page = visit(route($route, $parameters));
+
+    return $appearance === 'dark' ? $page->inDarkMode() : $page;
+}
+
+/**
+ * The component gallery in a real browser, in the light or the dark appearance.
+ */
+function gallery(string $appearance): mixed
+{
+    return screen('gallery', [], $appearance);
+}
+
+/**
+ * A JavaScript expression that waits up to $seconds for the condition to hold, and gives whether it did.
+ */
+function eventually(string $condition, int $seconds = 2): string
+{
+    $limit = $seconds * 1000;
+
+    return "new Promise((resolve) => { const start = Date.now(); const check = () => (({$condition}) || Date.now() - start > {$limit}) ? resolve({$condition}) : requestAnimationFrame(check); check(); })";
+}
+
+/**
  * Messages as the CLI and the logs read them.
  *
  * @param  list<Message>  $messages
@@ -106,17 +136,25 @@ function renderDock(string $template, array $data = []): HTMLDocument
 }
 
 /**
- * Wait for the entrance animations (a modal fades in), so contrast is measured on the
- * final colours. Endless animations, like a skeleton's shimmer, are left running.
+ * Bring a browser page to rest, so contrast is measured on the final colours. What was just
+ * shown gets two frames to start its entrance (a modal fades in, a toast slides in), and every
+ * animation that ends jumps to its end: waiting for them would take as long as the longest one
+ * on the page, like the three seconds of waves around a running state dot. Endless animations,
+ * like a skeleton's shimmer, are left running.
  */
 function settled(mixed $page): mixed
 {
     $page->script(<<<'JS'
-        Promise.all(
+        (async () => {
+            const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+            await frame();
+            await frame();
+
             document.getAnimations()
                 .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-                .map((animation) => animation.finished),
-        )
+                .forEach((animation) => animation.finish());
+        })()
         JS);
 
     return $page;
