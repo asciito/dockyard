@@ -14,6 +14,8 @@ use App\Dockyard\Operations\Operations;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\TerminalMode;
 use App\Dockyard\Support\Warnings;
+use App\Models\Addon;
+use App\Models\Project;
 use Illuminate\Console\Command;
 use PDOException;
 use Symfony\Component\Console\Input\InputArgument;
@@ -30,7 +32,8 @@ use Throwable;
  * resolves only what its own steps need.
  *
  * This class declares and reads the shared parameters and runs the steps
- * (execute(), perform()); its concerns hold the locks (HoldsOperations),
+ * (execute(), perform(), and changeHeld() for the slow action over a project
+ * or an add-on); its concerns hold the locks (HoldsOperations),
  * find what the command acts on (ResolvesProjects) and write the output
  * (WritesOutput).
  */
@@ -234,6 +237,45 @@ abstract class DockyardCommand extends Command
 
             return self::FAILURE;
         }
+    }
+
+    /**
+     * Run a slow action over the project the command changes, the one given
+     * as `{slug?}` or the one in the working folder, as perform() runs it:
+     * the project is held while $work changes it (changeHeld()).
+     *
+     * @param  string  $status  what is happening, with `:name` for the project's name: "Starting :name"
+     * @param  callable(Project, callable(string): void): Project  $work
+     * @param  callable(Project): (Summary|Message|string)  $result
+     */
+    protected function performOnProject(string $label, string $status, callable $work, callable $result): int
+    {
+        return $this->perform($label, fn () => $this->changeHeld($this->holdProject(...), $status, $work, $result));
+    }
+
+    /**
+     * The slow action of a command over one project or add-on, the work
+     * perform() runs: take it held ($held: holdProject(), or the add-on's
+     * own), run $work over it as streaming() shows it, and return what
+     * $result tells of it as $work left it, which is the summary of
+     * perform(). It names its target only through $held, so a command that
+     * acts on several runs it once for each.
+     *
+     * @template TTarget of Project|Addon
+     * @template TResult of Summary|Message|string
+     *
+     * @param  callable(): TTarget  $held
+     * @param  string  $status  what is happening, with `:name` for the target's name: "Starting :name"
+     * @param  callable(TTarget, callable(string): void): TTarget  $work
+     * @param  callable(TTarget): TResult  $result
+     * @return TResult
+     */
+    protected function changeHeld(callable $held, string $status, callable $work, callable $result): Summary|Message|string
+    {
+        $target = $held();
+        $changed = $this->streaming(strtr($status, [':name' => $target->name]), fn (callable $output) => $work($target, $output));
+
+        return $result($changed);
     }
 
     /**

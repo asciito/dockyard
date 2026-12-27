@@ -27,8 +27,8 @@ use Illuminate\Container\Attributes\Config;
  */
 class Launch
 {
-    /** How long a teardown still running (⌘Q right before opening again) is waited for. */
-    private const TEARDOWN_WAIT_SECONDS = 120;
+    /** How long a teardown still running (⌘Q right before opening again) is waited for, here and by `dockyard:router up`. */
+    public const TEARDOWN_WAIT_SECONDS = 120;
 
     /** How long each operation it starts is waited for: pulling images can take a while. */
     private const OPERATION_WAIT_SECONDS = 1800;

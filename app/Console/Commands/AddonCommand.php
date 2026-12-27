@@ -149,28 +149,40 @@ class AddonCommand extends DockyardCommand
 
     private function start(Dockyard $dockyard): string
     {
-        $addon = $this->holdAddon();
-        $addon = $this->streaming("Starting {$addon->name}", fn (callable $output) => $dockyard->startAddon($addon->key, $output));
-        $this->components->info("{$addon->name} is running on 127.0.0.1:{$addon->mainPort()}.");
+        return $this->changeHeld(
+            $this->holdAddon(...),
+            'Starting :name',
+            fn (Addon $addon, callable $output) => $dockyard->startAddon($addon->key, $output),
+            function (Addon $addon) {
+                $this->components->info("{$addon->name} is running on 127.0.0.1:{$addon->mainPort()}.");
 
-        return "{$addon->name} is running";
+                return "{$addon->name} is running";
+            },
+        );
     }
 
     private function stop(Dockyard $dockyard): Summary
     {
-        $addon = $this->holdAddon();
-        $addon = $this->streaming("Stopping {$addon->name}", fn (callable $output) => $dockyard->stopAddon($addon->key, $output));
-
-        return new Summary("{$addon->name} stopped");
+        return $this->changeHeld(
+            $this->holdAddon(...),
+            'Stopping :name',
+            fn (Addon $addon, callable $output) => $dockyard->stopAddon($addon->key, $output),
+            fn (Addon $addon) => new Summary("{$addon->name} stopped"),
+        );
     }
 
     private function restart(Dockyard $dockyard): string
     {
-        $addon = $this->holdAddon();
-        $addon = $this->streaming("Restarting {$addon->name}", fn (callable $output) => $dockyard->restartAddon($addon->key, $output));
-        $this->components->info("{$addon->name} restarted on 127.0.0.1:{$addon->mainPort()}.");
+        return $this->changeHeld(
+            $this->holdAddon(...),
+            'Restarting :name',
+            fn (Addon $addon, callable $output) => $dockyard->restartAddon($addon->key, $output),
+            function (Addon $addon) {
+                $this->components->info("{$addon->name} restarted on 127.0.0.1:{$addon->mainPort()}.");
 
-        return "{$addon->name} restarted";
+                return "{$addon->name} restarted";
+            },
+        );
     }
 
     private function create(Dockyard $dockyard): string

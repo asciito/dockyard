@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Concerns;
 
 use App\Dockyard\Dockyard;
+use App\Dockyard\Operations\Launch;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Support\CaddyReload;
@@ -14,8 +15,6 @@ use App\Dockyard\Support\SyncSummary;
  */
 trait AppliesRouterChanges
 {
-    private const TEARDOWN_WAIT_SECONDS = 120;
-
     /**
      * Start (or recreate) the router and rewrite every site. A teardown
      * still running (e.g. from ⌘Q right before relaunching the app) would
@@ -25,7 +24,7 @@ trait AppliesRouterChanges
     {
         if ($operations->running(OperationKey::teardown())) {
             $this->line('Waiting for the running teardown to finish…');
-            $operations->wait(OperationKey::teardown(), self::TEARDOWN_WAIT_SECONDS);
+            $operations->wait(OperationKey::teardown(), Launch::TEARDOWN_WAIT_SECONDS);
         }
 
         $this->streaming('Starting the router', fn (callable $output) => $dockyard->startRouter($output));

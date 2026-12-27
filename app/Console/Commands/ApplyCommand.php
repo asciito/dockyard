@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Console\Summary;
 use App\Dockyard\Dockyard;
+use App\Models\Project;
 
 /**
  * Installs the custom Caddy directives of a project (`custom/`) only after
@@ -20,11 +21,11 @@ class ApplyCommand extends DockyardCommand
 
     public function handle(Dockyard $dockyard): int
     {
-        return $this->perform('Custom configuration applied', function () use ($dockyard) {
-            $project = $this->holdProject();
-            $project = $this->streaming("Applying the Caddy configuration of {$project->name}", fn (callable $output) => $dockyard->applyCustomSite($project->slug, $output));
-
-            return new Summary("Custom Caddy configuration applied to {$project->name}");
-        });
+        return $this->performOnProject(
+            'Custom configuration applied',
+            'Applying the Caddy configuration of :name',
+            fn (Project $project, callable $output) => $dockyard->applyCustomSite($project->slug, $output),
+            fn (Project $project) => new Summary("Custom Caddy configuration applied to {$project->name}"),
+        );
     }
 }

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Console\Summary;
 use App\Dockyard\Dockyard;
+use App\Models\Project;
 
 /**
  * Stops a project with `docker compose down` and removes its containers.
@@ -19,11 +20,11 @@ class DownCommand extends DockyardCommand
 
     public function handle(Dockyard $dockyard): int
     {
-        return $this->perform('Project stopped', function () use ($dockyard) {
-            $project = $this->holdProject();
-            $project = $this->streaming("Stopping {$project->name}", fn (callable $output) => $dockyard->stop($project->slug, $output));
-
-            return new Summary("{$project->name} stopped");
-        });
+        return $this->performOnProject(
+            'Project stopped',
+            'Stopping :name',
+            fn (Project $project, callable $output) => $dockyard->stop($project->slug, $output),
+            fn (Project $project) => new Summary("{$project->name} stopped"),
+        );
     }
 }

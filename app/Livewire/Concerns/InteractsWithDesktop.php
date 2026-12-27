@@ -6,6 +6,7 @@ use App\Dockyard\Dockyard;
 use App\Dockyard\Host\Host;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
+use App\Dockyard\Operations\OperationRequest;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Operations\OperationState;
 use App\Dockyard\Support\LocalDomain;
@@ -175,14 +176,7 @@ trait InteractsWithDesktop
      */
     protected function controlProject(string $slug, OperationLabel $label, bool $announce = true): bool
     {
-        $command = match ($label) {
-            OperationLabel::Starting => 'dockyard:up',
-            OperationLabel::Stopping => 'dockyard:down',
-            OperationLabel::Restarting => 'dockyard:restart',
-            default => throw new InvalidArgumentException("[{$label->name}] is not a lifecycle operation of a project."),
-        };
-
-        return $this->operate(OperationKey::project($slug), $label, [$command, '--', $slug], announce: $announce);
+        return $this->operate(OperationKey::project($slug), $label, OperationRequest::projectCommand($slug, $label), announce: $announce);
     }
 
     /**
@@ -193,16 +187,7 @@ trait InteractsWithDesktop
      */
     protected function controlAddon(string $key, OperationLabel $label, array $options = []): bool
     {
-        $action = match ($label) {
-            OperationLabel::Starting => 'up',
-            OperationLabel::Stopping => 'down',
-            OperationLabel::Restarting, OperationLabel::ApplyingChanges => 'restart',
-            OperationLabel::Removing => 'remove',
-            OperationLabel::ResettingData => 'reset',
-            default => throw new InvalidArgumentException("[{$label->name}] is not a lifecycle operation of an add-on."),
-        };
-
-        return $this->operate(OperationKey::addon($key), $label, ['dockyard:addon', ...$options, '--', $action, $key]);
+        return $this->operate(OperationKey::addon($key), $label, OperationRequest::addonCommand($key, $label, $options));
     }
 
     /**
@@ -211,14 +196,7 @@ trait InteractsWithDesktop
      */
     protected function controlRouter(OperationLabel $label): bool
     {
-        $action = match ($label) {
-            OperationLabel::StartingRouter, OperationLabel::ApplyingRouterChanges => 'up',
-            OperationLabel::StoppingRouter => 'down',
-            OperationLabel::ReloadingCaddyConfiguration => 'sync',
-            default => throw new InvalidArgumentException("[{$label->name}] is not a lifecycle operation of the router."),
-        };
-
-        return $this->operate(OperationKey::router(), $label, ['dockyard:router', $action]);
+        return $this->operate(OperationKey::router(), $label, OperationRequest::routerCommand($label));
     }
 
     /**
