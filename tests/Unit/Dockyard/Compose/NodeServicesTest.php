@@ -56,9 +56,15 @@ test('the node service of every draft can run as the user of this Mac', function
     'laravel with pnpm' => [['composer.json' => '{"require":{"laravel/framework":"^12"}}', 'vite.config.js' => '', 'pnpm-lock.yaml' => ''], 'vite', 'corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH && pnpm install && exec pnpm run dev'],
     'laravel with yarn' => [['composer.json' => '{"require":{"laravel/framework":"^12"}}', 'vite.config.js' => '', 'yarn.lock' => ''], 'vite', 'corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH && yarn install && exec yarn dev'],
     'vite with npm' => [['package.json' => '{"devDependencies":{"vite":"^6"}}'], 'app', null],
-    'vite with pnpm' => [['package.json' => '{"devDependencies":{"vite":"^6"}}', 'pnpm-lock.yaml' => ''], 'app', 'corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH && pnpm install && pnpm run dev -- --host 0.0.0.0 --port 5173'],
-    'vite with yarn' => [['package.json' => '{"devDependencies":{"vite":"^6"}}', 'yarn.lock' => ''], 'app', 'corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH && yarn install && yarn dev -- --host 0.0.0.0 --port 5173'],
+    'vite with pnpm' => [['package.json' => '{"devDependencies":{"vite":"^6"}}', 'pnpm-lock.yaml' => ''], 'app', 'corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH && pnpm install && pnpm run dev --host 0.0.0.0 --port 5173'],
+    'vite with yarn' => [['package.json' => '{"devDependencies":{"vite":"^6"}}', 'yarn.lock' => ''], 'app', 'corepack enable --install-directory /tmp && export PATH=/tmp:$$PATH && yarn install && yarn dev --host 0.0.0.0 --port 5173'],
 ]);
+
+test('a draft of an earlier version, whose vite ignored its options, gets them', function (string $dev) {
+    $services = NodeServices::runnableAsHost(nodeReport(['command' => "sh -c \"corepack enable && {$dev} -- --host 0.0.0.0 --port 5173\""]));
+
+    expect($services['vite']['command'][2])->toEndWith("{$dev} --host 0.0.0.0 --port 5173");
+})->with(['pnpm install && pnpm run dev', 'yarn install && yarn dev']);
 
 test('a draft is recognized as compose resolves it', function () {
     $report = nodeReport([

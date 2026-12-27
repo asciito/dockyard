@@ -129,7 +129,7 @@ Two projects that publish the same host port can't run at the same time: Docker 
 6. **Runs Node as your user in a generated compose file.** The Node images start as `root`. Two things then fail: the `node_modules` volume belongs to `root`, and `dockyard npm install`, which runs with the Mac's `uid:gid`, can't write in it (`EACCES`); and `dockyard composer install` fails while Vite runs (`touch(): Utime failed`), because in the folders Colima shares (virtiofs) a file just created belongs, for about a second, to the first user that looks at it, and Vite looks at all of them. So the service gets:
    - `user:` with the `uid:gid` of whoever uses the Mac ([`HostUser`](../../../app/Dockyard/Support/HostUser.php), the same as the [tools](cli.md#tools)) and `HOME=/tmp`, because that user has no folder of its own in the image;
    - `depends_on` on `dockyard-node-modules`, a service that gives the volume to that user with `chown` and ends. `user:` alone isn't enough: a volume that already exists would still belong to `root`. This also repairs earlier projects, without deleting anything, when they start. Its finished container doesn't count for the project's state (`ContainerListing::containers()`);
-   - with pnpm or yarn, the same command with the links of `corepack enable` in `/tmp`, because it puts them in a folder of `root`'s.
+   - with pnpm or yarn, the same command with the links of `corepack enable` in `/tmp`, because it puts them in a folder of `root`'s, and without the `--` that earlier drafts had before `--host`.
 
    It is only done where it is known to break nothing ([`NodeServices`](../../../app/Dockyard/Compose/NodeServices.php)): the compose file is generated, the service uses the official `node` image, mounts the `node_modules` volume, keeps the template's command and has no `user`, `build` or `entrypoint`, nor in the [custom override](#custom-override). With another command (`apk add`, a global install) it may need `root`, and it is left as it is. PHP stays as `www-data`: its services don't stop dependencies from being installed.
 
@@ -148,7 +148,7 @@ There is only a draft for Laravel, WordPress and Vite. A folder without a compos
 | `wordpress` | WordPress |
 | `php` | Laravel without `vite.config.*`: `app`, `queue` and `scheduler` |
 | `laravel` | Laravel with `vite.config.*`: the same as `php`, plus a `vite` service |
-| `vite` | Vite, with `dev -- --host 0.0.0.0 --port 5173` |
+| `vite` | Vite, with `dev --host 0.0.0.0 --port 5173` (with npm, `dev -- --host …`: pnpm and Yarn 2 or later would hand that `--` over to Vite, which then ignores its options) |
 
 Details that matter:
 
