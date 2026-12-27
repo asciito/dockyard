@@ -466,8 +466,8 @@ class Dockyard
 
     /**
      * Turn HTTPS on: issue the certificate, serve the site over https,
-     * recreate the project's Vite servers, when it has containers, so they
-     * use it too, and, last, ask macOS to trust the local CA if it does not
+     * recreate the project's web service and Vite servers, when they run, so
+     * they use it too, and, last, ask macOS to trust the local CA if it does not
      * yet; a refusal is left in Warnings.
      *
      * @throws DockyardException
@@ -479,8 +479,8 @@ class Dockyard
     }
 
     /**
-     * Turn HTTPS off: the site is served over http and the project's Vite
-     * servers are recreated without TLS. The certificate stays, for when
+     * Turn HTTPS off: the site is served over http and the project's web
+     * service and Vite servers are recreated without TLS. The certificate stays, for when
      * HTTPS is turned on again.
      */
     #[Slow]

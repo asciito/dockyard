@@ -55,6 +55,7 @@ Cada proyecto tiene su interruptor HTTPS en la pestaña General. Los proyectos n
 - Al iniciar el proyecto, el certificado se emite de nuevo si falta, venció o no cubre su dominio.
 - «Regenerar certificado» (`dockyard secure --regenerate`) emite uno nuevo aunque el actual sirva.
 - Los servicios marcados como servidor de [Vite](../glosario.md#vite) reciben el certificado del sitio y se reinician si estaban en marcha, para servir por HTTPS.
+- En un proyecto Laravel, el servicio web también se vuelve a crear si estaba en marcha: así sabe que el sitio tiene HTTPS y escribe sus enlaces y formularios con `https://`, sin configurar `trustProxies`. Si nginx y PHP-FPM están en servicios distintos, configúralo en el proyecto.
 
 **Al desactivarlo** (el interruptor, o `dockyard unsecure`), deja de redirigir a HTTPS. El certificado se queda en disco, sin usar.
 

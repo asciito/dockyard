@@ -232,3 +232,16 @@ test('a node service looks for changes itself when the engine does not report th
     'set in a map' => ['{ CHOKIDAR_USEPOLLING: "0" }', true, []],
     'set in a list' => ['["CHOKIDAR_USEPOLLING=0"]', true, []],
 ]);
+
+test('the upstream is told that its site has https, unless the compose file decides', function (string $environment, bool $https, ?array $expected) {
+    $report = $this->inspector->inspect($this->projectFolder('shop', ['compose.yaml' => "services:\n  app:\n    image: php\n    environment: {$environment}\n  queue:\n    image: php\n"]));
+
+    $services = Yaml::parse((new ComposeOverride('dockyard'))->render(configured($report), 'shop', 'app', [80, 443], https: $https))['services'];
+
+    expect($services['app']['environment'] ?? null)->toBe($expected);
+    expect($services)->not->toHaveKey('queue');
+})->with([
+    'with https' => ['{}', true, ['HTTPS' => 'on']],
+    'without https' => ['{}', false, null],
+    'set in the compose file' => ['{ HTTPS: "off" }', true, null],
+]);

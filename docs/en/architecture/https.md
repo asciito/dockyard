@@ -49,12 +49,14 @@ The wildcard covers the [extra subdomains](../glossary.md#subdominio-extra) of `
 |---|---|
 | Register | Nothing: it is only stored whether the project forces HTTPS (see [projects.md](projects.md#https)). |
 | Start (`Dockyard::start()`) | If the project has HTTPS, it is issued when it is missing, has expired or doesn't cover its domain (`Certificates::covers()`), before writing the site and bringing the containers up. If the project was already running, its Vite services are recreated after the `up -d`: they only read the certificate at startup and `up -d` doesn't touch one that is already running. |
-| Enable HTTPS (`Dockyard::secure()`, `dockyard secure`) | It is always issued (even if it already exists) and only then is `https` stored; the [site](../glossary.md#sitio) and the [override](../glossary.md#override) are rewritten, also if issuing fails, so the site never points to a certificate that doesn't exist, and the [Vite](../glossary.md#vite) services are recreated (see below). |
+| Enable HTTPS (`Dockyard::secure()`, `dockyard secure`) | It is always issued (even if it already exists) and only then is `https` stored; the [site](../glossary.md#sitio) and the [override](../glossary.md#override) are rewritten, also if issuing fails, so the site never points to a certificate that doesn't exist, and the web service, if it is Laravel, and the [Vite](../glossary.md#vite) services are recreated (see below). |
 | Regenerate (`dockyard secure --regenerate`) | If the project has HTTPS, the same as when enabling it: mkcert writes over the certificate, so if it fails the previous one keeps being served. Without HTTPS, it is only deleted. |
-| Disable (`Dockyard::unsecure()`, `dockyard secure --off`) | `https` is stored as off, the site and the override are rewritten, and Vite is recreated. The certificate stays on disk, unused. |
+| Disable (`Dockyard::unsecure()`, `dockyard secure --off`) | `https` is stored as off, the site and the override are rewritten, and the web service, if it is Laravel, and Vite are recreated. The certificate stays on disk, unused. |
 | Remove the project | It is deleted. |
 
-Vite is recreated (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) only if its container is running: a stopped one gets the certificate when it starts. In a generated compose file, `dockyard-node-modules` is named too: `--no-deps` would leave it out, and it gives Vite the `node_modules` volume first ([override](compose.md#the-dockyard-override), point 6). If Docker fails to recreate it, it is a [warning](operations.md#warnings), not a failure: HTTPS is already stored and the next start fixes it.
+Vite is recreated (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) only if its container is running: a stopped one gets the certificate when it starts. In a generated compose file, `dockyard-node-modules` is named too: `--no-deps` would leave it out, and it gives Vite the `node_modules` volume first ([override](compose.md#the-dockyard-override), point 7). If Docker fails to recreate it, it is a [warning](operations.md#warnings), not a failure: HTTPS is already stored and the next start fixes it.
+
+The web service of a Laravel project gets `HTTPS=on` from the [override](compose.md#the-dockyard-override) (point 5) and only reads it when it is created, so `ProjectHttps` recreates it too if it is running, with `up -d --no-deps` and without `--force-recreate`: when a certificate is regenerated nothing changed for it, and Compose leaves it alone. A failure is a warning too.
 
 After issuing, the site is written with its `tls` block and Caddy is reloaded (see [router.md](router.md#one-site-per-project)). The first certificate also creates the CA: the Caddyfile gains the CA's configuration and the reload becomes a Caddy restart (see [router.md](router.md#reloading-and-syncing)).
 
@@ -75,7 +77,7 @@ sequenceDiagram
     M-->>D: certs/shop.pem and shop-key.pem
     D->>D: writes the site with tls and the override
     D->>C: caddy reload (restart if the CA is new)
-    D->>D: recreates the running Vite services
+    D->>D: recreates the running web service (Laravel) and Vite services
     D->>S: verify-cert -p ssl
     alt macOS already trusts it
         S-->>D: yes: nothing is asked

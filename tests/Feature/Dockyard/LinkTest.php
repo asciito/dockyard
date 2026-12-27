@@ -58,7 +58,7 @@ test('https site is written once certificate exists', function () {
     $this->linked('blog');
 
     $site = file_get_contents($paths->site('blog'));
-    expect($site)->toContain('redir https://{host}{uri} permanent');
+    expect($site)->toContain('redir https://{host}{uri} 308');
     expect($site)->toContain('https://blog.localhost, https://*.blog.localhost');
     expect($site)->toContain('tls /certs/blog.pem /certs/blog-key.pem');
 });

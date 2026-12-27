@@ -55,6 +55,7 @@ Each project has its HTTPS switch in the Overview tab. New projects are register
 - When the project starts, the certificate is issued again if it is missing, expired or doesn't cover its domain.
 - “Regenerate certificate” (`dockyard secure --regenerate`) issues a new one even if the current one works.
 - Services marked as a [Vite](../glossary.md#vite) server get the site's certificate and restart if they were running, to serve over HTTPS.
+- In a Laravel project, the web service is created again too if it was running: that way it knows the site has HTTPS and writes its links and forms with `https://`, without setting up `trustProxies`. If nginx and PHP-FPM are in separate services, set it up in the project.
 
 **When you turn it off** (the switch, or `dockyard unsecure`), it stops redirecting to HTTPS. The certificate stays on disk, unused.
 

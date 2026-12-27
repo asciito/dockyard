@@ -36,7 +36,7 @@ test('securing a laravel project serves vite with its certificate on the site do
     expect($services['vite']['extra_hosts'])->toBe(['shop.localhost:0.0.0.0']);
     expect($services['vite']['volumes'])->toContain($paths->certificateKey('shop').':/dockyard/tls/key.pem:ro');
     expect($services['vite']['volumes'])->toContain($paths->shellProfile().':/etc/profile.d/dockyard.sh:ro');
-    expect($services['app'])->not->toHaveKey('environment');
+    expect($services['app']['environment'])->toBe(['HTTPS' => 'on']);
 });
 
 test('securing a running laravel project recreates its vite service, once node_modules is of the user of this Mac', function () {
@@ -60,6 +60,49 @@ test('securing a running project with its own compose recreates only its vite se
     app(Dockyard::class)->secure('shop');
 
     $this->assertComposeRan('shop', ['up', '-d', '--no-deps', '--force-recreate', 'vite']);
+});
+
+test('changing the https of a running laravel project gives its web service the new scheme, and leaves the rest alone', function (string $action, ?array $environment) {
+    $dockyard = app(Dockyard::class);
+    $path = $this->viteProjectFolder();
+    $this->installCertificate();
+    $dockyard->link($path, compose: $dockyard->draftCompose($path, 'shop'), https: $action === 'unsecure');
+    $this->fakeDocker(containers: ['shop' => ['app' => 'running', 'queue' => 'running']], results: $this->certificateTools());
+
+    $dockyard->{$action}('shop');
+
+    expect(Yaml::parseFile(app(Paths::class)->override('shop'))['services']['app']['environment'] ?? null)->toBe($environment);
+    $this->assertComposeRan('shop', ['up', '-d', '--no-deps', 'app']);
+})->with([
+    'on' => ['secure', ['HTTPS' => 'on']],
+    'off' => ['unsecure', null],
+]);
+
+test('securing a project that is not laravel leaves its web service alone', function () {
+    $this->linked('shop');
+    $this->installCertificate();
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: $this->certificateTools());
+
+    app(Dockyard::class)->secure('shop');
+
+    expect(file_get_contents(app(Paths::class)->override('shop')))->not->toContain('HTTPS');
+    Process::assertDidntRun(fn (PendingProcess $p) => in_array('--no-deps', (array) $p->command, true));
+});
+
+test('a web service that cannot be recreated leaves https on with a warning', function () {
+    $dockyard = app(Dockyard::class);
+    $path = $this->viteProjectFolder();
+    $dockyard->link($path, compose: $dockyard->draftCompose($path, 'shop'), https: false);
+    $this->installCertificate();
+    $this->fakeDocker(
+        containers: ['shop' => ['app' => 'running']],
+        results: ["*'--no-deps'*" => Process::result(errorOutput: 'no space left on device', exitCode: 1), ...$this->certificateTools()],
+    );
+
+    $dockyard->secure('shop');
+
+    expect($dockyard->project('shop')->https)->toBeTrue();
+    expect(inEnglish(app(Warnings::class)->pull()))->toContain("The service app of Shop could not be recreated, so it keeps writing its links with the previous scheme until the project restarts:\nno space left on device");
 });
 
 test('securing a project leaves a stopped vite service stopped', function () {

@@ -1,7 +1,7 @@
 # Managed by Dockyard. Project: shop
 # Path: /projects/shop
 http://shop.localhost, http://*.shop.localhost {
-	redir https://{host}{uri} permanent
+	redir https://{host}{uri} 308
 }
 
 https://shop.localhost, https://*.shop.localhost {
