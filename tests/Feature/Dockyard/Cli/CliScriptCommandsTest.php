@@ -31,4 +31,4 @@ test('artisan reads the folder the script passes, even after a -- typed by the u
     $input = new ArgvInput(['artisan', ...$arguments], $command->getDefinition());
 
     expect($input->getOption('cwd'))->toBe($dir);
-})->with(['link', 'unlink', 'rename', 'update', 'service', 'up', 'down', 'restart', 'secure', 'unsecure', 'apply', 'cancel', 'autostart', 'snapshot', 'exec', 'artisan', 'shell', 'compose', 'ps', 'logs']);
+})->with(['link', 'unlink', 'rename', 'update', 'service', 'up', 'down', 'restart', 'secure', 'unsecure', 'share', 'apply', 'cancel', 'autostart', 'snapshot', 'exec', 'artisan', 'shell', 'compose', 'ps', 'logs']);

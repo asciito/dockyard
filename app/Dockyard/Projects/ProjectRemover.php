@@ -11,6 +11,8 @@ use App\Dockyard\Operations\Operations;
 use App\Dockyard\Router\CaddyConfig;
 use App\Dockyard\Router\CustomSite;
 use App\Dockyard\Router\Router;
+use App\Dockyard\Sharing\CustomTunnel;
+use App\Dockyard\Sharing\ProjectSharing;
 use App\Dockyard\Support\Paths;
 use App\Models\Project;
 
@@ -24,12 +26,14 @@ final class ProjectRemover
         private readonly ProjectRunner $runner,
         private readonly CustomOverride $custom,
         private readonly CustomSite $customSite,
+        private readonly CustomTunnel $customTunnel,
         private readonly CaddyConfig $caddy,
         private readonly Certificates $certificates,
         private readonly Router $router,
         private readonly Docker $docker,
         private readonly Paths $paths,
         private readonly Operations $operations,
+        private readonly ProjectSharing $sharing,
     ) {}
 
     /**
@@ -76,13 +80,14 @@ final class ProjectRemover
     }
 
     /**
-     * Remove every file Dockyard keeps for $slug, the logs and results of its
+     * Stop sharing $slug and remove every file Dockyard keeps for it, the logs and results of its
      * operations included. With $keepOperation the project's operation
      * stays: a forced link that runs as that operation (the app's) would
      * otherwise lose its own result and warnings.
      */
     public function forgetFiles(string $slug, bool $keepOperation = false): void
     {
+        $this->sharing->stop($slug);
         @unlink($this->paths->thumbnail($slug));
         @unlink($this->paths->thumbnailLock($slug));
 
@@ -95,6 +100,7 @@ final class ProjectRemover
         @unlink($this->paths->generatedCompose($slug));
         $this->custom->forget($slug);
         $this->customSite->forget($slug);
+        $this->customTunnel->forget($slug);
         $this->caddy->remove($slug);
         $this->certificates->delete($slug);
     }

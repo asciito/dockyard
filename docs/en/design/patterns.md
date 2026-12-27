@@ -265,13 +265,14 @@ The screen that appears the first time Dockyard opens ([assistant](../glossary.m
 │ ● ● ●   Dockyard                                                     │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│   STEP 2 OF 4          Which Docker does Dockyard use?      (h1)     │
+│   STEP 2 OF 5          Which Docker does Dockyard use?      (h1)     │
 │   (✓) Docker           Dockyard found Docker on this Mac…   (muted)  │
 │   ┌──────────────┐                                                   │
 │   │(2) Resources │     [ step content ]                              │
 │   └──────────────┘                                                   │
-│   (3) Install                                                        │
-│   (4) Checks           [Back]                      [Continue]        │
+│   (3) Share                                                          │
+│   (4) Install                                                        │
+│   (5) Checks           [Back]                      [Continue]        │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -280,13 +281,14 @@ The screen that appears the first time Dockyard opens ([assistant](../glossary.m
 - **Step column:** `panel-md` wide, with `space-6` between blocks: the step's title as the only `h1` (`heading` `level` 1, `title` size) and its explanation in `muted` `text`, and its content below.
 - **Actions** at the bottom, in a row: going back on the left (`ghost`), going on on the right (`primary`). Going on is disabled while an answer is missing. Going back never undoes anything: it only changes the step.
 - **On changing step** focus goes to the new step's `h1`, as when changing view. What was already answered is kept when going back (3.3.7 in [accessibility](accessibility.md)).
-- **Steps**, in order: Welcome, Docker, Resources (only with the Dockyard machine), Install and Checks. The welcome has no `stepper`: it is an `empty-state` (`sparkles`, `h1`) centered in the window, horizontally and vertically, with “Get started”. If nothing is missing, Install stays in the `stepper` as “Skipped” and the assistant moves on to the checks.
+- **Steps**, in order: Welcome, Docker, Resources (only with the Dockyard machine), Share, Install and Checks. The welcome has no `stepper`: it is an `empty-state` (`sparkles`, `h1`) centered in the window, horizontally and vertically, with “Get started”. If nothing is missing, Install stays in the `stepper` as “Skipped” and the assistant moves on to the checks.
 
 | Step | Title | Explanation |
 |---|---|---|
 | Welcome | “Welcome to Dockyard” | “Dockyard checks that this Mac has what it needs and installs what is missing. You do not have to open a terminal.” Action: “Get started” |
 | Docker | “Which Docker does Dockyard use?” | Depending on what it found (see [choosing the mode](#choosing-the-mode)). |
 | Resources | “Resources of the machine” | “The machine does not exist yet: choose what it is created with. You can change them later in Settings.” |
+| Share | “Will you share projects on the internet?” | “Choose what Dockyard installs to give a project a public address. It is optional, and you can come back to this step from Settings.” A `fieldset` “Tunnels” with a `checkbox` per tunnel; the one already installed, checked and disabled. |
 | Install | “Something is missing” | “Dockyard can install it with Homebrew.” |
 | Checks | “Almost ready” | “What is left does not stop you from using Dockyard: you can fix it now or later, in Settings.” Action: “Finish” |
 
@@ -317,7 +319,7 @@ The Docker step. A `radio.group` `variant="cards"` with the legend “Docker tha
 | A Mac below the machine's minimum | Only “Use my Docker” | That one | An `info` `callout` with the reason (“This Mac cannot run the Dockyard machine: it needs at least…”). |
 
 - **Two engines.** If there is a Docker of the user's and the Dockyard machine is chosen, a `warning` `callout` says so before going on: “You will have two Docker engines at once: each one takes its memory, and if yours uses ports 80 or 443, the router cannot use them.”
-- **Actions:** “Back” and “Continue”, disabled with no option chosen. With the Dockyard machine, “Continue” leads to the resources; with the user's Docker, to installing what is missing or to the checks.
+- **Actions:** “Back” and “Continue”, disabled with no option chosen. With the Dockyard machine, “Continue” leads to the resources; with the user's Docker, to Share.
 
 ### Machine resources
 
@@ -727,4 +729,6 @@ The “Services” tab of a project's detail, between “Overview” and “Comp
 
 ## Copying
 
-What the user has to paste somewhere else (commands, `.env`, credentials, compose snippets) carries a copy button: in `code` (top bar) or in `detail-row` (`copy`). On copying, the button says “Copied” for 1.5 s and no toast is needed. The real value is always copied, even if it is shown masked with `~`.
+What the user has to paste somewhere else (commands, `.env`, credentials, compose snippets) carries a copy button: in `code` (top bar), in `detail-row` (`copy`) or in `copy-field`. On copying, the button says “Copied” for 1.5 s and no toast is needed. The real value is always copied, even if it is shown masked with `~`.
+
+A long value in a narrow column, such as the public address of a shared project, goes in a [`copy-field`](components.md#copy-field), which does not break it into several lines.

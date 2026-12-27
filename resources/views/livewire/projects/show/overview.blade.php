@@ -36,6 +36,11 @@
 
         <div class="space-y-6">
             @include('livewire.projects.show.overview.preview')
+            <livewire:projects.show.sharing
+                :slug="$project->slug"
+                :busy="$busy"
+                :key="'project-sharing-'.$project->slug"
+            />
             @include('livewire.projects.show.overview.https')
 
             <dock:card>

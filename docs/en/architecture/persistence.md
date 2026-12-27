@@ -52,6 +52,8 @@ Every process sees the same home: the `dockyard` script exports the `DOCKYARD_HO
   state/_ca.lock                 lock of whoever creates the local CA, so the others wait
   state/_router-start.lock       lock of a project that starts the router, so the others wait
   state/_settings.lock           lock of whoever saves config.json, so the others wait
+  state/_share.<slug>.json       how a project is shared on the internet, and at what address
+  state/_share.<slug>.lock       lock held by the tunnel of a shared project while it runs, with its PID
   state/_stubs.json              the hash of each stub as Dockyard published it
   state/_stubs.lock              lock of whoever publishes the stubs, so the others wait
   state/_machine-stopped         the Dockyard machine was stopped on purpose
@@ -71,7 +73,10 @@ Every process sees the same home: the `dockyard` script exports the `DOCKYARD_HO
   overrides/<slug>.yml           Dockyard's override
   custom/<slug>.yml              the user's override
   custom/<slug>.caddy            the user's Caddy directives
+  custom/<slug>.ngrok.yml        the user's settings for the ngrok tunnel (and .cloudflared.yml)
   composes/<slug>.yml            generated compose file
+  shares/<slug>/                 the gateway of a shared project, and the configuration and log of its tunnel
+  ngrok.json                     the ngrok authtoken the user gave
   stubs/<area>/<name>.stub       the container definitions, for the user to edit
   shell/laravel.sh               shell profile for Laravel projects (from resources/shell)
   colima/                        COLIMA_HOME of the Dockyard machine (managed mode)
@@ -101,6 +106,7 @@ Every process sees the same home: the `dockyard` script exports the `DOCKYARD_HO
 | `state/_ca.lock` | `Certificates`, while the CA is missing | Empty; only the `flock` counts | Not needed | [https.md](https.md#mkcert-on-the-machine) |
 | `state/_router-start.lock` | `Router::ensureRunning()` | Empty; only the `flock` counts | Not needed | [router.md](router.md#starting-and-stopping) |
 | `state/_settings.lock` | `Settings`, when saving | Empty; only the `flock` counts | Not needed | [Reading and writing at the same time](#reading-and-writing-at-the-same-time) |
+| `state/_share.<slug>.json` and `.lock` | `ProjectSharing::share()`, once the tunnel is open | Atomic; the lock, the PID of the tunnel, which holds it until it ends | Not needed: share it again | [projects.md](projects.md#sharing-on-the-internet) |
 | `state/_stubs.json` and `_stubs.lock` | `Stubs::publish()`, only if it changes | Atomic; the lock, empty | Yes, but a stub that differs from the app's then counts as edited | [The published stubs](#the-published-stubs) |
 | `state/_machine-stopped` | `ManagedColima::stop()`; `start`, `create` and `delete` delete it | Empty | Not needed | [container-environment.md](container-environment.md#what-you-can-do-with-it) |
 | `logs/*.log` | `Operations` and the shell's `>>` | Appending at the end | Not needed | [operations.md](operations.md#the-log) |
@@ -110,8 +116,10 @@ Every process sees the same home: the `dockyard` script exports the `DOCKYARD_HO
 | `router/certs/` | The Mac's [mkcert](../glossary.md#mkcert) (it does not run in a container), launched by `Certificates` | With the permissions mkcert sets | The projects' ones, yes (`secure --regenerate`); the CA, no: a new one has to be trusted again | [https.md](https.md) |
 | `router/thumbnails/<slug>.jpg` | `Router::snapshots()` | Atomic | Yes, with `snapshot` | [thumbnails.md](thumbnails.md#the-capture) |
 | `overrides/<slug>.yml` | `Dockyard`, every time it publishes the project (registering, updating, starting, HTTPS) | Atomic | Yes, when starting the project | [compose.md](compose.md#the-dockyard-override) |
-| `custom/<slug>.yml`, `custom/<slug>.caddy` | The user, in their editor. Dockyard only creates them with a template if they are missing, moves them when renaming and deletes them when removing the project | — | No | [compose.md](compose.md#custom-override), [router.md](router.md#custom-directives) |
+| `custom/<slug>.yml`, `custom/<slug>.caddy`, `custom/<slug>.ngrok.yml`, `custom/<slug>.cloudflared.yml` | The user, in their editor. Dockyard only creates them with a template if they are missing, moves them when renaming and deletes them when removing the project | — | No | [compose.md](compose.md#custom-override), [router.md](router.md#custom-directives) |
 | `composes/<slug>.yml` | `Dockyard`, when registering a folder without a compose file and when saving from the Compose tab, after validating the YAML | Atomic | No: the user may have edited it | [compose.md](compose.md#generated-compose) |
+| `shares/<slug>/` | `ShareGateway` and `Tunnel`, when sharing; deleted when it stops | Atomic, `0600` | Yes, by sharing again | [projects.md](projects.md#sharing-on-the-internet) |
+| `ngrok.json` | `NgrokToken::save()`, from the Share dialog and `dockyard share login` | Atomic, `0600` | No: it is asked for again | [security.md](../manual/security.md#a-shared-project-is-public) |
 | `stubs/` | `Stubs::publish()`, the missing ones and the ones that changed and the user did not edit; the user, in their editor | Atomic | The originals, yes; the edited ones, no | [The published stubs](#the-published-stubs) |
 | `shell/laravel.sh` | `Dockyard`, only if it changes | In the same file, `0644` | Yes, when publishing a Laravel project | [compose.md](compose.md#the-dockyard-override) |
 | `colima/` | Colima and Lima, launched by `ManagedColima` | They decide | No: the machine holds the containers, the images and the volumes; it is only deleted by deleting it | [container-environment.md](container-environment.md#managed-mode) |
@@ -490,7 +498,7 @@ Nothing is kept in memory between requests: each render reads the registry, the 
 
 ## What is deleted and when
 
-- **Removing a project** (`Dockyard::unlink()`) deletes its row and, with it, those of its services; in addition, its site, its [applied copy](../glossary.md#copia-aplicada) and its directives, its override, its [custom override](../glossary.md#override-personalizado), its generated compose file, its certificates, its thumbnail and its lock, and the state and log of its operations and of its thumbnail's. The same from the app as from the CLI: only the lock files of its operations are left in the home, which another process may hold (see [operations.md](operations.md#the-lock)). Docker volumes and images are only deleted if Dockyard generated its compose file (see [projects.md](projects.md#remove)).
+- **Removing a project** (`Dockyard::unlink()`) deletes its row and, with it, those of its services; in addition, its site, its [applied copy](../glossary.md#copia-aplicada) and its directives, its override, its [custom override](../glossary.md#override-personalizado), its generated compose file, its certificates, its thumbnail and its lock, and the state and log of its operations and of its thumbnail's; if it was shared, it stops being so. The same from the app as from the CLI: only the lock files of its operations are left in the home, which another process may hold (see [operations.md](operations.md#the-lock)). Docker volumes and images are only deleted if Dockyard generated its compose file (see [projects.md](projects.md#remove)).
 - **Renaming** deletes what belongs to the old slug, also the state and log of its operations, and moves the custom override, the directives, the generated compose file and the thumbnail to the new one.
 - **Deleting an add-on** deletes its row from the database, its compose file, its site and the state and log of its operation; its data volume only with “Delete the data too” (`--purge`).
 - **An unreadable database** is never deleted: when recovering the registry it is set aside with the date in its name (see [A database that cannot be read](#a-database-that-cannot-be-read)). Nor is a damaged JSON, which is set aside as `<file>.damaged` without overwriting one set aside before.

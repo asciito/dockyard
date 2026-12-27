@@ -25,6 +25,8 @@ use RuntimeException;
  *     overrides/<slug>.yml   compose override applied on top of the project's file
  *     custom/<slug>.yml      the user's own compose override, merged last
  *     custom/<slug>.caddy    the user's Caddy directives for the project's site
+ *     custom/<slug>.{ngrok,cloudflared}.yml
+ *                            the user's settings for the project's tunnels
  *     composes/<slug>.yml    compose file generated for projects without one
  *     stubs/<area>/<name>.stub
  *                            container definitions published for the user to edit (see Stubs)
@@ -50,6 +52,10 @@ use RuntimeException;
  *     colima/                COLIMA_HOME of the Dockyard machine (profile `dockyard`)
  *       _lima/               its LIMA_HOME
  *       dockyard/docker.sock the socket docker talks to in managed mode
+ *     state/_share.<slug>.json the project is shared on the internet, and where (see ProjectSharing)
+ *     state/_share.<slug>.lock held by the tunnel of a shared project while it runs
+ *     shares/<slug>/         gateway of a shared project and the configuration of its tunnel
+ *     ngrok.json             the ngrok authtoken the user gave
  *     docker/                DOCKER_CONFIG of docker and Colima in managed mode
  *     homebrew.json          the Homebrew formulae Dockyard installed itself
  *     cache/<family>/        caches of the utility tools (Composer's, npm's), by image family
@@ -278,6 +284,14 @@ final class Paths
     }
 
     /**
+     * The user's settings for the tunnel $program (ngrok, cloudflared) of a project.
+     */
+    public function customTunnel(string $slug, string $program): string
+    {
+        return $this->join($this->custom(), "{$slug}.{$program}.yml");
+    }
+
+    /**
      * The copy of customSite() that Caddy imports, installed only after it
      * passed validation.
      */
@@ -330,6 +344,67 @@ final class Paths
     public function addonCompose(string $key): string
     {
         return $this->join($this->addons(), $key.'/compose.yml');
+    }
+
+    /**
+     * What Dockyard writes to share a project: its gateway and its tunnel.
+     */
+    public function share(string $slug): string
+    {
+        return $this->join($this->home(), 'shares/'.$slug);
+    }
+
+    public function shareCompose(string $slug): string
+    {
+        return $this->join($this->share($slug), 'compose.yml');
+    }
+
+    /**
+     * The nginx configuration of the gateway of a shared project.
+     */
+    public function shareGateway(string $slug): string
+    {
+        return $this->join($this->share($slug), 'gateway.conf');
+    }
+
+    /**
+     * The configuration file the tunnel of a shared project runs with.
+     */
+    public function shareTunnel(string $slug): string
+    {
+        return $this->join($this->share($slug), 'tunnel.yml');
+    }
+
+    public function shareLog(string $slug): string
+    {
+        return $this->join($this->share($slug), 'tunnel.log');
+    }
+
+    public function shareState(string $slug): string
+    {
+        return $this->join($this->state(), "_share.{$slug}.json");
+    }
+
+    /**
+     * Glob that matches the state of every shared project.
+     */
+    public function shareStateFiles(): string
+    {
+        return $this->join($this->state(), '_share.*.json');
+    }
+
+    /** Held by the tunnel of a shared project, with its PID in it. */
+    public function shareLock(string $slug): string
+    {
+        return $this->join($this->state(), "_share.{$slug}.lock");
+    }
+
+    /**
+     * The ngrok authtoken the user gave Dockyard.
+     */
+    public function ngrokToken(): string
+    {
+        return $this->join($this->home(), 'ngrok.json');
     }
 
     /**

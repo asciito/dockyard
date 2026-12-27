@@ -125,6 +125,22 @@ El certificado del slug viejo se borra con su entrada; el del dominio nuevo se e
 - **Aplicar directivas de Caddy o cambiar HTTPS** no inicia servicios detenidos; un cambio en un override se aplica al iniciar o reiniciar.
 - **Registrar otra vez la carpeta, configurar el servicio, restablecerlo o cambiar el compose** conserva la marca. Desaparece cuando el compose ya no tiene el servicio.
 
+## Compartir en internet
+
+`Dockyard::share()` publica un proyecto en marcha en una sola dirección. Lo coordina [`ProjectSharing`](../../app/Dockyard/Sharing/ProjectSharing.php):
+
+```
+internet → cloudflared o ngrok (en el Mac) → 127.0.0.1:<puerto> → pasarela (nginx) → dockyard-caddy → el proyecto
+                                                                                   → el servidor de Vite
+```
+
+- **El túnel** ([`Tunnel`](../../app/Dockyard/Sharing/Tunnel.php)) es el programa de Homebrew que instaló el asistente de primer uso (compartir nunca instala nada), lanzado en segundo plano con un archivo de configuración que escribe Dockyard, nunca con el que el programa tenga en el Mac. A él se suman los ajustes del usuario para ese proyecto ([`CustomTunnel`](../../app/Dockyard/Sharing/CustomTunnel.php), `custom/<slug>.ngrok.yml` y `custom/<slug>.cloudflared.yml`), que se comprueban antes de iniciar nada y no pueden cambiar a dónde va el túnel ni su log. La dirección pública se lee de su log. Hereda el candado `state/_share.<slug>.lock` y lo tiene hasta que termina: un candado libre significa que no hay túnel, acabe como acabe.
+- **La pasarela** ([`ShareGateway`](../../app/Dockyard/Sharing/ShareGateway.php)) es un contenedor de nginx por proyecto compartido, en su propio proyecto de Compose (`dockyard-share-<slug>`), que solo escucha en `127.0.0.1`. Existe porque Caddy no puede reescribir el cuerpo de una respuesta.
+- **Su configuración** ([`GatewayConfig`](../../app/Dockyard/Sharing/GatewayConfig.php)) cambia en las respuestas las direcciones locales por la pública, manda a Vite solo sus rutas y su WebSocket, y sirve cada subdominio en `/_dockyard/<subdominio>/`. La app recibe la petición con su dominio local, así que no hay que cambiar su `.env`. En las páginas de Livewire no toca las direcciones que van dentro de un snapshot: está firmado.
+- **Lo que viaja por el túnel** sale de la pasarela comprimido con gzip, salvo las imágenes, las fuentes y los flujos de eventos. Conserva el `ETag` de cada archivo con una marca de lo que cambió en él, así que un navegador que vuelve solo descarga lo que cambió, y nunca se queda con las direcciones de otra vez que se compartió.
+
+Cambiar el HTTPS termina lo compartido, porque la pasarela llega al sitio con el esquema con que se inició. También lo terminan detener, quitar y renombrar el proyecto, y el teardown; reiniciarlo, no.
+
 ## Quitar
 
 `Dockyard::unlink()` (`dockyard unlink`) detiene el proyecto con `docker compose down` y borra todo lo que Dockyard tiene de él en el home, también el estado y el log de sus [operaciones](operaciones.md#el-estado) (las del proyecto y las de su miniatura): la lista de archivos está en [persistencia.md](persistencia.md#qué-se-borra-y-cuándo). Así, un proyecto nuevo con el mismo slug empieza limpio. Qué se borra y qué se queda, visto por el usuario, está en el [manual](../manual/proyectos.md#quitar-un-proyecto).

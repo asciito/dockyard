@@ -31,7 +31,7 @@ Un indicador de pasos al lado (o encima, en una ventana estrecha) dice dónde es
 
 ![Paso Docker del asistente: “¿Qué Docker usa Dockyard?” con sus dos opciones.](../imagenes/onboarding-docker.png)
 
-1. **Indicador de pasos.** «Paso 1 de 3»: Docker, Instalar y Comprobaciones, con el estado de cada uno.
+1. **Indicador de pasos.** «Paso 1 de 4»: Docker, Compartir, Instalar y Comprobaciones, con el estado de cada uno.
 2. **«Usar mi Docker».** Elegida de antemano cuando tu Docker responde; su descripción dice sus CPU y su memoria.
 3. **«Que Dockyard use el suyo».** La máquina de Dockyard.
 4. **«Continuar».** Pasa al paso siguiente con la opción elegida.
@@ -54,13 +54,24 @@ Qué es cada modo, qué motores sirven y cómo cambiar de modo después: [Docker
 
 Solo con la máquina de Dockyard. «Recursos de la máquina»: CPU, memoria y disco, con el valor propuesto ya puesto y el rango de tu Mac bajo cada campo. Puedes seguir con lo propuesto. Los valores, los límites y cómo cambiarlos después están en [Recursos](docker.md#recursos).
 
+### Compartir
+
+«¿Vas a compartir proyectos en internet?». Elige qué túneles instala Dockyard para [compartir un proyecto](proyectos.md#compartir-en-internet): Cloudflare Tunnel, ngrok, los dos o ninguno. Es opcional.
+
+![Paso Compartir del asistente: Cloudflare Tunnel y ngrok, para elegir uno, los dos o ninguno.](../imagenes/onboarding-sharing.png)
+
+1. **«Túneles».** Uno que ya está en tu Mac sale marcado, con «Ya está instalado.»
+2. **«Continuar».** Pasa a Instalar con lo que elegiste. Sin marcar ninguno también sigue.
+
+Con uno instalado, Dockyard comparte siempre con ese; con los dos, lo eliges cada vez que compartes.
+
 ### Instalar
 
 «Falta algo» lista, en rojo, lo que hace falta y no está. Si no falta nada, el paso queda como «Omitido» y el asistente pasa a las comprobaciones.
 
 ![Paso Instalar del asistente: lo que falta, con el botón Instalar….](../imagenes/onboarding-install.png)
 
-1. **Lo que falta.** Lo que Dockyard instalará; aquí, Homebrew y mkcert.
+1. **Lo que falta.** Lo que Dockyard instalará; aquí, Homebrew, mkcert y el túnel elegido.
 2. **«Instalar…».** Enseña el plan y pide confirmación antes de instalar nada.
 3. **«Cambiar de Docker».** Vuelve al paso Docker.
 
@@ -68,7 +79,7 @@ Solo con la máquina de Dockyard. «Recursos de la máquina»: CPU, memoria y di
    1. «Instalar Homebrew con su paquete oficial. macOS pide la contraseña de administrador.»
    2. «Instalar con Homebrew: colima, docker, docker-compose, docker-buildx, mkcert, nss.»
    3. «Crear la máquina de Dockyard con 4 CPU, 4 GB de memoria y 100 GB de disco, e iniciarla.»
-2. «Instalar» lo pone en marcha. El paso pasa a «Instalando», con el paso actual («Paso 2 de 3: …») y el registro en vivo debajo. Crear la máquina va siempre al final.
+2. «Instalar» lo pone en marcha. El paso pasa a «Instalando», con el paso actual («Paso 2 de 3: …») y el registro en vivo debajo. Los túneles van al final: si uno falla, lo demás ya está instalado.
 3. «Cancelar instalación» lo detiene después de confirmarlo. Lo que ya se instaló se queda.
 4. Si algo falla, el paso dice «No se pudo instalar» con el motivo. «Reintentar» instala solo lo que sigue faltando; «Atrás» vuelve a la lista. Qué mirar: [No se pudo instalar](solucion-de-problemas.md#no-se-pudo-instalar).
 
@@ -96,6 +107,7 @@ Dockyard instala con Homebrew solo lo que falta, de una lista fija de [fórmulas
 |---|---|
 | Con tu Docker | Homebrew, si no está, y `mkcert` y `nss` para los certificados |
 | Con la máquina de Dockyard | Homebrew, si no está, `colima`, `docker`, `docker-compose`, `docker-buildx`, `mkcert` y `nss`, y crea la máquina con los recursos que elijas |
+| Con cualquiera, si los eliges en el paso [Compartir](#compartir) | `cloudflared`, `ngrok` o los dos |
 
 - **Homebrew** se instala con el paquete oficial de su última versión. macOS lo instala solo si Apple lo notarizó, después de pedir la contraseña de administrador.
 - **[mkcert](../glosario.md#mkcert)** emite los certificados; **[nss](../glosario.md#nss)** hace que Firefox confíe en la CA local.
@@ -129,7 +141,7 @@ Las [comprobaciones de entorno](../glosario.md#comprobacion-de-entorno) son las 
 
 ## Volver a abrir el asistente
 
-Ajustes → «Entorno» → «Abrir el asistente». Abierto de nuevo, no pregunta el modo: empieza por lo que falte y, si no falta nada, va directo a «Casi listo». El modo se cambia en Ajustes (ver [Cambiar de modo](docker.md#cambiar-de-modo)).
+Ajustes → «Entorno» → «Abrir el asistente». Abierto de nuevo, no pregunta el modo: empieza por lo que falte y, si no falta nada, va directo a «Casi listo». Para instalar un túnel, pulsa «Compartir» en el indicador de pasos. El modo se cambia en Ajustes (ver [Cambiar de modo](docker.md#cambiar-de-modo)).
 
 También se abre solo en dos casos: cuando al abrir Dockyard falta algo imprescindible, y cuando pasas a la máquina de Dockyard desde Ajustes sin haberla creado («Crear la máquina…» o «Cambiar…»), para elegir sus recursos e instalar lo que haga falta.
 

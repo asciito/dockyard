@@ -53,6 +53,8 @@ enum OperationLabel: string
     case InstallingTools = 'Installing what Dockyard needs';
     case UpdatingTools = 'Updating Dockyard\'s tools';
     case DeletingVolumes = 'Deleting the leftover volumes';
+    case Sharing = 'Sharing on the internet';
+    case StoppingShare = 'Stopping the sharing';
 
     /**
      * The label in the language of the interface. An operation on one service
@@ -138,6 +140,8 @@ enum OperationLabel: string
             self::StartingDockyard => ['Started everything when Dockyard opened', 'Could not start everything when Dockyard opened'],
             self::InstallingTools => ['Installed what Dockyard needs', 'Could not install what Dockyard needs'],
             self::UpdatingTools => ['Updated Dockyard\'s tools', 'Could not update Dockyard\'s tools'],
+            self::Sharing => ['Shared :subject on the internet', 'Could not share :subject on the internet'],
+            self::StoppingShare => ['Stopped sharing :subject', 'Could not stop sharing :subject'],
             self::DeletingVolumes => ['Deleted the leftover volumes', 'Could not delete the leftover volumes'],
         };
 

@@ -38,6 +38,9 @@ use App\Dockyard\Runtime\ExternalDocker;
 use App\Dockyard\Runtime\ManagedColima;
 use App\Dockyard\Runtime\Runtimes;
 use App\Dockyard\Settings;
+use App\Dockyard\Sharing\NgrokToken;
+use App\Dockyard\Sharing\ShareGateway;
+use App\Dockyard\Sharing\Tunnel;
 use App\Dockyard\Support\AppKey;
 use App\Dockyard\Support\HomeDirectory;
 use App\Dockyard\Support\Paths;
@@ -118,6 +121,11 @@ class AppServiceProvider extends ServiceProvider
             binary: config('dockyard.mkcert_binary'),
             searchPaths: config('dockyard.search_paths'),
         ));
+
+        $this->app->when(ShareGateway::class)->needs('$network')->giveConfig('dockyard.network');
+        $this->app->when(ShareGateway::class)->needs('$image')->giveConfig('dockyard.images.nginx');
+        $this->app->when(Tunnel::class)->needs('$searchPaths')->giveConfig('dockyard.tunnels.search_paths');
+        $this->app->when(NgrokToken::class)->needs('$userConfig')->give(fn () => HomeDirectory::expand(config('dockyard.tunnels.ngrok_config')));
 
         $this->app->scoped(Dockyard::class);
         $this->app->scoped(Warnings::class);

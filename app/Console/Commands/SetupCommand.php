@@ -7,6 +7,7 @@ use App\Dockyard\Dockyard;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Runtime\RuntimeMode;
+use App\Dockyard\Sharing\ShareProvider;
 use App\Dockyard\Support\Message;
 
 /**
@@ -26,6 +27,7 @@ class SetupCommand extends DockyardCommand
         {--cpus= : In managed mode, the CPUs of the machine (default: the proposal for this Mac)}
         {--memory= : Its memory in GB}
         {--disk= : Its disk in GB}
+        {--tunnel=* : Also install a program for sharing projects: cloudflare or ngrok}
         {--upgrade : Update with Homebrew the tools Dockyard installed, instead of installing}';
 
     protected array $sharedParameters = ['operation'];
@@ -61,6 +63,11 @@ class SetupCommand extends DockyardCommand
 
             $resources = $mode === RuntimeMode::Managed ? $this->resourceOptions($dockyard->proposedResources()) : null;
 
+            $tunnels = array_values(array_map(
+                fn (mixed $tunnel) => ShareProvider::tryFrom((string) $tunnel) ?? throw new DockyardException('--tunnel must be cloudflare or ngrok.'),
+                (array) $this->option('tunnel'),
+            ));
+
             $this->streaming('Installing what Dockyard needs', fn (callable $output) => $dockyard->installForMode(
                 $mode,
                 $resources,
@@ -70,6 +77,7 @@ class SetupCommand extends DockyardCommand
                     }
                 },
                 output: $output,
+                tunnels: $tunnels,
             ));
             $this->components->info('Dockyard has everything it needs.');
         });

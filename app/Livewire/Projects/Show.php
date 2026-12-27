@@ -163,6 +163,7 @@ class Show extends Component
             'active' => in_array($this->tab, self::TABS, true) ? $this->tab : 'overview',
             'state' => $state,
             'note' => $operation->running ? null : $status->note(),
+            'shared' => $dockyard->currentShare($project) !== null,
             'site' => $this->siteBadge($dockyard, $project, $status, $localTime),
             'operation' => $operation,
             'busy' => $operation->running,

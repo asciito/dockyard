@@ -36,6 +36,9 @@
                         </span>
                     </div>
                 @endif
+                @if ($shared)
+                    <dock:badge tone="warning" icon="signal">{{ __('Shared') }}</dock:badge>
+                @endif
             </x-slot:meta>
 
             <x-slot:description>

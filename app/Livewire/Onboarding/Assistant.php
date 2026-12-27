@@ -13,6 +13,7 @@ use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Operations\OperationState;
 use App\Dockyard\Runtime\RuntimeMode;
+use App\Dockyard\Sharing\ShareProvider;
 use App\Livewire\Concerns\EditsMachineResources;
 use App\Livewire\Concerns\InteractsWithDesktop;
 use App\Livewire\Concerns\ManagesSetup;
@@ -44,7 +45,7 @@ class Assistant extends Component
     /** Dispatched when the step changes: the view moves the focus to its h1. */
     public const STEP_CHANGED = 'dock-assistant-step';
 
-    /** welcome, docker, resources, install or checks. */
+    /** welcome, docker, resources, sharing, install or checks. */
     #[Locked]
     public string $step = 'welcome';
 
@@ -58,6 +59,13 @@ class Assistant extends Component
 
     /** external or managed; empty until chosen. */
     public string $mode = '';
+
+    /**
+     * The tunnels to install for sharing projects (ShareProvider values). None is needed.
+     *
+     * @var list<string>
+     */
+    public array $tunnels = [];
 
     /**
      * What it found of the user's Docker and of this Mac, for the Docker step.
@@ -131,6 +139,14 @@ class Assistant extends Component
 
         $this->reopened = true;
         $this->mode = $dockyard->runtimeMode()->value;
+
+        // From the card that shares a project, without a tunnel installed.
+        if (request()->query('step') === 'sharing' && $dockyard->pendingCheck() === null) {
+            $this->step = 'sharing';
+
+            return;
+        }
+
         // Opened from Settings it shows what is missing first, if anything is.
         $this->step = $dockyard->pendingCheck() !== null ? 'install' : 'checks';
         $this->checking = 'install';
@@ -164,15 +180,16 @@ class Assistant extends Component
         match ($this->step) {
             'docker' => $this->goTo('welcome'),
             'resources' => $this->goTo('docker'),
-            'install' => $this->goTo($this->mode === RuntimeMode::Managed->value ? 'resources' : 'docker'),
-            'checks' => $this->reopened ? null : $this->goTo($this->mode === RuntimeMode::Managed->value ? 'resources' : 'docker'),
+            'sharing' => $this->reopened ? null : $this->goTo($this->mode === RuntimeMode::Managed->value ? 'resources' : 'docker'),
+            'install' => $this->goTo('sharing'),
+            'checks' => $this->reopened ? null : $this->goTo('sharing'),
             default => null,
         };
     }
 
     /**
      * «Continuar» on the Docker step: to the resources with the Dockyard
-     * machine, else to what is missing.
+     * machine, else to sharing.
      */
     public function chooseMode(Dockyard $dockyard): void
     {
@@ -195,7 +212,7 @@ class Assistant extends Component
             return;
         }
 
-        $this->checking = 'install';
+        $this->goTo('sharing');
     }
 
     /**
@@ -205,6 +222,17 @@ class Assistant extends Component
     public function chooseResources(Dockyard $dockyard): void
     {
         if ($this->validResources($dockyard) !== null) {
+            $this->goTo('sharing');
+        }
+    }
+
+    /**
+     * «Continuar» on the sharing step, with the tunnels to install or none:
+     * to what is missing.
+     */
+    public function chooseTunnels(): void
+    {
+        if ($this->step === 'sharing') {
             $this->checking = 'install';
         }
     }
@@ -298,7 +326,7 @@ class Assistant extends Component
         $this->recheckAfterOperations($operations);
     }
 
-    public function render(Operations $operations): View
+    public function render(Dockyard $dockyard, Operations $operations): View
     {
         $setup = $operations->state(OperationKey::setup());
         $installing = $this->step === 'install' && $this->installing;
@@ -313,6 +341,7 @@ class Assistant extends Component
             'externalDescription' => $this->found !== null && $this->found['answers'] && $this->found['cpus'] !== null
                 ? __('Docker Desktop, OrbStack or your Colima, as it is. Dockyard only installs mkcert. :cpus CPU and :memory GB.', ['cpus' => $this->found['cpus'], 'memory' => $this->found['memory']])
                 : __('Docker Desktop, OrbStack or your Colima, as it is. Dockyard only installs mkcert.'),
+            'tunnelOptions' => $this->step === 'sharing' ? $this->tunnelOptions($dockyard) : [],
             'checkRows' => array_map(fn (array $row) => [...$row, 'button' => $this->checkButton($row['fix'])], $this->checks['rows'] ?? []),
             'back' => $this->backButton($installingState),
             'next' => $this->nextButton($installingState),
@@ -339,6 +368,7 @@ class Assistant extends Component
                 default => __('Dockyard found Docker on this Mac. You can use it or let Dockyard have its own.'),
             }],
             'resources' => [__('Resources of the machine'), __('The machine does not exist yet: choose what it is created with. You can change them later in Settings.')],
+            'sharing' => [__('Will you share projects on the internet?'), __('Choose what Dockyard installs to give a project a public address. It is optional, and you can come back to this step from Settings.')],
             'install' => match (true) {
                 $installingState === null => [__('Something is missing'), __('Dockyard can install it with Homebrew.')],
                 ! $installingState['running'] && $installingState['status'] !== 'succeeded' => [__('Could not install'), null],
@@ -379,7 +409,7 @@ class Assistant extends Component
                 default => null,
             },
             $this->step === 'install' => new ActionButton(__('Change Docker'), click: 'changeDocker', variant: 'ghost', disabled: $checking || $this->reopened),
-            $this->step === 'welcome', $this->step === 'checks' && $this->reopened => null,
+            $this->step === 'welcome', in_array($this->step, ['sharing', 'checks'], true) && $this->reopened => null,
             default => new ActionButton(__('Back'), click: 'back', variant: 'ghost', disabled: $checking),
         };
     }
@@ -396,6 +426,7 @@ class Assistant extends Component
         return match (true) {
             $this->step === 'docker' => new ActionButton(__('Continue'), click: 'chooseMode', variant: 'primary', disabled: $checking || $this->mode === ''),
             $this->step === 'resources' => new ActionButton(__('Continue'), click: 'chooseResources', variant: 'primary', disabled: $checking),
+            $this->step === 'sharing' => new ActionButton(__('Continue'), click: 'chooseTunnels', variant: 'primary', disabled: $checking),
             $this->step === 'install' && $installingState !== null => ! $installingState['running'] && $installingState['status'] !== 'succeeded'
                 ? new ActionButton(__('Retry'), click: 'retryInstall', variant: 'primary')
                 : null,
@@ -431,7 +462,8 @@ class Assistant extends Component
 
     /**
      * The steps this user sees, without the welcome: the resources only with
-     * the Dockyard machine, and none of the choices when it was reopened.
+     * the Dockyard machine, and neither them nor the Docker when it was
+     * reopened.
      *
      * @return list<string>
      */
@@ -443,7 +475,7 @@ class Assistant extends Component
             $steps[] = 'resources';
         }
 
-        return [...$steps, 'install', 'checks'];
+        return [...$steps, 'sharing', 'install', 'checks'];
     }
 
     /**
@@ -458,6 +490,7 @@ class Assistant extends Component
         $labels = [
             'docker' => __('Docker'),
             'resources' => __('Resources'),
+            'sharing' => __('Share'),
             'install' => __('Install'),
             'checks' => __('Checks'),
         ];
@@ -533,7 +566,8 @@ class Assistant extends Component
             return;
         }
 
-        $plan = $dockyard->installPlan($mode, $this->reopened ? null : $this->typedResources());
+        $tunnels = $this->missingTunnels($dockyard);
+        $plan = $dockyard->installPlan($mode, $this->reopened ? null : $this->typedResources(), $tunnels);
         $rows = [];
 
         foreach ($dockyard->environmentChecks($mode) as $check) {
@@ -546,6 +580,16 @@ class Assistant extends Component
                     'recheck' => $check->fix === null || $check->fix === CheckFix::UseDockyardMachine,
                 ];
             }
+        }
+
+        foreach ($tunnels as $tunnel) {
+            $rows[] = [
+                'id' => "tunnel-{$tunnel->value}",
+                'state' => 'missing',
+                'title' => $tunnel->label(),
+                'explanation' => __('To share projects on the internet, as you chose.'),
+                'recheck' => false,
+            ];
         }
 
         $this->checking = null;
@@ -664,7 +708,7 @@ class Assistant extends Component
             return null;
         }
 
-        $command = ['dockyard:setup', '--mode='.$mode->value];
+        $command = ['dockyard:setup', '--mode='.$mode->value, ...array_map(fn (ShareProvider $tunnel) => '--tunnel='.$tunnel->value, $this->missingTunnels($dockyard))];
 
         if ($mode === RuntimeMode::Managed && ! $this->reopened) {
             $resources = $this->validResources($dockyard);
@@ -683,6 +727,41 @@ class Assistant extends Component
         }
 
         return $command;
+    }
+
+    /**
+     * What the sharing step offers. A tunnel already on this Mac shows as
+     * installed: Dockyard uses it, and never uninstalls it.
+     *
+     * @return list<array{value: string, name: string, description: string, installed: bool}>
+     */
+    private function tunnelOptions(Dockyard $dockyard): array
+    {
+        $installed = $dockyard->tunnels();
+
+        return array_map(fn (ShareProvider $tunnel) => [
+            'value' => $tunnel->value,
+            'name' => $tunnel->label(),
+            'description' => in_array($tunnel, $installed, true)
+                ? __('Already installed.')
+                : $tunnel->description()->localized(),
+            'installed' => in_array($tunnel, $installed, true),
+        ], ShareProvider::cases());
+    }
+
+    /**
+     * The tunnels chosen that are not on this Mac yet.
+     *
+     * @return list<ShareProvider>
+     */
+    private function missingTunnels(Dockyard $dockyard): array
+    {
+        $installed = $dockyard->tunnels();
+
+        return array_values(array_filter(
+            ShareProvider::cases(),
+            fn (ShareProvider $tunnel) => in_array($tunnel->value, $this->tunnels, true) && ! in_array($tunnel, $installed, true),
+        ));
     }
 
     protected function installStarted(): void

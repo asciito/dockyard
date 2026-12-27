@@ -31,7 +31,7 @@ A step indicator at the side (or on top, in a narrow window) says where you are.
 
 ![Docker step of the assistant: “Which Docker does Dockyard use?” with its two options.](../images/onboarding-docker.png)
 
-1. **Step indicator.** “Step 1 of 3”: Docker, Install and Checks, with the state of each one.
+1. **Step indicator.** “Step 1 of 4”: Docker, Share, Install and Checks, with the state of each one.
 2. **“Use my Docker”.** Chosen beforehand when your Docker answers; its description gives its CPUs and its memory.
 3. **“Let Dockyard use its own”.** The Dockyard machine.
 4. **“Continue”.** Moves to the next step with the chosen option.
@@ -54,13 +54,24 @@ What each mode is, which engines work and how to switch modes later: [Docker](do
 
 Only with the Dockyard machine. “Resources of the machine”: CPU, memory and disk, with the proposed value already filled in and your Mac's range under each field. You can go on with what is proposed. The values, the limits and how to change them later are in [Resources](docker.md#resources).
 
+### Share
+
+“Will you share projects on the internet?”. Choose which tunnels Dockyard installs to [share a project](projects.md#share-on-the-internet): Cloudflare Tunnel, ngrok, both or neither. It is optional.
+
+![Share step of the assistant: Cloudflare Tunnel and ngrok, to choose one, both or neither.](../images/onboarding-sharing.png)
+
+1. **“Tunnels”.** One that is already on your Mac shows ticked, with “Already installed.”
+2. **“Continue”.** Goes on to Install with what you chose. It also goes on with none ticked.
+
+With one installed, Dockyard always shares with it; with both, you choose each time you share.
+
 ### Install
 
 “Something is missing” lists, in red, what is needed and isn't there. If nothing is missing, the step stays as “Skipped” and the assistant moves on to the checks.
 
 ![Install step of the assistant: what is missing, with the Install… button.](../images/onboarding-install.png)
 
-1. **What is missing.** What Dockyard will install; here, Homebrew and mkcert.
+1. **What is missing.** What Dockyard will install; here, Homebrew, mkcert and the chosen tunnel.
 2. **“Install…”.** Shows the plan and asks for confirmation before installing anything.
 3. **“Change Docker”.** Goes back to the Docker step.
 
@@ -68,7 +79,7 @@ Only with the Dockyard machine. “Resources of the machine”: CPU, memory and 
    1. “Install Homebrew from its official package. macOS asks for an administrator password.”
    2. “Install with Homebrew: colima, docker, docker-compose, docker-buildx, mkcert, nss.”
    3. “Create the Dockyard machine with 4 CPUs, 4 GB of memory and 100 GB of disk, and start it.”
-2. “Install” sets it going. The step changes to “Installing”, with the current step (“Step 2 of 3: …”) and the live log below. Creating the machine always goes last.
+2. “Install” sets it going. The step changes to “Installing”, with the current step (“Step 2 of 3: …”) and the live log below. The tunnels go last: if one fails, the rest is already installed.
 3. “Cancel installation” stops it after you confirm. What was already installed stays.
 4. If something fails, the step says “Could not install” with the reason. “Retry” installs only what is still missing; “Back” returns to the list. What to look at: [Could not install](troubleshooting.md#could-not-install).
 
@@ -96,6 +107,7 @@ Dockyard installs with Homebrew only what is missing, from a fixed list of [form
 |---|---|
 | With your Docker | Homebrew, if it isn't there, and `mkcert` and `nss` for the certificates |
 | With the Dockyard machine | Homebrew, if it isn't there, `colima`, `docker`, `docker-compose`, `docker-buildx`, `mkcert` and `nss`, and it creates the machine with the resources you choose |
+| With either, if you choose them in the [Share](#share) step | `cloudflared`, `ngrok` or both |
 
 - **Homebrew** is installed with the official package of its latest version. macOS installs it only if Apple notarized it, after asking for the administrator password.
 - **[mkcert](../glossary.md#mkcert)** issues the certificates; **[nss](../glossary.md#nss)** makes Firefox trust the local CA.
@@ -129,7 +141,7 @@ The [environment checks](../glossary.md#comprobacion-de-entorno) are the same in
 
 ## Open the assistant again
 
-Settings → “Environment” → “Open the assistant”. Opened again, it doesn't ask for the mode: it starts with whatever is missing and, if nothing is missing, goes straight to “Almost ready”. The mode is changed in Settings (see [Switch modes](docker.md#switch-modes)).
+Settings → “Environment” → “Open the assistant”. Opened again, it doesn't ask for the mode: it starts with whatever is missing and, if nothing is missing, goes straight to “Almost ready”. To install a tunnel, click “Share” in the step indicator. The mode is changed in Settings (see [Switch modes](docker.md#switch-modes)).
 
 It also opens on its own in two cases: when something essential is missing when Dockyard opens, and when you move to the Dockyard machine from Settings without having created it (“Create the machine…” or “Change…”), to choose its resources and install whatever is needed.
 

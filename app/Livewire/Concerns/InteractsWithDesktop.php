@@ -288,8 +288,9 @@ trait InteractsWithDesktop
     }
 
     /**
-     * Open a fixed https page outside Dockyard, such as a download page. Only
-     * for addresses written in the code, never for values from the client.
+     * Open an https page outside Dockyard, such as a download page. Only for
+     * addresses written in the code or kept by Dockyard (the public one of a
+     * shared project), never for values from the client.
      */
     protected function openWebsite(string $url): void
     {

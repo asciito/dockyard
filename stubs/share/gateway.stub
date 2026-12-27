@@ -1,0 +1,16 @@
+name: {{ compose_project }}
+services:
+  gateway:
+    image: {{ image }}
+    restart: 'no'
+    ports:
+      - '127.0.0.1::8080'
+    volumes:
+      - './gateway.conf:/etc/nginx/conf.d/default.conf:ro'
+    labels:
+      dev.dockyard.share: gateway
+    networks:
+      - {{ network }}
+networks:
+  {{ network }}:
+    external: true

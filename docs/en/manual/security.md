@@ -53,7 +53,7 @@ The panel is the app you see in Dockyard's windows. It listens on a `127.0.0.1` 
 
 ### What the window can open
 
-- The window's actions receive a project or add-on name, never an address: the address is built in the app. On its own, Dockyard only opens `http` or `https` addresses of `localhost` and `*.localhost`, and the download pages of the database clients, which are fixed `https` addresses.
+- The window's actions receive a project or add-on name, never an address: the address is built in the app. On its own, Dockyard only opens `http` or `https` addresses of `localhost` and `*.localhost`, and the download pages of the database clients and the one of the ngrok authtoken, which are fixed `https` addresses; and the public address of a shared project, which it reads from its own state.
 - The editor, the terminal and the database client come from a closed list (see [Apps](settings.md#apps)). A value outside the list falls back to the default.
 - The values that reach the page's JavaScript are always escaped, so that a name or a compose file can't inject code.
 - The code the app shows highlighted (compose files, configuration) is colored on your Mac with [Phiki](../glossary.md#phiki): nothing leaves the computer.
@@ -109,6 +109,12 @@ These are known and accepted risks. They are documented so that nobody discovers
 ### The shared network is flat
 
 All the containers connected to the `dockyard` [shared network](../glossary.md#red-compartida) see each other: each project's web service, the add-ons and the router. A container of one project can connect to another project's database if it knows its credentials, and to another project's web service without going through the router. That is what lets projects share add-ons. If a project isn't trustworthy, don't register it while there is sensitive data in the add-ons.
+
+### A shared project is public
+
+While you [share a project](projects.md#share-on-the-internet), anyone with its address enters it, with no password from Dockyard, and sees what it shows in development mode: error pages with code and variables. The traffic goes through Cloudflare or ngrok, which see it decrypted. The gateway only lets through the site, the subdomains you chose and Vite's own paths; it refuses the ones that read files outside the project (`/@fs/`). It doesn't open the panel, the add-ons or other projects.
+
+The ngrok authtoken is kept in `~/.dockyard/ngrok.json` and, while you share, in the tunnel's configuration, both with `0600` permissions.
 
 ### Mailpit has no authentication
 

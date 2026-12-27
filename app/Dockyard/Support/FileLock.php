@@ -110,6 +110,19 @@ final class FileLock
     }
 
     /**
+     * Leave the lock to the processes this one started while it held it: it
+     * lasts until they end. Without one that inherited it (see acquire()),
+     * it is let go.
+     */
+    public function handOver(): void
+    {
+        if ($this->handle !== null) {
+            fclose($this->handle);
+            $this->handle = null;
+        }
+    }
+
+    /**
      * Let the lock go. Calling it again does nothing.
      */
     public function release(): void

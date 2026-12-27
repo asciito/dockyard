@@ -34,6 +34,7 @@ const SERVER_DECIDED_PROPERTIES = [
     Projects\Show\Compose::class => ['slug'],
     Projects\Show\Overview::class => ['slug'],
     Projects\Show\Services::class => ['slug', 'editing'],
+    Projects\Show\Sharing::class => ['slug'],
     Settings\ContainerRuntime::class => ['machine', 'folders'],
     Settings\Environment::class => ['environment', 'operationLogKey'],
     Settings\LeftoverVolumes::class => ['volumes', 'checkedAt', 'dockerAnswered', 'removing', 'operationLogKey'],

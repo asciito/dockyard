@@ -9,6 +9,7 @@ use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Operations\Slow;
 use App\Dockyard\Runtime\Resources;
 use App\Dockyard\Runtime\RuntimeMode;
+use App\Dockyard\Sharing\ShareProvider;
 use App\Dockyard\Support\Message;
 use App\Models\Project;
 
@@ -62,28 +63,31 @@ trait ManagesEnvironment
     }
 
     /**
-     * What installing for $mode would do now, in order (DependencyInstaller::plan()).
+     * What installing for $mode, and the $tunnels that are missing, would do
+     * now, in order (DependencyInstaller::plan()).
      *
+     * @param  list<ShareProvider>  $tunnels
      * @return list<InstallStep>
      */
-    public function installPlan(RuntimeMode $mode, ?Resources $resources = null): array
+    public function installPlan(RuntimeMode $mode, ?Resources $resources = null, array $tunnels = []): array
     {
-        return $this->installer->plan($mode, $resources);
+        return $this->installer->plan($mode, $resources, $this->sharing->missingPrograms($tunnels));
     }
 
     /**
      * Install what $mode lacks, and in managed mode create or start the
-     * machine with $resources. $step hears «Step 2 of 3: …» as each step
+     * machine with $resources; $tunnels go last. $step hears «Step 2 of 3: …» as each step
      * begins.
      *
      * @param  (callable(Message): void)|null  $step
+     * @param  list<ShareProvider>  $tunnels
      *
      * @throws DockyardException when a step fails
      */
     #[Slow]
-    public function installForMode(RuntimeMode $mode, ?Resources $resources = null, ?callable $step = null, ?callable $output = null): void
+    public function installForMode(RuntimeMode $mode, ?Resources $resources = null, ?callable $step = null, ?callable $output = null, array $tunnels = []): void
     {
-        $this->installer->run($this->installer->plan($mode, $resources), step: $step, output: $output);
+        $this->installer->run($this->installPlan($mode, $resources, $tunnels), step: $step, output: $output);
     }
 
     /**
