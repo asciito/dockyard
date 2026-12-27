@@ -48,14 +48,14 @@ it('listens to the window only while a tooltip is open', function () {
 
     $page->assertScript('window.globalListeners.size', 0);
 
+    $open = 'document.querySelector("#probe-trigger [popover]").matches(":popover-open")';
+
     $page->hover('#probe-trigger')
-        ->wait(0.7)
-        ->assertScript('document.querySelector("#probe-trigger [popover]").matches(":popover-open")', true)
+        ->assertScript(eventually($open), true)
         ->assertScript('window.globalListeners.size', 3);
 
     $page->hover('#formularios-titulo')
-        ->wait(0.3)
-        ->assertScript('document.querySelector("#probe-trigger [popover]").matches(":popover-open")', false)
+        ->assertScript(eventually("! {$open}"), true)
         ->assertScript('window.globalListeners.size', 0)
         ->assertNoJavaScriptErrors();
 });
@@ -63,20 +63,25 @@ it('listens to the window only while a tooltip is open', function () {
 it('stops the timers of a toast stack that goes away', function () {
     $page = visit(route('gallery'));
 
-    $page->script("Livewire.dispatch('".Toast::EVENT."', { variant: 'info', text: 'Se queda', duration: 300 })");
+    $page->script("Livewire.dispatch('".Toast::EVENT."', { variant: 'info', text: 'Se queda', key: 'stays' })");
     $page->script("Livewire.dispatch('".Toast::EVENT."', { variant: 'info', text: 'Se cierra', duration: 0 })");
     $page->assertSee('Se queda')->assertSee('Se cierra');
 
-    $page->script(<<<'JS'
+    $event = Toast::EVENT;
+
+    // The short timer starts in the task that takes the stack away, so it cannot end before that.
+    $page->script(<<<JS
         (() => {
             const stack = document.querySelector('[data-dock-toasts]');
-            window.stack = Alpine.$data(stack);
+            window.stack = Alpine.\$data(stack);
+            Livewire.dispatch('{$event}', { variant: 'info', text: 'Se queda', key: 'stays', duration: 300 });
             window.stack.dismiss(window.stack.toasts[1].id);
             stack.remove();
         })()
         JS);
 
-    $page->wait(0.8)
+    $page->assertScript('window.stack.toasts[0].remaining', 300)
+        ->wait(0.8)
         ->assertScript('window.stack.toasts.map((toast) => [toast.text, toast.visible])', [['Se queda', true], ['Se cierra', false]])
         ->assertNoJavaScriptErrors();
 });

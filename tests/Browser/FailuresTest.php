@@ -25,9 +25,26 @@ it('turns a failed action into a toast and keeps the page working', function () 
 });
 
 it('shows a single toast however many polls fail', function () {
-    $page = visit(route('gallery'))->click('Fallar un sondeo');
+    $page = visit(route('gallery'));
 
-    $page->wait(3.5)
+    $page->script(<<<'JS'
+        (() => {
+            const fetch = window.fetch;
+
+            window.failedRequests = 0;
+            window.fetch = async (...request) => {
+                const response = await fetch(...request);
+
+                window.failedRequests += response.ok ? 0 : 1;
+
+                return response;
+            };
+        })()
+        JS);
+
+    // A failure shows its toast long before the next poll fails: by the third, a second toast would be on screen.
+    $page->click('Fallar un sondeo')
+        ->assertScript(eventually('window.failedRequests >= 3', seconds: 4), true)
         ->assertMissing('#livewire-error')
         ->assertScript('document.querySelectorAll("[data-dock-toasts] [x-show=\'toast.visible\']:not([style*=\'display: none\'])").length', 1);
 });

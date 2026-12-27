@@ -19,6 +19,6 @@
     </div>
 
     @if ($failingPoll)
-        <div wire:poll.1s="failInPoll" data-failing-poll></div>
+        <div wire:poll.250ms="failInPoll" data-failing-poll></div>
     @endif
 </section>
