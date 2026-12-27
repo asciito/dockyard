@@ -39,7 +39,7 @@ test('securing a laravel project serves vite with its certificate on the site do
     expect($services['app'])->not->toHaveKey('environment');
 });
 
-test('securing a running laravel project recreates its vite service', function () {
+test('securing a running laravel project recreates its vite service, once node_modules is of the user of this Mac', function () {
     $dockyard = app(Dockyard::class);
     $paths = app(Paths::class);
     $path = $this->viteProjectFolder();
@@ -48,6 +48,16 @@ test('securing a running laravel project recreates its vite service', function (
     $this->fakeDocker(containers: ['shop' => ['vite' => 'running']], results: $this->certificateTools());
 
     $dockyard->secure('shop');
+
+    $this->assertComposeRan('shop', ['up', '-d', '--no-deps', '--force-recreate', 'dockyard-node-modules', 'vite']);
+});
+
+test('securing a running project with its own compose recreates only its vite service', function () {
+    $this->linked('shop', "services:\n  web:\n    image: nginx\n    ports: ['8080:80']\n  vite:\n    image: node:24\n    labels: { dockyard.vite: 'true' }\n");
+    $this->installCertificate();
+    $this->fakeDocker(containers: ['shop' => ['web' => 'running', 'vite' => 'running']], results: $this->certificateTools());
+
+    app(Dockyard::class)->secure('shop');
 
     $this->assertComposeRan('shop', ['up', '-d', '--no-deps', '--force-recreate', 'vite']);
 });

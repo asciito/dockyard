@@ -148,6 +148,8 @@ The project stays “Running”, with a note next to it: “1 stopped by you”;
 
 A service that stops some other way, with `docker stop` or because it failed, leaves the project “Partially running”.
 
+If a container fails and Docker starts it again every time, the project is also “Partially running”, with the note “1 keeps restarting”, and in the table the service says “Keeps restarting”. Its logs say why it fails. You can stop it from its row while you fix it.
+
 ### Start when Dockyard opens
 
 The “[Start when Dockyard opens](../glossary.md#iniciar-al-abrir)” switch, in the Overview tab, starts the project every time you open the app, after the router and the marked add-ons. In the terminal, `dockyard autostart` turns it on and `dockyard autostart --off` turns it off. What happens when the app opens is in [Everyday use](everyday-use.md#when-dockyard-opens).

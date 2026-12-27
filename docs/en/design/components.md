@@ -602,7 +602,7 @@ The state of a project or add-on as a badge.
 | `state` | `running`, `partial`, `stopped`, `unknown`, `failed` |
 | `operation` | label of the running operation (“Starting”), or nothing |
 
-With `operation`, the operation wins: an `accent` badge with the `loading` icon and the text “<operation>…”. Otherwise, the badge from the map, with its dot and its word (“Running”, “Partially running”, “Stopped”, “Docker unavailable”, “Failed”).
+With `operation`, the operation wins: an `accent` badge with the `loading` icon and the text “<operation>…”. The operation can name a service or a database (“Restarting queue”), so it is cut with “…” when it does not fit and carries the whole text in `title`; in a row, next to the name, the view gives it a maximum width (`max-w-2/3` on the cards). Otherwise, the badge from the map, with its dot and its word (“Running”, “Partially running”, “Stopped”, “Docker unavailable”, “Failed”).
 
 ```blade
 <dock:status :state="$state" :operation="$operationLabel" />
@@ -623,7 +623,7 @@ The state dot alone, for dense rows (menu bar, container lists).
 
 `busy` pulses (opacity from 1 to 0.4 in 1.5 s) while the operation lasts; `ping` sends out three 1 s ripples when the state is `running` and the dot stays still. With “reduce motion”, both stay still. The dot carries `data-state` with its state.
 
-**Warnings that are not a state.** A warning next to something that is neither a project nor an add-on (the Compose tab when the compose file has problems) uses `state="partial"`, which has the warning color, with a `label` that says what is going on: `<dock:state-dot state="partial" size="sm" label=", the compose file has problems" />`. There is no “warning” state of its own: the status map is for projects and add-ons.
+**Warnings that are not a state.** A warning next to something that is neither a project nor an add-on (the Compose tab when the compose file has problems) uses `state="partial"`, which has the warning color, with a `label` that says what is going on: `<dock:state-dot state="partial" size="sm" label=", the compose file has problems" />`. So does the row of a container that neither runs nor is stopped: “Keeps restarting”, “Paused”. There is no “warning” state of its own: the status map is for projects and add-ons.
 
 **Accessibility:** always next to a text that says the state, and then it is decorative (`aria-hidden`). If there is none (collapsed sidebar), it gets a `label`: it carries `role="img"` with that `aria-label`. The dot brings no tooltip: if one is needed, whoever uses it wraps it in a [`tooltip`](#tooltip) with the same text (the router status in the collapsed sidebar).
 
@@ -799,7 +799,7 @@ Data tables: containers, ports, variables.
 | `table.rows` and `table.row` | — |
 | `table.cell` | `align` (`start`, `end`: tabular numbers), `variant` (`default`: `muted` text; `strong`: `ink` text and weight 500, the cell that names the row) |
 
-Headers in `caption` with weight 500 and `muted`, without wrapping; cells in `body`; rows separated by `subtle`, `space-3` padding. The first and last cells have no side padding, to line up with the surrounding content; in a `card.body flush` they take the card's. There is no padding above the headers or below the last row either: the table starts and ends where its content does, and in a card the top and bottom margins are the card's. Figures are aligned to the right (`align="end"`). Rows don't change background on hover: they are not clickable.
+Headers in `caption` with weight 500 and `muted`, without wrapping; cells in `body`; rows separated by `subtle`, `space-3` padding. The first and last cells have no side padding, to line up with the surrounding content; in a `card.body flush` they take the card's. There is no padding above the headers or below the last row either: the table starts and ends where its content does, and in a card the top and bottom margins are the card's. The container that scrolls clips what leaves it, so it reaches 4 px past the table, without moving it, to show the whole focus ring of a button at the edge or in the last row; the view adds nothing. Figures are aligned to the right (`align="end"`). Rows don't change background on hover: they are not clickable.
 
 ```blade
 <dock:table label="Containers">
@@ -828,7 +828,7 @@ Tabs inside a view (a project's detail, an add-on's panel).
 | `tab` | `name` (required and unique in the group), `icon`, a slot with the text and, if needed, a `state-dot` or a `badge` |
 | `tab.panel` | `name` (required). It is drawn hidden and Alpine shows the active tab's, so a Livewire render doesn't change the panel on screen |
 
-In `default`: `muted` text, the active one in `ink` with a 2 px `accent` line below; hover in `ink`. If they don't fit, they scroll horizontally.
+In `default`: `muted` text, the active one in `ink` with a 2 px `accent` line below; hover in `ink`. In both variants, if they don't fit, they scroll horizontally inside the list, which clips what leaves it: that is why the focus ring goes inside the tab (`focus-ring-inset`). `segmented` has the height of the size, with no room for a scroll bar, so it shows none.
 
 ```blade
 <dock:tab.group wire:model.live="tab">
@@ -844,7 +844,7 @@ In a `flyout`, with the tabs in the fixed header and the panels in the scrolling
 
 **Usage:** the group is an Alpine scope that wraps the whole view: its internal names start with `tab` (`selectedTab`, `isTabSelected`…), so the view doesn't use Alpine variables with those names. With `x-model`, the variable can't be called `selectedTab`. The ids of tabs and panels come from the group's `id` or, without one, from its binding (`wire:model`, `x-model` or `name`) like those of the controls, and don't change between Livewire renders (focus stays on the tab).
 
-**Accessibility:** the WAI-ARIA tabs pattern: `role="tablist"`, `tab` with `aria-selected` and `aria-controls`, `tabpanel` with `aria-labelledby`. Roving focus: only the active tab is in the tab order; ← and → switch tabs (automatic activation), Home and End go to the ends. A dot inside a tab carries hidden text (“, operation in progress”).
+**Accessibility:** the WAI-ARIA tabs pattern: `role="tablist"`, `tab` with `aria-selected` and `aria-controls`, `tabpanel` with `aria-labelledby`. Roving focus: only the active tab is in the tab order; ← and → switch tabs (automatic activation), Home and End go to the ends, and the list scrolls until the whole tab is in view. A dot inside a tab carries hidden text (“, operation in progress”).
 
 ### `breadcrumbs`
 
@@ -1076,7 +1076,7 @@ The header of a view: path, title, status and actions; optionally fixed with its
 | `tabs` (slot) | `dock:tabs`, at the bottom of the header |
 | `sticky` | boolean: stays fixed when scrolling |
 
-With `sticky`, it stays fixed at the top of the window and when it detaches it gains a `canvas` background, a `subtle` bottom border and `shadow-xs` (`z-header`); `resources/js/dock/page-header.js` detects it and marks it with `data-stuck`. The component reaches the edges of `app-shell`'s padding on its own: views don't copy that padding with negative margins. Below `lg`, in a window with a sidebar, it leaves `space-12` on the left for the sidebar's floating button. It goes first in the view and leaves `space-6` below. The `h1` carries `tabindex="-1"`: when changing views without reloading (`wire:navigate`), `resources/js/dock/shell.js` moves the focus to it ([accessibility](accessibility.md#focus)).
+With `sticky`, it stays fixed at the top of the window and when it detaches it gains a `canvas` background, a `subtle` bottom border and `shadow-xs` (`z-header`); `resources/js/dock/page-header.js` detects it and marks it with `data-stuck`. If the actions leave no room for the title (the smallest window at 200 %), they move to a line of their own under it. The component reaches the edges of `app-shell`'s padding on its own: views don't copy that padding with negative margins. Below `lg`, in a window with a sidebar, it leaves `space-12` on the left for the sidebar's floating button. It goes first in the view and leaves `space-6` below. The `h1` carries `tabindex="-1"`: when changing views without reloading (`wire:navigate`), `resources/js/dock/shell.js` moves the focus to it ([accessibility](accessibility.md#focus)).
 
 ```blade
 <dock:page-header :title="$project->name" sticky>

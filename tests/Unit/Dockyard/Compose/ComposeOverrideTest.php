@@ -184,3 +184,37 @@ test('a generated compose file gets its named volumes labelled, never the extern
     expect($generated['volumes'])->toBe(['node_modules' => ['labels' => ['dev.dockyard.generated' => 'true']]])
         ->and($own)->not->toHaveKey('volumes');
 });
+
+test('node services run as the user of this Mac once the node_modules volume is theirs', function () {
+    $compose = "services:\n  vite:\n    image: node\n    labels: { dockyard.vite: 'true' }\n    volumes: ['.:/app', 'node_modules:/app/node_modules']\nvolumes:\n  node_modules:\n";
+    $report = $this->inspector->inspect($this->projectFolder('shop', ['compose.yaml' => $compose]));
+    $node = ['ids' => '501:20', 'services' => ['vite' => ['image' => 'node:24', 'command' => null]]];
+
+    $services = Yaml::parse((new ComposeOverride('dockyard'))->render(
+        configured($report), 'shop', null, [80, 443],
+        tls: ['domain' => 'shop.localhost', 'cert' => '/certs/shop.pem', 'key' => '/certs/shop-key.pem'],
+        generated: true,
+        node: $node,
+    ))['services'];
+
+    expect($services['dockyard-node-modules'])->toBe([
+        'image' => 'node:24',
+        'user' => '0:0',
+        'network_mode' => 'none',
+        'command' => ['chown', '-R', '501:20', '/node_modules'],
+        'volumes' => ['node_modules:/node_modules'],
+    ])
+        ->and($services['vite']['user'])->toBe('501:20')
+        ->and($services['vite']['depends_on'])->toBe(['dockyard-node-modules' => ['condition' => 'service_completed_successfully']])
+        ->and($services['vite']['environment'])->toMatchArray(['HOME' => '/tmp', 'APP_URL' => 'https://shop.localhost'])
+        ->and($services['vite'])->not->toHaveKey('command');
+});
+
+test('a node service gets the command that works without root when its own does not', function () {
+    $report = $this->inspector->inspect($this->projectFolder('shop', ['compose.yaml' => "services:\n  vite:\n    image: node\n"]));
+    $command = ['sh', '-c', 'export PATH=/tmp:$$PATH && pnpm install'];
+
+    $override = Yaml::parse((new ComposeOverride('dockyard'))->render(configured($report), 'shop', null, [80, 443], node: ['ids' => '501:20', 'services' => ['vite' => ['image' => 'node', 'command' => $command]]]));
+
+    expect($override['services']['vite']['command'])->toBe($command);
+});

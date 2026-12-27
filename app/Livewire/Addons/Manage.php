@@ -155,18 +155,24 @@ class Manage extends Component
         /** @var Addon $addon hydrate() skips the render once it is gone */
         $addon = $this->current;
         $client = DatabaseClient::from($this->databaseClient);
-        $state = $dockyard->addonStatus($addon)->state;
+        $status = $dockyard->addonStatus($addon);
         $operation = $operations->state(OperationKey::addon($addon->key));
         $docker = $dockyard->isDockerAvailable();
 
         return view('livewire.addons.manage', [
             'model' => $addon,
-            'state' => $state,
+            'state' => $status->state,
+            'note' => $operation->running ? null : $status->addonNote(),
             'operation' => $operation,
             'busy' => $operation->running,
             'failure' => $operation->failure(),
             'lifecycle' => $docker && ! $operation->running,
             'client' => $client->opens($addon->type) ? $client->label() : null,
+            'clientHint' => match (true) {
+                $status->state->isRunning() => __('Open the connection in :client', ['client' => $client->label()]),
+                $status->restarting > 0 => __(':name keeps restarting: its logs say why.', ['name' => $addon->name]),
+                default => __('Start the add-on to connect'),
+            },
             'console' => $dockyard->addonWebUrl($addon) !== null ? __($addon->type->portLabels()['web']) : null,
             'operationLog' => $this->panel === 'logs' ? $operations->log(OperationKey::addon($addon->key), 200) : '',
             'poll' => $this->pollInterval($operation->running ? '2s' : '8s', followsLog: $operation->running && $this->panel === 'logs'),

@@ -11,7 +11,6 @@ use App\Dockyard\Dockyard;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Support\ConnectionDetails;
-use App\Dockyard\Support\RunState;
 use App\Models\Addon;
 
 /**
@@ -62,7 +61,8 @@ class AddonCommand extends DockyardCommand
     {
         $this->refuseSeveralNames();
 
-        $rows = $dockyard->addons()->map(fn (Addon $addon) => [
+        $addons = $dockyard->addons();
+        $rows = $addons->map(fn (Addon $addon) => [
             'name' => $addon->name,
             'type' => $addon->type->value,
             'version' => $addon->version,
@@ -83,8 +83,8 @@ class AddonCommand extends DockyardCommand
             return;
         }
 
-        $this->table(['Name', 'Type', 'Version', 'Ports', 'State'], $rows->map(fn (array $row) => [
-            $row['name'], $row['type'], $row['version'], implode(', ', array_map(fn ($port) => "127.0.0.1:{$port}", $row['ports'])), $this->coloredState(RunState::from($row['state'])),
+        $this->table(['Name', 'Type', 'Version', 'Ports', 'State'], $addons->map(fn (Addon $addon) => [
+            $addon->name, $addon->type->value, $addon->version, implode(', ', array_map(fn ($port) => "127.0.0.1:{$port}", $addon->ports)), $this->describedState($dockyard->addonStatus($addon)),
         ]));
     }
 

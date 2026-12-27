@@ -233,3 +233,19 @@ test('a folder linked under a slug another project runs as is read as the compos
     expect($project->composeProjectName())->toBe('shop-1');
     $this->assertComposeRan('shop-1', ['config', '--format', 'json'], ["{$other}/compose.yaml"], $other);
 });
+
+test('the command of a service is kept only when it is one of the drafts\', and its user always', function () {
+    installDockerCli($this->dockerBinary);
+    $path = shopFolder();
+    $model = resolvedShopModel($path);
+    $model['services']['web'] += ['command' => ['sh', '-c', 'npm install && exec npm run dev'], 'user' => 'node', 'entrypoint' => ['/start.sh', '--token=hunter2']];
+    $model['services']['admin'] += ['command' => ['adminer', '--password=hunter2'], 'entrypoint' => null];
+    $this->fakeDocker(results: [CONFIG_COMMAND => Process::result((string) json_encode($model))]);
+
+    app(Dockyard::class)->link($path);
+    $kept = Project::findBySlugOrFail('shop')->compose_model['model']['services'];
+
+    expect($kept['web'])->toMatchArray(['command' => ['sh', '-c', 'npm install && exec npm run dev'], 'user' => 'node', 'entrypoint' => true])
+        ->and($kept['admin'])->not->toHaveKeys(['command', 'entrypoint'])
+        ->and(json_encode($kept))->not->toContain('hunter2');
+});

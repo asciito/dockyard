@@ -128,6 +128,8 @@ The words of the [status map](foundations.md#status-map) and their operation lab
 | En ejecución | Running |
 | Parcial | Partially running |
 | Detenido | Stopped |
+| Se reinicia en bucle | Keeps restarting |
+| En pausa | Paused |
 | Falló | Failed |
 | Sin respuesta | Not responding |
 | Docker no disponible | Docker unavailable |
@@ -213,15 +215,15 @@ Three parts, in this order, and the first two in the same sentence:
 | Starting | Se inició shop | No se pudo iniciar shop | Started shop / Could not start shop |
 | Stopping | Se detuvo shop | No se pudo detener shop | Stopped / Could not stop |
 | Restarting | Se reinició shop | No se pudo reiniciar shop | Restarted / Could not restart |
-| Starting a service | Se inició un servicio de shop | No se pudo iniciar un servicio de shop | Started a service of shop / Could not start… |
-| Stopping a service | Se detuvo un servicio de shop | No se pudo detener un servicio de shop | Stopped a service of shop / Could not stop… |
-| Restarting a service | Se reinició un servicio de shop | No se pudo reiniciar un servicio de shop | Restarted a service of shop / Could not restart… |
+| Starting queue (a service) | Se inició queue de shop | No se pudo iniciar queue de shop | Started queue of shop / Could not start… |
+| Stopping queue (a service) | Se detuvo queue de shop | No se pudo detener queue de shop | Stopped queue of shop / Could not stop… |
+| Restarting queue (a service) | Se reinició queue de shop | No se pudo reiniciar queue de shop | Restarted queue of shop / Could not restart… |
 | Deleting (project) | — | No se pudo quitar shop | Could not remove shop |
 | Deleting (add-on) | — | No se pudo eliminar mysql | Could not delete mysql |
 | Applying changes | Se aplicaron los cambios en mysql | No se pudieron aplicar los cambios en mysql | Applied the changes to mysql / Could not apply… |
 | Resetting data | Se reiniciaron los datos de mysql | No se pudieron reiniciar los datos de mysql | Reset the data of mysql / Could not reset… |
-| Creating a database | Se creó una base de datos en mysql | No se pudo crear una base de datos en mysql | Created a database in mysql / Could not create… |
-| Deleting a database | Se eliminó una base de datos de mysql | No se pudo eliminar una base de datos de mysql | Deleted a database of mysql / Could not delete… |
+| Creating the database blog | Se creó la base de datos blog en mysql | No se pudo crear la base de datos blog en mysql | Created the database blog in mysql / Could not create… |
+| Deleting the database blog | Se eliminó la base de datos blog de mysql | No se pudo eliminar la base de datos blog de mysql | Deleted the database blog of mysql / Could not delete… |
 | Issuing the certificate | Se emitió el certificado de shop | No se pudo emitir el certificado de shop | Issued the certificate of shop / Could not issue… |
 | Regenerating the certificate | Se regeneró el certificado de shop | No se pudo regenerar el certificado de shop | Regenerated… / Could not regenerate… |
 | Turning HTTPS off | Se desactivó HTTPS en shop | No se pudo desactivar HTTPS en shop | Turned HTTPS off on shop / Could not turn… |

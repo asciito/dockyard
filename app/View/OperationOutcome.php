@@ -35,7 +35,7 @@ final readonly class OperationOutcome
             return null;
         }
 
-        $title = $state->label->outcome($state->successful, $key, self::subject($key, $dockyard));
+        $title = $state->label->outcome($state->successful, $key, self::subject($key, $dockyard), $state->target);
 
         if ($state->warned()) {
             return new self('warning', __(':result, with a warning', ['result' => $title]), PathMask::mask((string) $state->warning()));

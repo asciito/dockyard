@@ -23,7 +23,11 @@ test('the state follows how many containers are running', function (array $state
 })->with([
     'no containers' => [[], RunState::Stopped, 0],
     'none running' => [['exited', 'created'], RunState::Stopped, 0],
+    'being removed' => [['removing'], RunState::Stopped, 0],
     'some running' => [['running', 'exited'], RunState::Partial, 1],
+    'one keeps restarting next to one that runs' => [['running', 'restarting'], RunState::Partial, 1],
+    'one keeps restarting and none runs' => [['restarting', 'exited'], RunState::Partial, 0],
+    'paused' => [['paused'], RunState::Partial, 0],
     'all running' => [['running', 'running'], RunState::Running, 2],
 ]);
 

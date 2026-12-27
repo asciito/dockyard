@@ -12,10 +12,10 @@ enum RunState: string
     /** Every container runs. */
     case Running = 'running';
 
-    /** Some containers run and others do not. */
+    /** Some containers run and others do not, or one keeps restarting. */
     case Partial = 'partial';
 
-    /** No container runs, or there are none. */
+    /** Every container is stopped, or there are none. */
     case Stopped = 'stopped';
 
     /** Docker does not answer, so nobody knows. */

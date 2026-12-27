@@ -162,7 +162,7 @@ class Show extends Component
             'secured' => $dockyard->isSecured($project),
             'active' => in_array($this->tab, self::TABS, true) ? $this->tab : 'overview',
             'state' => $state,
-            'note' => $operation->running ? null : $status->stoppedByUserNote(),
+            'note' => $operation->running ? null : $status->note(),
             'shared' => $dockyard->currentShare($project) !== null,
             'site' => $this->siteBadge($dockyard, $project, $status, $localTime),
             'operation' => $operation,

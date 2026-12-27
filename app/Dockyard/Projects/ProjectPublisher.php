@@ -4,7 +4,6 @@ namespace App\Dockyard\Projects;
 
 use App\Dockyard\Addons\Addons;
 use App\Dockyard\Certificates\Certificates;
-use App\Dockyard\Compose\BindMount;
 use App\Dockyard\Compose\ComposeOverride;
 use App\Dockyard\Compose\ComposeReport;
 use App\Dockyard\Router\CaddyConfig;
@@ -165,6 +164,7 @@ final class ProjectPublisher
             tls: $this->tls($project),
             shell: $this->installShellProfile($project, $report),
             generated: $project->hasGeneratedCompose(),
+            node: $this->compose->nodeAsHost($project, $report),
         );
 
         PrivateFile::replace($this->paths->override($project->slug), $override);
@@ -183,7 +183,7 @@ final class ProjectPublisher
             return null;
         }
 
-        $mountingServices = array_filter($report->serviceNames(), fn (string $name) => $this->mountsProjectFolder($project, $report, $name));
+        $mountingServices = array_filter($report->serviceNames(), fn (string $name) => $report->mountsFolder($name, $project->path));
         $services = array_values($mountingServices);
 
         if ($services === []) {
@@ -205,11 +205,6 @@ final class ProjectPublisher
         }
 
         return ['profile' => $profile, 'services' => $services];
-    }
-
-    private function mountsProjectFolder(Project $project, ComposeReport $report, string $service): bool
-    {
-        return collect($report->bindMounts($service, $project->path))->contains(fn (BindMount $mount) => $mount->contains($project->path));
     }
 
     /**

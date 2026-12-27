@@ -2,6 +2,7 @@
 
 use App\Dockyard\Docker\Docker;
 use App\Dockyard\Exceptions\DockyardException;
+use App\Dockyard\Support\RunState;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
@@ -93,6 +94,14 @@ test('the compose projects running are those with a running container, named as 
     $this->fakeDocker(['2024' => ['web' => 'running', 'db' => 'exited'], 'shop' => ['web' => 'exited']]);
 
     expect(app(Docker::class)->runningComposeProjects())->toBe(['2024']);
+});
+
+test('what keeps restarting counts as started, but not as a running service', function () {
+    $this->fakeDocker(['shop' => ['web' => 'restarting', 'db' => 'exited']]);
+
+    expect(app(Docker::class)->runningComposeProjects())->toBe(['shop'])
+        ->and(app(Docker::class)->startedServices('shop'))->toBe(['web'])
+        ->and(app(Docker::class)->runningServices('shop'))->toBe([]);
 });
 
 test('the services running are those of the compose project with a running container', function () {
@@ -277,6 +286,19 @@ test("a one-off container (compose run, a project tool) is not part of its proje
     $containers = app(Docker::class)->containersFromListing($listing);
 
     expect(array_column($containers['shop'], 'id'))->toBe(['c1']);
+});
+
+test('the container that prepares node_modules and ends does not leave its project partially running', function () {
+    $listing = implode("\n", [
+        json_encode(['ID' => 'c1', 'ComposeProject' => 'shop', 'ComposeService' => 'vite', 'State' => 'running', 'OneOff' => 'False']),
+        json_encode(['ID' => 'c2', 'ComposeProject' => 'shop', 'ComposeService' => 'dockyard-node-modules', 'State' => 'exited', 'OneOff' => 'False']),
+    ]);
+    $this->fakeDocker(results: [$this->dockerCommand("'ps' '-a'*") => Process::result($listing)]);
+
+    expect(app(Docker::class)->statusOf('shop')->state)->toBe(RunState::Running);
+
+    app(Docker::class)->composeDown('shop', null, 10);
+    Process::assertRan(fn (PendingProcess $process) => ((array) $process->command)[1] === 'rm' && in_array('c2', (array) $process->command, true));
 });
 
 test('a project that only runs a tool is stopped', function () {

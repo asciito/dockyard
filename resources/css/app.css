@@ -37,3 +37,7 @@
 @utility scrollbar-thin {
     scrollbar-width: thin;
 }
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+}

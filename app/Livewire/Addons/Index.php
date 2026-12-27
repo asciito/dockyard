@@ -136,11 +136,12 @@ class Index extends Component
     /**
      * What the card of an add-on shows.
      *
-     * @return array{addon: Addon, state: RunState, busy: bool, working: ?string, failure: ?string, ports: array<string, string>, opensInClient: bool, opensConsole: bool, lifecycle: bool}
+     * @return array{addon: Addon, state: RunState, note: ?string, busy: bool, working: ?string, failure: ?string, ports: array<string, string>, opensInClient: bool, opensConsole: bool, lifecycle: bool}
      */
     private function card(Dockyard $dockyard, Operations $operations, Addon $addon, bool $docker, DatabaseClient $client): array
     {
-        $state = $dockyard->addonStatus($addon)->state;
+        $status = $dockyard->addonStatus($addon);
+        $state = $status->state;
         $operation = $operations->state(OperationKey::addon($addon->key));
         $ports = [];
 
@@ -152,6 +153,7 @@ class Index extends Component
         return [
             'addon' => $addon,
             'state' => $state,
+            'note' => $status->addonNote(),
             'busy' => $operation->running,
             'working' => $operation->running ? $operation->labelText() : null,
             'failure' => $operation->failure(),

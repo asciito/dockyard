@@ -57,34 +57,57 @@ enum OperationLabel: string
     case StoppingShare = 'Stopping the sharing';
 
     /**
-     * The label in the language of the interface.
+     * The label in the language of the interface. An operation on one service
+     * of a project or one database of an add-on names it when $target is
+     * given («Deteniendo queue»).
      */
-    public function translated(): string
+    public function translated(?string $target = null): string
     {
-        return __($this->value);
+        $named = $target === null ? null : match ($this) {
+            self::StartingService => 'Starting :target',
+            self::StoppingService => 'Stopping :target',
+            self::RestartingService => 'Restarting :target',
+            self::CreatingDatabase => 'Creating the database :target',
+            self::RemovingDatabase => 'Deleting the database :target',
+            default => null,
+        };
+
+        return __($named ?? $this->value, ['target' => $target]);
     }
 
     /**
      * How the operation ended, in a phrase of the interface: «Se inició
      * shop», «No se pudo iniciar shop». $subject names what it acted on;
-     * operations of the whole app have none.
+     * operations of the whole app have none. $target names the service or
+     * the database inside it («Se detuvo queue de shop»); an operation
+     * recorded without it says «un servicio», «una base de datos».
      */
-    public function outcome(bool $successful, OperationKey $key, ?string $subject = null): string
+    public function outcome(bool $successful, OperationKey $key, ?string $subject = null, ?string $target = null): string
     {
         [$done, $failed] = match ($this) {
             self::Starting => ['Started :subject', 'Could not start :subject'],
             self::Stopping => ['Stopped :subject', 'Could not stop :subject'],
             self::Restarting => ['Restarted :subject', 'Could not restart :subject'],
-            self::StartingService => ['Started a service of :subject', 'Could not start a service of :subject'],
-            self::StoppingService => ['Stopped a service of :subject', 'Could not stop a service of :subject'],
-            self::RestartingService => ['Restarted a service of :subject', 'Could not restart a service of :subject'],
+            self::StartingService => $target === null
+                ? ['Started a service of :subject', 'Could not start a service of :subject']
+                : ['Started :target of :subject', 'Could not start :target of :subject'],
+            self::StoppingService => $target === null
+                ? ['Stopped a service of :subject', 'Could not stop a service of :subject']
+                : ['Stopped :target of :subject', 'Could not stop :target of :subject'],
+            self::RestartingService => $target === null
+                ? ['Restarted a service of :subject', 'Could not restart a service of :subject']
+                : ['Restarted :target of :subject', 'Could not restart :target of :subject'],
             self::Removing => $key->type === OperationType::Addon
                 ? ['Deleted :subject', 'Could not delete :subject']
                 : ['Removed :subject', 'Could not remove :subject'],
             self::ApplyingChanges => ['Applied the changes to :subject', 'Could not apply the changes to :subject'],
             self::ResettingData => ['Reset the data of :subject', 'Could not reset the data of :subject'],
-            self::CreatingDatabase => ['Created a database in :subject', 'Could not create a database in :subject'],
-            self::RemovingDatabase => ['Deleted a database of :subject', 'Could not delete a database of :subject'],
+            self::CreatingDatabase => $target === null
+                ? ['Created a database in :subject', 'Could not create a database in :subject']
+                : ['Created the database :target in :subject', 'Could not create the database :target in :subject'],
+            self::RemovingDatabase => $target === null
+                ? ['Deleted a database of :subject', 'Could not delete a database of :subject']
+                : ['Deleted the database :target of :subject', 'Could not delete the database :target of :subject'],
             self::IssuingCertificate => ['Issued the certificate of :subject', 'Could not issue the certificate of :subject'],
             self::RegeneratingCertificate => ['Regenerated the certificate of :subject', 'Could not regenerate the certificate of :subject'],
             self::TurningHttpsOff => ['Turned HTTPS off on :subject', 'Could not turn HTTPS off on :subject'],
@@ -122,6 +145,6 @@ enum OperationLabel: string
             self::DeletingVolumes => ['Deleted the leftover volumes', 'Could not delete the leftover volumes'],
         };
 
-        return __($successful ? $done : $failed, ['subject' => $subject ?? $key->subject ?? '']);
+        return __($successful ? $done : $failed, ['subject' => $subject ?? $key->subject ?? '', 'target' => $target ?? '']);
     }
 }

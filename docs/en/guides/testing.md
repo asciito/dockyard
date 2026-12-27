@@ -134,7 +134,7 @@ All the `Tests\TestCase` helpers live in traits under `tests/Concerns`, grouped 
 
 | Helper | What it does |
 |---|---|
-| `startOperation(OperationKey::project('shop'), OperationLabel::Starting)` | Leaves an operation in progress, with the test's own pid, its log begun and its lock held: what `Operations::dispatch()` leaves when its process takes the lock. The label is optional. |
+| `startOperation(OperationKey::project('shop'), OperationLabel::Starting)` | Leaves an operation in progress, with the test's own pid, its log begun and its lock held: what `Operations::dispatch()` leaves when its process takes the lock. The label is optional, and a third argument names the service or the database. |
 | `endOperationProcess($key)` | Ends the process of an operation from `startOperation()` without it reporting, as if it had been killed. |
 | `finishedOperation($key, false, new Message('…'), $warnings)` | An operation that started and finished with that result, and whose process has already exited. |
 | `cancellableOperation($key)` | An operation in progress, like `startOperation()`, whose process ends once when it is cancelled. |

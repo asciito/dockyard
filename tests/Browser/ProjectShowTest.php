@@ -45,11 +45,21 @@ it('stops one service with the keyboard and takes the buttons away while it runs
 
     visit(route('projects.show', 'shop'))
         ->keys('[aria-label="Detener db"]', 'Enter')
-        ->assertSee('Deteniendo un servicio…')
+        ->assertSee('Deteniendo db…')
         ->assertScript(eventually("document.querySelector('[aria-label=\"Detener web\"]') === null"), true)
         ->assertNoJavaScriptErrors();
 
     $this->assertOperationLaunched(OperationKey::project('shop'), ['dockyard:service', '--', 'stop', 'db', 'shop']);
+});
+
+it('shows the whole focus ring of the buttons in the last row of a card with a table', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'running']]);
+    $this->linked('shop');
+
+    visit(route('projects.show', 'shop'))
+        ->assertScript(showsItsWholeFocusRing('[aria-label="Detener web"]'), true)
+        ->assertScript(showsItsWholeFocusRing('[aria-label="Detener db"]'), true)
+        ->assertNoJavaScriptErrors();
 });
 
 it('scrolls the containers inside their card when the window is narrow', function () {

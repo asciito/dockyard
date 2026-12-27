@@ -99,7 +99,7 @@ final class ProjectRunner
         $report = $this->assertCanStart($project);
 
         $marked = $this->stoppedByUser($project);
-        $running = $marked === [] ? [] : $this->docker->runningServices($project->composeProjectName());
+        $running = $marked === [] ? [] : $this->docker->startedServices($project->composeProjectName());
         $leftOut = array_values(array_intersect($report->serviceNames(), array_diff($marked, $running)));
 
         if ($leftOut === $report->serviceNames()) {
@@ -189,7 +189,7 @@ final class ProjectRunner
         }
 
         $this->up($project, $report, $options, [$service], $output);
-        $this->services->forgetStopped($project, [$service, ...$this->docker->runningServices($project->composeProjectName())]);
+        $this->services->forgetStopped($project, [$service, ...$this->docker->startedServices($project->composeProjectName())]);
 
         return $project;
     }

@@ -33,6 +33,20 @@ it('leaves room in the page header for the floating button below lg', function (
         ->assertScript('document.querySelector("[data-dock-sidebar-open-button]").getBoundingClientRect().right < document.querySelector("[data-dock-page-title]").getBoundingClientRect().left', true);
 });
 
+// 480 px is the smallest window at 200 % zoom.
+it('puts the actions of the page header under the title when they do not fit beside it', function () {
+    $title = 'document.querySelector("[data-dock-page-title]")';
+    $actions = 'document.querySelector("[data-dock-page-actions]")';
+
+    gallery('light')
+        ->resize(480, 640)
+        ->assertScript("{$title}.scrollWidth <= {$title}.clientWidth", true)
+        ->assertScript("{$actions}.getBoundingClientRect().top >= {$title}.getBoundingClientRect().bottom", true)
+        ->assertScript("{$actions}.getBoundingClientRect().right <= document.documentElement.clientWidth", true)
+        ->resize(960, 640)
+        ->assertScript("{$actions}.getBoundingClientRect().top <= {$title}.getBoundingClientRect().top", true);
+});
+
 it('opens the sidebar drawer from its floating button and closes it from the one on its edge', function () {
     gallery('light')
         ->resize(960, 640)

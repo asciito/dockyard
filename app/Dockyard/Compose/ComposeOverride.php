@@ -30,7 +30,9 @@ use Symfony\Component\Yaml\Yaml;
  *     function and colors) in each service that mounts the project folder;
  *   - with a compose file Dockyard generated, labels its named volumes
  *     (GENERATED_VOLUME), so they can be found once the project is gone
- *     (LeftoverVolumes).
+ *     (LeftoverVolumes), and runs its Node services with the ids of this
+ *     Mac's user, after giving them the `node_modules` volume
+ *     (NodeServices).
  *
  * @phpstan-import-type Mapping from ComposeReport
  * @phpstan-import-type ServiceSummary from ComposeReport
@@ -54,8 +56,9 @@ final class ComposeOverride
      * @param  array{domain: string, cert: string, key: string}|null  $tls  the site's certificate, when it has HTTPS
      * @param  array{profile: string, services: list<string>}|null  $shell  the shell profile and the services that get it
      * @param  bool  $generated  whether Dockyard generated the compose file
+     * @param  array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}|null  $node  the `uid:gid` of this Mac's user and the services that run with it (NodeServices::runnableAsHost())
      */
-    public function render(ComposeReport $report, string $alias, ?string $upstream, array $reservedPorts, ?array $tls = null, ?array $shell = null, bool $generated = false): string
+    public function render(ComposeReport $report, string $alias, ?string $upstream, array $reservedPorts, ?array $tls = null, ?array $shell = null, bool $generated = false, ?array $node = null): string
     {
         $report->assertConfigured();
         $key = $report->networkKey ?? $this->network;
@@ -106,6 +109,10 @@ final class ComposeOverride
             }
         }
 
+        if ($node !== null) {
+            $services = $this->asHostUser($services, $node);
+        }
+
         $override = [
             'services' => $services === [] ? new \ArrayObject : $services,
             'networks' => [$key => ['name' => $this->network, 'external' => true]],
@@ -119,6 +126,39 @@ final class ComposeOverride
 
         return "# Managed by Dockyard: applied on top of {$this->fileName($report)} with `-f`. Your file is never modified.\n"
             .Yaml::dump($override, 8, 2, Yaml::DUMP_OBJECT_AS_MAP | Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE);
+    }
+
+    /**
+     * $services with the ones of $node running as this Mac's user, once a
+     * service that ends gave them the `node_modules` volume: Docker creates
+     * it as root's, and `user:` alone would leave one that exists like that.
+     * That user has no home in the image, so npm gets one it can write in.
+     *
+     * @param  array<string, array<string, mixed>>  $services
+     * @param  array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}  $node
+     * @return array<string, array<string, mixed>>
+     */
+    private function asHostUser(array $services, array $node): array
+    {
+        foreach ($node['services'] as $service => $definition) {
+            $services[$service]['user'] = $node['ids'];
+            $services[$service]['environment']['HOME'] = '/tmp';
+            $services[$service]['depends_on'] = [NodeServices::OWNER => ['condition' => 'service_completed_successfully']];
+
+            if ($definition['command'] !== null) {
+                $services[$service]['command'] = $definition['command'];
+            }
+        }
+
+        $services[NodeServices::OWNER] = [
+            'image' => reset($node['services'])['image'],
+            'user' => '0:0',
+            'network_mode' => 'none',
+            'command' => ['chown', '-R', $node['ids'], '/node_modules'],
+            'volumes' => [NodeServices::VOLUME.':/node_modules'],
+        ];
+
+        return $services;
     }
 
     /**

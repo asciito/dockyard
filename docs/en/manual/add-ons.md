@@ -204,6 +204,7 @@ Each card and the panel have the buttons to start, stop and restart. Each action
 - **[Start when Dockyard opens](../glossary.md#iniciar-al-abrir)**, in the Settings tab, makes the add-on start when the app opens, before the marked projects (see [everyday use](everyday-use.md#when-dockyard-opens)).
 - When you quit Dockyard with “Stop all when Dockyard quits” on, the add-ons stop with everything else (see [everyday use](everyday-use.md#closing-and-quitting)).
 - Stopping an add-on deletes its container, but not its data.
+- If its container fails and Docker starts it again every time, the add-on is “Partially running” and says “Keeps restarting”. The **Log** tab shows why it fails, and you can stop it while you fix it.
 
 In the terminal:
 

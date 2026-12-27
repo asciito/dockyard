@@ -11,6 +11,7 @@ use App\Dockyard\Runtime\Resources;
 use App\Dockyard\Runtime\RuntimeMode;
 use App\Dockyard\Sharing\ShareProvider;
 use App\Dockyard\Support\Message;
+use App\Models\Project;
 
 /**
  * Dockyard's API for what this Mac needs: the environment checks and the
@@ -44,6 +45,21 @@ trait ManagesEnvironment
     public function editedStubs(): array
     {
         return $this->stubs->edited();
+    }
+
+    /**
+     * The projects with services that run Node as root in their folder,
+     * where `dockyard npm` and `dockyard composer` write as this Mac's user
+     * (ProjectCompose::nodeAsRoot()). None when the registry cannot be read.
+     *
+     * @return list<array{project: string, services: list<string>}>
+     */
+    public function projectsWithNodeAsRoot(): array
+    {
+        $projects = rescue(fn () => Project::allByName()->values()->all(), [], report: false);
+        $found = array_map(fn (Project $project) => ['project' => $project->slug, 'services' => $this->projectCompose->nodeAsRoot($project)], $projects);
+
+        return array_values(array_filter($found, fn (array $project) => $project['services'] !== []));
     }
 
     /**

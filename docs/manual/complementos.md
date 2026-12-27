@@ -204,6 +204,7 @@ Cada tarjeta y el panel tienen los botones para iniciar, detener y reiniciar. Ca
 - **[Iniciar al abrir Dockyard](../glosario.md#iniciar-al-abrir)**, en la pestaña Ajustes, hace que el complemento se inicie al abrir la app, antes que los proyectos marcados (ver [uso diario](uso-diario.md#al-abrir-dockyard)).
 - Al salir de Dockyard con «Detener todo al cerrar Dockyard» activado, los complementos se detienen con todo lo demás (ver [uso diario](uso-diario.md#cerrar-y-salir)).
 - Detener un complemento borra su contenedor, pero no sus datos.
+- Si su contenedor falla y Docker lo vuelve a iniciar cada vez, el complemento queda en «Parcial» y dice «Se reinicia en bucle». La pestaña **Registro** muestra por qué falla, y puedes detenerlo mientras lo arreglas.
 
 En la terminal:
 
