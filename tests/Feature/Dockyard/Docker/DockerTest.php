@@ -288,6 +288,19 @@ test("a one-off container (compose run, a project tool) is not part of its proje
     expect(array_column($containers['shop'], 'id'))->toBe(['c1']);
 });
 
+test('the container that is about to replace another is not listed until it does', function () {
+    $container = fn (string $id, string $name, string $service, string $state) => json_encode([
+        'ID' => $id, 'Names' => $name, 'ComposeProject' => 'shop', 'ComposeService' => $service, 'State' => $state,
+    ]);
+    $replacement = $container('aaa7c38def92', '852626bed5fc_shop-web-1', 'web', 'created');
+    $replaced = $container('852626bed5fc', 'shop-web-1', 'web', 'running');
+    $sibling = $container('5d1f0c9b7a34', 'shop-web-2', 'web', 'running');
+    $listed = fn (string ...$rows) => array_column(app(Docker::class)->containersFromListing(implode("\n", $rows))['shop'], 'id');
+
+    expect($listed($replacement, $replaced, $sibling))->toBe(['852626bed5fc', '5d1f0c9b7a34'])
+        ->and($listed($replacement, $sibling))->toBe(['aaa7c38def92', '5d1f0c9b7a34']);
+});
+
 test('the container that prepares node_modules and ends does not leave its project partially running', function () {
     $listing = implode("\n", [
         json_encode(['ID' => 'c1', 'ComposeProject' => 'shop', 'ComposeService' => 'vite', 'State' => 'running', 'OneOff' => 'False']),
