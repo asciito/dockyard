@@ -231,7 +231,7 @@ No hace falta tocarlas para usar Dockyard. Son los [stubs](../glosario.md#stub) 
 | `compose/*.stub` | Los borradores para carpetas sin compose | En los proyectos que registres después; [los que ya tienes](#el-compose-generado) no cambian |
 
 - **Los marcadores.** Dockyard rellena lo que va entre llaves, como `{{ password }}`. En los complementos y en el compose del router tienen que seguir todos, salvo los de la imagen (`{{ image }}`, `{{ caddy_image }}`): cámbialos por otra imagen si quieres. No pongas comillas alrededor de un marcador que no las tenga: su valor ya las trae si las necesita.
-- **Las actualizaciones.** Una versión nueva de Dockyard actualiza los que no has tocado y respeta los que editaste, que ya no reciben sus cambios. `dockyard doctor` dice cuáles son.
+- **Las actualizaciones.** Una versión nueva de Dockyard actualiza los que no has tocado y respeta los que editaste, que ya no reciben sus cambios: siguen también con la imagen que tenían, aunque la nueva ocupe menos. `dockyard doctor` dice cuáles son.
 - **Volver al original.** Borra el archivo: Dockyard usa el suyo y lo vuelve a dejar ahí.
 - **Si algo está mal** (un marcador que falta, un YAML que no es válido), lo que use ese archivo no arranca y el error dice cuál es. Lo que ya estaba en marcha sigue igual.
 

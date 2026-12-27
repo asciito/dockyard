@@ -30,6 +30,13 @@ class RouterStack
     private const SNAPSHOT_FILES = ['package.json', 'package-lock.json', 'snapshot.mjs'];
 
     /**
+     * Playwright's own image, 3.65 GB with three browsers, in the version of
+     * the lockfile: only a Dockerfile stub the user edited while Dockyard
+     * built on it asks for it.
+     */
+    private const PLAYWRIGHT_IMAGE = 'mcr.microsoft.com/playwright:v%s-noble';
+
+    /**
      * The label that records, on the snapshot image, the hash of what it was
      * built from (see ensureSnapshotImage()).
      */
@@ -37,7 +44,7 @@ class RouterStack
 
     /**
      * @param  array<string, string>  $containers  container name by role
-     * @param  array{caddy: string, playwright: string}  $images  pinned images (config dockyard.images)
+     * @param  array{caddy: string, node: string}  $images  pinned images (config dockyard.images)
      */
     public function __construct(
         private readonly Paths $paths,
@@ -210,15 +217,30 @@ class RouterStack
     }
 
     /**
-     * playwright-core installed from the lockfile, with the integrity hashes
-     * npm checks, and without running any package's install scripts. The
-     * script is copied, not mounted: Dockyard's files are 0600, and pwuser
-     * could not read a mounted one owned by the user wherever the Docker
-     * engine shares folders with their owner and mode (Colima's virtiofs). The copies are
-     * made readable for the same reason.
+     * Node with playwright-core from the lockfile, whose integrity hashes npm
+     * checks, without running any package's install scripts. playwright-core
+     * then installs the browser of its own version, so the lockfile is the
+     * only place that pins Playwright. The script is copied, not mounted:
+     * Dockyard's files are 0600, and pwuser could not read a mounted one
+     * owned by the user wherever the Docker engine shares folders with their
+     * owner and mode (Colima's virtiofs). The copies are made readable for
+     * the same reason.
      */
     private function snapshotDockerfile(): string
     {
-        return $this->stubs->render('router/snapshot.Dockerfile.stub', ['playwright_image' => $this->images['playwright']]);
+        return $this->stubs->render('router/snapshot.Dockerfile.stub', [
+            'node_image' => $this->images['node'],
+            'playwright_image' => sprintf(self::PLAYWRIGHT_IMAGE, $this->playwrightVersion()),
+        ]);
+    }
+
+    /**
+     * The version of playwright-core in the lockfile.
+     */
+    private function playwrightVersion(): string
+    {
+        $lock = json_decode($this->snapshotFile('package-lock.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        return $lock['packages']['node_modules/playwright-core']['version'];
     }
 }

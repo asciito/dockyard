@@ -231,7 +231,7 @@ You don't need to touch them to use Dockyard. They are the [stubs](../glossary.m
 | `compose/*.stub` | The drafts for folders without a compose file | In the projects you register afterwards; [the ones you have](#the-generated-compose-file) don't change |
 
 - **The placeholders.** Dockyard fills in what goes between braces, like `{{ password }}`. In the add-ons and the router's compose file they all have to stay, except the image ones (`{{ image }}`, `{{ caddy_image }}`): replace them with another image if you want. Don't put quotes around a placeholder that has none: its value already brings them if it needs them.
-- **Updates.** A new version of Dockyard updates the ones you haven't touched and respects the ones you edited, which no longer get its changes. `dockyard doctor` says which ones they are.
+- **Updates.** A new version of Dockyard updates the ones you haven't touched and respects the ones you edited, which no longer get its changes: they also keep the image they had, even when the new one is smaller. `dockyard doctor` says which ones they are.
 - **Going back to the original.** Delete the file: Dockyard uses its own and puts it back there.
 - **If something is wrong** (a missing placeholder, YAML that isn't valid), what uses that file doesn't start and the error says which one it is. What was already running stays the same.
 

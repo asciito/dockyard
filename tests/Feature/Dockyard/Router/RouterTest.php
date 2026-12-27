@@ -63,7 +63,7 @@ test('the router and its helper containers run pinned images', function () {
 
     expect($images)->each->toMatch('/:v?\d+\.\d+\.\d+(-[a-z]+)?$/');
     expect(Yaml::parseFile($paths->routerCompose())['services']['caddy']['image'])->toBe($images['caddy']);
-    expect(file_get_contents($paths->snapshotDockerfile()))->toStartWith("FROM {$images['playwright']}\n");
+    expect(file_get_contents($paths->snapshotDockerfile()))->toStartWith("FROM {$images['node']}\n");
     expect(Yaml::parseFile($paths->routerCompose())['services'])->toHaveKeys(['caddy', 'snapshot'])->not->toHaveKey('certs');
     expect($paths->router().'/certs.Dockerfile')->not->toBeFile();
 });
@@ -81,14 +81,13 @@ test('the snapshot container installs playwright from its lockfile', function ()
     app(Router::class)->writeFiles();
 
     expect(file_get_contents($paths->snapshotDockerfile()))
-        ->toContain("COPY --chmod=0644 snapshot/package.json snapshot/package-lock.json ./\nRUN npm ci --ignore-scripts --no-audit --no-fund\n")
+        ->toContain("COPY --chmod=0644 snapshot/package.json snapshot/package-lock.json ./\nRUN npm ci --ignore-scripts --no-audit --no-fund")
+        ->toContain('RUN node node_modules/playwright-core/cli.js install --with-deps --only-shell')
         ->not->toContain('npm install');
     expect($paths->routerSnapshot('package.json'))->toBeFile();
     $lock = json_decode(file_get_contents($paths->routerSnapshot('package-lock.json')), true);
     $playwright = $lock['packages']['node_modules/playwright-core'];
     expect($playwright['integrity'])->toStartWith('sha512-');
-    // The browsers come with the image: playwright-core has to be the same version.
-    expect(config('dockyard.images.playwright'))->toContain(":v{$playwright['version']}-");
 });
 
 test('the router compose file is replaced while the caddyfile is rewritten in place', function () {

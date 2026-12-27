@@ -50,12 +50,14 @@ return [
     /*
     | Images of the router and its helper containers, pinned to an exact
     | version so a new release never changes what runs without an update of
-    | Dockyard. To upgrade one, change it here; the Playwright image must match
-    | the playwright-core version in resources/router/snapshot/package.json.
+    | Dockyard. To upgrade one, change it here. `node` is the base of the
+    | thumbnails image, which needs a Debian one: Playwright has no Chromium
+    | for Alpine. Playwright's version is not here: it is pinned in
+    | resources/router/snapshot/package.json, and it installs its own browser.
     */
     'images' => [
         'caddy' => 'caddy:2.11.9-alpine',
-        'playwright' => 'mcr.microsoft.com/playwright:v1.65.2-noble',
+        'node' => 'node:24.23.0-slim',
     ],
 
     /*

@@ -464,6 +464,8 @@ Las definiciones de los contenedores que usa Dockyard son [stubs](../glosario.md
 - el que conserva ese hash no se ha tocado y se sustituye por el de la versión nueva;
 - cualquier otro lo editó el usuario y no se toca nunca. Sin el manifiesto, uno distinto del de la app cuenta como editado. `dockyard doctor` lista los editados.
 
+Un stub editado sigue con la imagen que tenía aunque la versión nueva la cambie: los marcadores que usaba conservan su sentido. Por eso `RouterStack` aún da valor a `{{ playwright_image }}`, que ya no aparece en el Dockerfile de las miniaturas.
+
 **Rellenar un stub.** `render()` cambia los marcadores en una sola pasada, así que un valor que parezca un marcador se queda como está. Quien llama entrega cada valor ya seguro para su sitio: en los complementos, un escalar de YAML completo, con comillas si las necesita. Un stub que no se puede leer, al que le falta un marcador obligatorio, que tiene uno desconocido o que no da un compose válido lanza una `DockyardException` con su ruta y cómo volver al original. Ocurre antes de escribir nada. El error del YAML cita el stub, no los valores, que pueden ser contraseñas.
 
 ## Escrituras atómicas
