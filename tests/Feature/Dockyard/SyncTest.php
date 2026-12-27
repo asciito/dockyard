@@ -88,3 +88,12 @@ test('sync reloads caddy when a site is gone', function () {
     expect(app(Paths::class)->site('old'))->not->toBeFile();
     $this->assertCaddyReloaded(1);
 });
+
+// PHP turns the key "2024" of an array into an integer.
+test('a sync keeps the site of a project with a numeric name', function () {
+    $this->linked('2024');
+
+    app(Dockyard::class)->sync();
+
+    expect(app(Paths::class)->site('2024'))->toBeFile();
+});

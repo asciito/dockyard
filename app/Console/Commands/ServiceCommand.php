@@ -141,17 +141,22 @@ class ServiceCommand extends DockyardCommand
         $project = $this->holdProject();
         $current = $this->current($dockyard, $project, $service);
 
-        foreach ($published as [$from, $to]) {
-            $dockyard->choosePublishedPort($project->slug, $service, $from, $to);
+        $choice = new ServiceChoice(
+            web: $this->option('web') || $current['is_web'],
+            host: $host ?? $current['host'],
+            port: $port ?? $current['port'],
+            vite: $this->option('vite') || ($current['is_vite'] && ! $this->option('no-vite')),
+        );
+
+        // Before the ports are saved, so a command that is refused changes nothing.
+        if ($routing) {
+            $dockyard->assertCanConfigureService($project->slug, $service, $choice);
         }
 
+        $dockyard->choosePublishedPorts($project->slug, $service, $published);
+
         if ($routing) {
-            $dockyard->configureService($project->slug, $service, new ServiceChoice(
-                web: $this->option('web') || $current['is_web'],
-                host: $host ?? $current['host'],
-                port: $port ?? $current['port'],
-                vite: $this->option('vite') || ($current['is_vite'] && ! $this->option('no-vite')),
-            ));
+            $dockyard->configureService($project->slug, $service, $choice);
         }
 
         $this->components->info("Saved the settings of {$service}.");

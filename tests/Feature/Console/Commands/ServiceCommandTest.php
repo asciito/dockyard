@@ -164,6 +164,22 @@ test('service set refuses a published port out of range and changes nothing', fu
     'a zero port to unpublish after a valid move' => [['--publish' => ['3306:3307'], '--unpublish' => ['0']]],
 ]);
 
+test('service set changes nothing when one of its changes is refused', function (array $options, string $refusal) {
+    app(Dockyard::class)->link($this->projectFolder('blog', [
+        'compose.yaml' => "services:\n  db:\n    image: mysql\n    ports: ['3306:3306']\n  web:\n    image: nginx\n    expose: ['80']\n  admin:\n    image: nginx\n    expose: ['80']\n",
+    ]), https: false);
+    $this->artisan('dockyard:service', ['action' => 'set', 'service' => 'admin', 'slug' => 'blog', '--host' => 'admin'])->assertSuccessful();
+
+    $this->artisan('dockyard:service', ['action' => 'set', 'service' => 'db', 'slug' => 'blog', '--publish' => ['3306:3307'], ...$options])
+        ->expectsOutputToContain($refusal)
+        ->assertFailed();
+
+    expect(Project::findBySlugOrFail('blog')->services()->where('name', 'db')->value('published_ports'))->toBeNull();
+})->with([
+    'another port it does not publish' => [['--publish' => ['3306:3307', '9999:9998']], 'does not publish the port 9999'],
+    'a subdomain another service uses' => [['--host' => 'admin'], 'already uses the subdomain admin'],
+]);
+
 test('service starts, stops or restarts one service of the project', function (string $action, array $compose, string $summary) {
     $this->fakeDocker(['dockyard' => ['caddy' => 'running'], 'shop' => ['app' => 'running', 'panel' => 'running']]);
 

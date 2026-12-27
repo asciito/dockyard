@@ -174,6 +174,12 @@ test('a generated project takes a free compose project name and is still routed 
     expect(file_get_contents(app(Paths::class)->override('docs')))->toContain('- docs');
 });
 
+test('a generated project never takes the compose project of containers that exist', function (string $name) {
+    $this->fakeDocker([$name => ['web' => 'exited']]);
+
+    expect($this->linkedWithGeneratedCompose($name)->composeProjectName())->toBe("{$name}-1");
+})->with(['a word' => 'docs', 'a number, which PHP turns into an integer as an array key' => '2024']);
+
 test('a generated project linked while docker is down takes its slug and warns that it could not check it', function () {
     $this->fakeDocker(results: ["*'ps' '-a'*" => Process::result(errorOutput: 'Cannot connect to the Docker daemon', exitCode: 1)]);
 
