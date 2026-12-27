@@ -29,7 +29,8 @@ final class AddonDatabases
      * The databases of the add-on Dockyard knows of: the one it starts with
      * (AddonDatabase::isInitial()) and the ones created here, by name. It
      * reads the registry, so the add-on does not have to run. None when the
-     * add-on is not a database.
+     * add-on is not a database. Look one up with `===`: a collection compares
+     * loosely, and takes `010` for `10`.
      *
      * @return Collection<int, AddonDatabase>
      */
@@ -54,7 +55,7 @@ final class AddonDatabases
         $addon = $this->databaseAddon($key);
         $this->rules->assertValidDatabase($addon->type, $database);
 
-        if ($this->all($addon)->contains('name', $database)) {
+        if ($this->all($addon)->contains('name', '===', $database)) {
             throw self::databaseExists($addon, $database);
         }
 
@@ -119,7 +120,7 @@ final class AddonDatabases
     public function assertCanRemove(string $key, string $database): AddonDatabase
     {
         $addon = $this->databaseAddon($key);
-        $found = $this->all($addon)->firstWhere('name', $database)
+        $found = $this->all($addon)->firstWhere('name', '===', $database)
             ?? throw new DockyardException('Dockyard did not create a database named [:database] in :name.', ['database' => $database, 'name' => $addon->name]);
 
         if ($found->isInitial()) {
@@ -164,7 +165,7 @@ final class AddonDatabases
     public function removesUser(AddonDatabase $database): bool
     {
         return $database->password !== null
-            && $this->all($database->addon)->where('username', $database->username)->count() === 1;
+            && $this->all($database->addon)->where('username', '===', $database->username)->count() === 1;
     }
 
     /**
