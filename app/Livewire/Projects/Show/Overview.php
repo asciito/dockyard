@@ -174,10 +174,11 @@ class Overview extends Tab
         $certificate = $dockyard->certificate($project);
         $expiresAt = $certificate['expires_at'] ?? null;
         $docker = $dockyard->isDockerAvailable();
+        $operation = $this->busy ? $operations->state(OperationKey::project($this->slug)) : null;
 
         return view('livewire.projects.show.overview', [
             'project' => $project,
-            'containers' => $this->containers($dockyard->status($project)),
+            'containers' => $this->containers($dockyard->status($project), $operation),
             'services' => array_keys($report->services),
             'route' => $this->route($project->domain(), $project->webService ? $report->upstreamHost($project->slug, $project->webService->name) : null, $project->webService?->port),
             'url' => $dockyard->url($project),
@@ -188,7 +189,8 @@ class Overview extends Tab
             'certificate' => $certificate,
             'certificateExpiry' => $expiresAt !== null ? $localTime->date($expiresAt) : null,
             'dockerAvailable' => $docker,
-            'lifecycle' => $docker && ! $this->busy,
+            'lifecycle' => $docker,
+            'working' => $this->busy,
             'composeFile' => $report->file ? basename($report->file) : '—',
             'path' => PathMask::mask($project->path),
             'generated' => $dockyard->isGenerated($project),
@@ -216,12 +218,17 @@ class Overview extends Tab
      * state next to the dot. One that keeps restarting and a service the user
      * stopped by hand say so instead of Docker's status, and the latter keeps
      * its row when it has no container, to start it again from there.
+     * `running` is what $operation is doing to the service, for its button.
      *
-     * @return list<array{id: string, service: ?string, image: string, status: string, dot: string, word: string}>
+     * @return list<array{id: string, service: ?string, image: string, status: string, dot: string, word: string, running: ?string}>
      */
-    private function containers(ContainerStatus $status): array
+    private function containers(ContainerStatus $status, ?OperationState $operation = null): array
     {
-        $rows = array_map(function (array $container) use ($status): array {
+        $running = fn (?string $service): ?string => $service !== null && $operation?->running && $operation->target === $service
+            ? $this->serviceAction($operation->label)
+            : null;
+
+        $rows = array_map(function (array $container) use ($status, $running): array {
             [$state, $word] = match ($container['state']) {
                 'running' => [State::Running, State::Running->word()],
                 'restarting' => [State::Partial, __('Keeps restarting')],
@@ -240,6 +247,7 @@ class Overview extends Tab
                 },
                 'dot' => $state->value,
                 'word' => $word,
+                'running' => $running($container['service']),
             ];
         }, $status->containers);
 
@@ -254,10 +262,25 @@ class Overview extends Tab
                 'status' => __('Stopped by you'),
                 'dot' => State::Stopped->value,
                 'word' => State::Stopped->word(),
+                'running' => $running($service),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * The button of a service that launches $label, or null when it is an
+     * operation of the whole project.
+     */
+    private function serviceAction(?OperationLabel $label): ?string
+    {
+        return match ($label) {
+            OperationLabel::StartingService => 'start',
+            OperationLabel::StoppingService => 'stop',
+            OperationLabel::RestartingService => 'restart',
+            default => null,
+        };
     }
 
     /**

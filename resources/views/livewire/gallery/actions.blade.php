@@ -42,5 +42,6 @@
         <dock:lifecycle-buttons state="running" size="sm" />
         <dock:lifecycle-buttons state="stopped" compact name="blog" target="blog" />
         <dock:lifecycle-buttons state="running" compact name="blog" target="blog" />
+        <dock:lifecycle-buttons state="running" compact name="queue" target="queue" disabled running="restart" />
     </div>
 </section>

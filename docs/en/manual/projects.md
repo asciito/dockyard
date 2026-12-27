@@ -134,7 +134,7 @@ All of this runs in the background: the card and the header say “Starting…�
 
 ### Stop a single service
 
-In the Overview tab, each row of the “Containers” table has the buttons of its service: restart and stop if it is running, start if it is stopped. They go away while an operation of the project runs or if Docker does not respond. A project you stopped as a whole has no containers and no rows: start it with “Start”, in the header.
+In the Overview tab, each row of the “Containers” table has the buttons of its service: restart and stop if it is running, start if it is stopped. While an operation of the project runs you cannot click them, and the icon of the one you clicked spins until it ends. If Docker does not respond, they are not shown. A project you stopped as a whole has no containers and no rows: start it with “Start”, in the header.
 
 In the terminal, inside the folder:
 

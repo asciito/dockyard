@@ -227,15 +227,18 @@ Iniciar, o reiniciar y detener, un proyecto, uno de sus servicios o un complemen
 | `compact` | booleano: botones de icono, para las tarjetas y las filas de una tabla | `false` |
 | `name` | el nombre del proyecto, servicio o complemento; obligatorio con `compact` | — |
 | `target` | el argumento de las acciones (el slug o la clave), cuando el componente Livewire lleva varios | — |
+| `disabled` | booleano, con `compact`: los botones se quedan en su sitio, deshabilitados | `false` |
+| `running` | la acción en curso, con `compact`: `start`, `restart`, `stop`. Su botón se muestra [cargando](#button) y no cambia hasta que termina | — |
 
 Detenido, «Iniciar» (`primary`, icono `play`). En cualquier otro estado, `button.group` «Ciclo de vida» con «Reiniciar» (`arrow-path`) y «Detener» (`stop`). Con `compact`, botones `ghost` `sm` cuadrados con el nombre de lo que hacen («Iniciar shop», «Reiniciar shop», «Detener shop»). Llaman a `start`, `restart` y `stop` del componente Livewire, con `target` como argumento si lo hay.
 
-Si se ofrecen o no (Docker responde y no hay una operación en curso, [operación en curso](patrones.md#operación-en-curso), punto 2) lo decide la página: cuando no, no se pinta.
+Si se ofrecen o no (Docker responde y no hay una operación en curso, [operación en curso](patrones.md#operación-en-curso), punto 2) lo decide la página: cuando no, no se pinta. En las filas de una tabla, durante una operación se quedan con `disabled`, para que la tabla no se vacíe ni cambie de ancho, y `running` marca el botón de la que está en curso.
 
 ```blade
 <dock:lifecycle-buttons :state="$state" />
 <dock:lifecycle-buttons :state="$state" size="sm" />
 <dock:lifecycle-buttons :state="$card['state']" compact :name="$project->name" :target="$project->slug" />
+<dock:lifecycle-buttons :state="$container['dot']" compact :name="$service" :target="$service" :disabled="$working" running="restart" />
 ```
 
 **Accesibilidad:** la de `button` y `button.group`. Los botones de icono llevan el nombre del proyecto en su nombre accesible, porque en una lista de tarjetas «Iniciar» solo no dice cuál.
