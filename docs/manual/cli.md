@@ -207,7 +207,7 @@ Estas órdenes aceptan `--json` para usarlas en scripts:
 
 - **Solo JSON en la salida.** Con `--json`, la salida estándar lleva solo el JSON; los avisos y los errores van a la salida de errores, para que un script pueda leerla tal cual.
 - **Código de salida.** 0 si todo fue bien; 1 si falló, con un mensaje `ERROR` que dice el motivo. Con [varios nombres](#varios-a-la-vez), 1 si falló alguno. Las opciones se comprueban antes de hacer nada: una combinación inválida (por ejemplo `secure --off --regenerate`, `link --all` con `--https` y `--no-https`, un puerto fuera de rango o una orden sin nada que cambiar) falla enseguida, aunque la app esté trabajando en lo mismo, y sin tocar nada. Una acción desconocida falla y lista las que existen. `doctor` sale con 1 si alguna comprobación falla; los avisos no cuentan. `exec`, `artisan` y `compose` salen con el código del comando que ejecutan.
-- **Estados.** `list` y `addon list` dicen `running`, `partial`, `stopped` o, si Docker no responde, `unknown`.
+- **Estados.** `list` y `addon list` dicen `running`, `partial`, `stopped` o, si Docker no responde, `unknown`. En la tabla, una nota dice cuántos servicios se reinician en bucle y cuántos detuviste tú: `partial (1 restarting, 1 stopped by you)`.
 - **Pasos lentos.** Mientras Docker o Caddy trabajan, una zona muestra qué está pasando y sus últimas líneas, y al terminar se resume en una línea. Si algo falla, se imprime todo lo que escribió.
 - **Colores.** Solo en una terminal. `NO_COLOR` los quita y `FORCE_COLOR` los fuerza. Por una tubería, el texto sale sin códigos de color.
 - **Otra carpeta de datos.** Si defines `DOCKYARD_HOME` en la terminal, el comando usa esa carpeta en lugar de la de la app (ver [datos y respaldo](datos-y-respaldo.md)).

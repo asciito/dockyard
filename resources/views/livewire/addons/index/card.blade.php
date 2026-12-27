@@ -32,6 +32,12 @@
                     <dd class="truncate font-mono text-code-inline text-ink">{{ $address }}</dd>
                 </div>
             @endforeach
+            @if ($card['note'])
+                <div class="flex justify-between gap-3">
+                    <dt class="shrink-0 text-small text-muted">{{ __('Container') }}</dt>
+                    <dd class="text-small text-ink">{{ $card['note'] }}</dd>
+                </div>
+            @endif
         </dl>
 
         @if ($card['failure'] !== null)

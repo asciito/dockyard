@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Dockyard\Dockyard;
-use App\Dockyard\Support\ContainerStatus;
 use App\Models\Project;
 
 /**
@@ -43,18 +42,8 @@ class ListCommand extends DockyardCommand
             }
 
             $this->table(['Project', 'URL', 'Stack', 'State', 'Path'], $projects->map(fn (Project $project) => [
-                $project->slug, $dockyard->url($project), $dockyard->stack($project)->label(), $this->state($dockyard->status($project)), $project->path,
+                $project->slug, $dockyard->url($project), $dockyard->stack($project)->label(), $this->describedState($dockyard->status($project)), $project->path,
             ])->values()->all());
         });
-    }
-
-    /**
-     * The state, with how many services the user stopped by hand.
-     */
-    private function state(ContainerStatus $status): string
-    {
-        $stopped = $status->stoppedByUserCount();
-
-        return $this->coloredState($status->state).($stopped > 0 ? " ({$stopped} stopped by you)" : '');
     }
 }

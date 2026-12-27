@@ -603,7 +603,7 @@ The state dot alone, for dense rows (menu bar, container lists).
 
 `busy` pulses (opacity from 1 to 0.4 in 1.5 s) while the operation lasts; `ping` sends out three 1 s ripples when the state is `running` and the dot stays still. With “reduce motion”, both stay still. The dot carries `data-state` with its state.
 
-**Warnings that are not a state.** A warning next to something that is neither a project nor an add-on (the Compose tab when the compose file has problems) uses `state="partial"`, which has the warning color, with a `label` that says what is going on: `<dock:state-dot state="partial" size="sm" label=", the compose file has problems" />`. There is no “warning” state of its own: the status map is for projects and add-ons.
+**Warnings that are not a state.** A warning next to something that is neither a project nor an add-on (the Compose tab when the compose file has problems) uses `state="partial"`, which has the warning color, with a `label` that says what is going on: `<dock:state-dot state="partial" size="sm" label=", the compose file has problems" />`. So does the row of a container that neither runs nor is stopped: “Keeps restarting”, “Paused”. There is no “warning” state of its own: the status map is for projects and add-ons.
 
 **Accessibility:** always next to a text that says the state, and then it is decorative (`aria-hidden`). If there is none (collapsed sidebar), it gets a `label`: it carries `role="img"` with that `aria-label`. The dot brings no tooltip: if one is needed, whoever uses it wraps it in a [`tooltip`](#tooltip) with the same text (the router status in the collapsed sidebar).
 

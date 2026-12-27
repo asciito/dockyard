@@ -237,6 +237,7 @@ test('nothing is created or removed while the add on cannot take it, and the sec
     $this->assertOperationNotLaunched();
 })->with([
     'stopped' => [fn () => dockerNowSees([]), false, 'Inicia db para crear, abrir o eliminar sus bases de datos.'],
+    'restarting' => [fn () => dockerNowSees(['dockyard-addon-db' => ['mysql' => 'restarting']]), false, 'db se reinicia en bucle: sus logs dicen por qué.'],
     'busy' => [fn () => null, true, 'cuando termine la operación en curso'],
     'without docker' => [fn () => dockerNowSees([], [test()->dockerCommand() => Process::result(exitCode: 1)]), false, 'Docker no responde.'],
 ]);

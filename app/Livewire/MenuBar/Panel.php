@@ -194,8 +194,8 @@ class Panel extends Component
     }
 
     /**
-     * The row of a project: its state, with the services the user stopped by
-     * hand, or the operation that works on it, and the button that starts or
+     * The row of a project: its state, with the services that keep restarting
+     * and the ones the user stopped by hand, or the operation that works on it, and the button that starts or
      * stops it when it can.
      *
      * @return ProjectRow
@@ -210,7 +210,7 @@ class Panel extends Component
             'slug' => $project->slug,
             'name' => $project->name,
             'state' => $operation->running ? 'busy' : $state,
-            'meta' => $operation->running ? __(':operation…', ['operation' => $operation->labelText()]) : $status->stoppedByUserNote(),
+            'meta' => $operation->running ? __(':operation…', ['operation' => $operation->labelText()]) : $status->note(),
             'busy' => $operation->running,
             'toggle' => $canAct && ! $operation->running ? $this->toggleButton($state, $project->name) : null,
             'url' => $dockyard->url($project),
@@ -219,20 +219,22 @@ class Panel extends Component
 
     /**
      * The row of an add-on: like a project's, with its type and port while
-     * nothing works on it, and its web console while it runs.
+     * nothing works on it, or that it keeps restarting, and its web console
+     * while it runs.
      *
      * @return AddonRow
      */
     private function addonRow(Dockyard $dockyard, Operations $operations, Addon $addon, bool $canAct): array
     {
-        $state = $dockyard->addonStatus($addon)->state;
+        $status = $dockyard->addonStatus($addon);
+        $state = $status->state;
         $operation = $operations->state(OperationKey::addon($addon->key));
 
         return [
             'key' => $addon->key,
             'name' => $addon->name,
             'state' => $operation->running ? 'busy' : $state,
-            'meta' => $operation->running ? __(':operation…', ['operation' => $operation->labelText()]) : $addon->type->label().' :'.$addon->mainPort(),
+            'meta' => $operation->running ? __(':operation…', ['operation' => $operation->labelText()]) : $status->addonNote() ?? $addon->type->label().' :'.$addon->mainPort(),
             'busy' => $operation->running,
             'toggle' => $canAct && ! $operation->running ? $this->toggleButton($state, $addon->name) : null,
             'console' => $dockyard->addonWebUrl($addon) !== null && $state->isRunning(),

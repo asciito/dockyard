@@ -45,3 +45,12 @@ test('list says next to the state how many services the user stopped', function 
         ->expectsOutputToContain('running (1 stopped by you)')
         ->assertSuccessful();
 });
+
+test('list says next to the state how many services keep restarting', function () {
+    $this->fakeDocker(['shop' => ['web' => 'restarting', 'db' => 'exited']]);
+    $this->linked('shop', https: false)->services()->where('name', 'db')->update(['stopped_by_user' => true]);
+
+    $this->artisan('dockyard:list')
+        ->expectsOutputToContain('partial (1 restarting, 1 stopped by you)')
+        ->assertSuccessful();
+});

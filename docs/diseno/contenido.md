@@ -128,6 +128,8 @@ Las palabras del [mapa de estados](fundamentos.md#mapa-de-estados) y sus etiquet
 | En ejecución | Running |
 | Parcial | Partially running |
 | Detenido | Stopped |
+| Se reinicia en bucle | Keeps restarting |
+| En pausa | Paused |
 | Falló | Failed |
 | Sin respuesta | Not responding |
 | Docker no disponible | Docker unavailable |

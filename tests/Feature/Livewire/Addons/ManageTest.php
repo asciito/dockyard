@@ -1,6 +1,7 @@
 <?php
 
 use App\Dockyard\Addons\AddonType;
+use App\Dockyard\Docker\Docker;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\Operations;
@@ -110,6 +111,16 @@ test('the lifecycle buttons of the add-on panel launch their command as an opera
     'stop' => ['stop', 'down'],
     'restart' => ['restart', 'restart'],
 ]);
+
+test('the panel of an add-on that keeps restarting says so and offers to stop it', function () {
+    app(Dockyard::class)->createAddon(AddonType::MySql, 'db');
+    $this->fakeDocker(['dockyard-addon-db' => ['mysql' => 'restarting']]);
+    app(Docker::class)->forgetCache();
+
+    Livewire::test(Manage::class, ['addon' => 'db'])
+        ->assertSee(['Parcial', 'Se reinicia en bucle', 'Detener'])
+        ->assertDontSee('Inicia el complemento para conectar');
+});
 
 test('removing an add-on keeps its data unless the panel asks to purge it', function () {
     app(Dockyard::class)->createAddon(AddonType::Redis, 'cache');

@@ -1,6 +1,9 @@
 {{-- The panel's fixed header: the add-on's state, its actions and the sections. --}}
 <div class="flex flex-wrap items-center gap-2">
     <dock:status :state="$state" :operation="$busy ? $operation->labelText() : null" />
+    @if ($note)
+        <dock:text as="span" size="small">{{ $note }}</dock:text>
+    @endif
 </div>
 
 <div class="flex flex-wrap gap-2">
@@ -8,9 +11,7 @@
         <dock:lifecycle-buttons :state="$state" size="sm" />
     @endif
     @if ($client !== null)
-        <dock:tooltip
-            :content="$state->isRunning() ? __('Open the connection in :client', ['client' => $client]) : __('Start the add-on to connect')"
-        >
+        <dock:tooltip :content="$clientHint">
             <dock:button
                 size="sm"
                 icon="table-cells"

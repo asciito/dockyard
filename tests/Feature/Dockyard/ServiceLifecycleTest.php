@@ -181,6 +181,16 @@ test('a project that starts on its own does not stop a service that runs again',
     expect(stoppedByUser())->toBe([]);
 });
 
+test('a service marked as stopped that keeps restarting was started since, so the project starts it', function () {
+    markStopped('db');
+    shopRuns(['web' => 'exited', 'db' => 'restarting']);
+
+    app(Dockyard::class)->resume('shop');
+
+    $this->assertComposeRan('shop', ['up', '-d', '--remove-orphans']);
+    expect(stoppedByUser())->toBe([]);
+});
+
 test('a project that starts on its own with every service stopped by hand starts them all', function () {
     markStopped('web', 'db');
     shopRuns([]);

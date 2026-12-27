@@ -174,6 +174,17 @@ test('a service that something else stopped shows what docker says of it', funct
     Livewire::test(Overview::class, ['slug' => 'shop'])->assertDontSee('Detenido por ti');
 });
 
+test('a service that keeps restarting says so and can be stopped', function () {
+    $this->fakeDocker(['shop' => ['web' => 'running', 'db' => 'restarting']]);
+    $this->linked('shop');
+
+    Livewire::test(Overview::class, ['slug' => 'shop'])
+        ->assertViewHas('containers', fn (array $rows) => array_column($rows, 'dot', 'service') === ['web' => 'running', 'db' => 'partial'])
+        ->assertSee('Se reinicia en bucle')
+        ->assertSee('Detener db')
+        ->assertDontSee('Iniciar db');
+});
+
 test('a running service can be restarted and stopped, and a stopped one started', function (array $containers) {
     $this->fakeDocker(['shop' => $containers]);
     $this->linked('shop')->services()->where('name', 'db')->update(['stopped_by_user' => true]);

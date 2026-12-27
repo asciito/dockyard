@@ -128,6 +128,8 @@ The words of the [status map](foundations.md#status-map) and their operation lab
 | En ejecución | Running |
 | Parcial | Partially running |
 | Detenido | Stopped |
+| Se reinicia en bucle | Keeps restarting |
+| En pausa | Paused |
 | Falló | Failed |
 | Sin respuesta | Not responding |
 | Docker no disponible | Docker unavailable |

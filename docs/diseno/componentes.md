@@ -603,7 +603,7 @@ El punto de estado solo, para filas densas (barra de menús, listas de contenedo
 
 `busy` late (opacidad de 1 a 0,4 en 1,5 s) mientras dura la operación; `ping` emite tres ondas de 1 s cuando el estado es `running` y el punto queda fijo. Con «reducir movimiento», los dos quedan fijos. El punto lleva `data-state` con su estado.
 
-**Avisos que no son un estado.** Un aviso junto a algo que no es un proyecto ni un complemento (la pestaña Compose cuando el compose tiene problemas) usa `state="partial"`, que tiene el color de aviso, con un `label` que dice qué pasa: `<dock:state-dot state="partial" size="sm" label=", el compose tiene problemas" />`. No hay un estado «aviso» propio: el mapa de estados es de proyectos y complementos.
+**Avisos que no son un estado.** Un aviso junto a algo que no es un proyecto ni un complemento (la pestaña Compose cuando el compose tiene problemas) usa `state="partial"`, que tiene el color de aviso, con un `label` que dice qué pasa: `<dock:state-dot state="partial" size="sm" label=", el compose tiene problemas" />`. También la fila de un contenedor que ni corre ni está detenido: «Se reinicia en bucle», «En pausa». No hay un estado «aviso» propio: el mapa de estados es de proyectos y complementos.
 
 **Accesibilidad:** siempre al lado de un texto que diga el estado, y entonces es decorativo (`aria-hidden`). Si no lo hay (barra lateral plegada), se le da `label`: lleva `role="img"` con ese `aria-label`. El punto no trae tooltip: si hace falta, quien lo usa lo envuelve en un [`tooltip`](#tooltip) con el mismo texto (el estado del router en la barra lateral plegada).
 

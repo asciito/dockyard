@@ -148,6 +148,8 @@ El proyecto sigue «En ejecución», con una nota al lado: «1 detenido por ti»
 
 Un servicio que se detiene de otra forma, con `docker stop` o porque falló, deja el proyecto en «Parcial».
 
+Si un contenedor falla y Docker lo vuelve a iniciar cada vez, el proyecto también queda en «Parcial», con la nota «1 se reinicia en bucle», y en la tabla el servicio dice «Se reinicia en bucle». Sus logs dicen por qué falla. Puedes detenerlo desde su fila mientras lo arreglas.
+
 ### Iniciar al abrir Dockyard
 
 El interruptor «[Iniciar al abrir Dockyard](../glosario.md#iniciar-al-abrir)», en la pestaña General, inicia el proyecto cada vez que abres la app, después del router y de los complementos marcados. En la terminal, `dockyard autostart` lo activa y `dockyard autostart --off` lo quita. Qué pasa al abrir la app está en [Uso diario](uso-diario.md#al-abrir-dockyard).

@@ -57,6 +57,16 @@ test('remembers as running a project whose name is only digits', function () {
     expect(app(SharedDockerStatus::class)->lastRunning())->toBe(['2024']);
 });
 
+test('remembers as running, and checks the site of, a project that keeps restarting', function () {
+    $this->fakeDocker(containers: ['shop' => ['web' => 'restarting']], results: dockerEvents());
+    $publisher = app(DockerStatusPublisher::class);
+
+    $publisher->tick();
+
+    expect(app(SharedDockerStatus::class)->lastRunning())->toBe(['shop'])
+        ->and(app(SharedDockerStatus::class)->running())->toBe(['shop']);
+});
+
 test('the status is stale once the publisher stops', function () {
     $this->fakeDocker(containers: ['shop' => ['web' => 'running']], results: dockerEvents());
     $publisher = app(DockerStatusPublisher::class);

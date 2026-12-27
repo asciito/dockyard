@@ -219,3 +219,14 @@ test('the card of a project says how many services the user stopped and stays ru
     'one' => [['db'], '1 detenido por ti'],
     'several' => [['db', 'queue'], '2 detenidos por ti'],
 ]);
+
+test('the card of a project with a service that keeps restarting says so and offers to stop it', function () {
+    $this->fakeDocker(['shop' => ['web' => 'restarting', 'db' => 'exited']]);
+    $this->linked('shop')->services()->where('name', 'db')->update(['stopped_by_user' => true]);
+
+    Livewire::test(Index::class)
+        ->assertSee('Parcial')
+        ->assertSee('1 se reinicia en bucle · 1 detenido por ti')
+        ->assertSee('Detener shop')
+        ->assertDontSee('Iniciar shop');
+});
