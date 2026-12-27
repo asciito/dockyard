@@ -37,6 +37,7 @@ flowchart LR
 - **How much it has** (`capacity()`): the cores and the memory it gives its containers, from `docker info`. The assistant will use it to propose a mode.
 - **Which engine it is** (`DockerContext::engine()`): by the folder of the socket of the context in use (`~/.docker/run` is Docker Desktop, `~/.orbstack` OrbStack, `~/.rd` Rancher Desktop and the folder of a Colima profile, Colima) and, if not, by the context's name (`desktop-linux`, `orbstack`, `rancher-desktop`). A plain `/var/run/docker.sock` could belong to any of them: it is not recognized.
 - **Which folders it shares** (`sharedFolders()`): it is only known for a Colima of the user's, from the `mounts` of its `colima.yaml` (with none, Colima mounts the home). Docker Desktop, OrbStack and Rancher Desktop keep theirs where Dockyard does not read it, so their answer is “unknown” and there is no warning.
+- **Whether it reports the files that change on the Mac** (`reportsFileChanges()`): a Colima of the user's, only with `mountInotify: true` in its `colima.yaml`, which is off by default. The other engines are taken to do it. Without that notice, the [override](compose.md#the-dockyard-override) makes Vite look at the files (point 6). The Dockyard machine is created without `--mount-inotify`, so it doesn't report them either.
 
 `isUsable()` and `capacity()` ask through a `Docker` of their own, always about the user's Docker and without the status the supervisor publishes: the shared `Docker` follows the mode in use, and in managed mode Dockyard's machine would answer.
 

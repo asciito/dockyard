@@ -8,6 +8,7 @@ use App\Dockyard\Compose\ComposeOverride;
 use App\Dockyard\Compose\ComposeReport;
 use App\Dockyard\Router\CaddyConfig;
 use App\Dockyard\Router\Router;
+use App\Dockyard\Runtime\Runtimes;
 use App\Dockyard\Settings;
 use App\Dockyard\Support\OptionalFile;
 use App\Dockyard\Support\Paths;
@@ -32,6 +33,7 @@ final class ProjectPublisher
         private readonly Addons $addons,
         private readonly Settings $settings,
         private readonly Paths $paths,
+        private readonly Runtimes $runtimes,
     ) {}
 
     /**
@@ -165,6 +167,7 @@ final class ProjectPublisher
             shell: $this->installShellProfile($project, $report),
             generated: $project->hasGeneratedCompose(),
             node: $this->compose->nodeAsHost($project, $report),
+            polls: ! $this->runtimes->current()->reportsFileChanges() && ! $this->compose->setsPolling($project),
         );
 
         PrivateFile::replace($this->paths->override($project->slug), $override);

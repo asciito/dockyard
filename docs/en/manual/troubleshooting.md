@@ -216,6 +216,15 @@ The domains Dockyard uses: [HTTPS and domains](https-and-domains.md). How it wor
 - **The compose file is yours:** Dockyard doesn't change the user of your services. Add `user: "<uid>:<gid>"` and the variable `HOME: /tmp` to the one that runs as `root`, with what `id -u` and `id -g` give on your Mac. A `node_modules` volume that already exists still belongs to `root`: give it to your user with `docker run --rm -v <volume>:/v alpine chown -R <uid>:<gid> /v`.
 - **You just deleted `vendor/` on the Mac:** the container can take a second to see it, and Composer says “does not exist and could not be created”. Run it again.
 
+## Vite does not reload when you edit
+
+**Why.** Colima doesn't tell the containers about the files you change on the Mac. In a generated compose file, Dockyard makes Vite look at them itself; it doesn't change yours.
+
+**What to do.**
+
+- **Dockyard generated the compose file:** restart the project (`dockyard restart <name>`). If you changed the command of the Vite service, do what the next point says.
+- **The compose file is yours:** add `CHOKIDAR_USEPOLLING: "1"` and `CHOKIDAR_INTERVAL: "300"` to the variables of the Vite service, or `server.watch.usePolling` to your `vite.config`. To take less CPU, ignore `vendor/` (see [The generated compose file](customization.md#the-generated-compose-file)).
+
 ## Docker keeps volumes you no longer use
 
 **Why.** Deleting an add-on without “Delete the data too” leaves its volume, on purpose, and removing a project with a generated compose file without stopping it leaves its volumes.

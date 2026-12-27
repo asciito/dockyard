@@ -120,6 +120,15 @@ final class ComposeTemplate
         return collect(self::VITE_CONFIGS)->contains(fn (string $extension) => is_file("{$path}/vite.config.{$extension}"));
     }
 
+    /**
+     * Whether the `vite.config.*` of the folder says how Vite looks for
+     * changes (`usePolling`).
+     */
+    public function setsPolling(string $path): bool
+    {
+        return collect(self::VITE_CONFIGS)->contains(fn (string $extension) => str_contains((string) @file_get_contents("{$path}/vite.config.{$extension}"), 'usePolling'));
+    }
+
     /** @return Draft */
     private function vite(DetectedStack $stack, string $path): array
     {

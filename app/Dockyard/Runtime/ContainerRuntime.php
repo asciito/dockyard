@@ -31,6 +31,13 @@ interface ContainerRuntime
     public function sharedFolders(): ?array;
 
     /**
+     * Whether a file changed on this Mac is an event inside the containers,
+     * which is what Vite waits for to reload. Without it, a service has to
+     * look at the files itself. True when there is no way to tell.
+     */
+    public function reportsFileChanges(): bool;
+
+    /**
      * What to tell the user when Docker does not answer.
      */
     public function notAnswering(): Message;

@@ -297,3 +297,16 @@ test('a compose file of the user keeps the user its node service runs as', funct
 
     expect(file_get_contents(app(Paths::class)->override('shop')))->not->toContain('user:')->not->toContain('dockyard-node-modules');
 });
+
+test('vite looks for changes itself in dockyard\'s machine, unless its own config decides', function (array $files, bool $polls) {
+    $this->useDockyardMachine();
+    $this->linkedWithGeneratedCompose('front', $files);
+
+    $override = file_get_contents(app(Paths::class)->override('front'));
+
+    expect(str_contains($override, 'CHOKIDAR_USEPOLLING'))->toBe($polls);
+})->with([
+    'without a config' => [[], true],
+    'a config that says nothing' => [['vite.config.js' => 'export default {}'], true],
+    'a config that decides' => [['vite.config.ts' => 'export default { server: { watch: { usePolling: true, interval: 300 } } }'], false],
+]);

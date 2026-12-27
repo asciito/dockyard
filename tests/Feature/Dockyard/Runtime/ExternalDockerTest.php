@@ -27,6 +27,22 @@ test('the folders other engines share are not known', function () {
     expect(app(ExternalDocker::class)->sharedFolders())->toBeNull();
 });
 
+test('a colima of the user\'s only reports the changes of files when it is set to', function (string $config, bool $reports) {
+    userDockerContext($this->userHome, 'colima', userColima($this->userHome, 'default', $config));
+
+    expect(app(ExternalDocker::class)->reportsFileChanges())->toBe($reports);
+})->with([
+    'as it comes' => ["mountInotify: false\n", false],
+    'without the option' => ["mounts: []\n", false],
+    'turned on' => ["mountInotify: true\n", true],
+]);
+
+test('other engines are taken to report the changes of files', function () {
+    userDockerContext($this->userHome, 'orbstack', "unix://{$this->userHome}/.orbstack/run/docker.sock");
+
+    expect(app(ExternalDocker::class)->reportsFileChanges())->toBeTrue();
+});
+
 test('a docker that answers with compose and buildx is usable and finding it never changes the mode', function () {
     $this->fakeDocker();
 

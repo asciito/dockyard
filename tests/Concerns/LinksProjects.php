@@ -27,10 +27,10 @@ trait LinksProjects
      * Register a Vite folder named $name with a compose file Dockyard
      * generates for it, without HTTPS.
      */
-    protected function linkedWithGeneratedCompose(string $name): Project
+    protected function linkedWithGeneratedCompose(string $name, array $files = []): Project
     {
         $dockyard = app(Dockyard::class);
-        $folder = $this->projectFolder($name, ['package.json' => '{"devDependencies":{"vite":"^6"}}']);
+        $folder = $this->projectFolder($name, ['package.json' => '{"devDependencies":{"vite":"^6"}}', ...$files]);
 
         return $dockyard->link($folder, compose: $dockyard->draftCompose($folder, $name), https: false);
     }
