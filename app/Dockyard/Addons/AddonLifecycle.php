@@ -194,7 +194,8 @@ final class AddonLifecycle
 
     /**
      * Delete the data volume and start again from an empty one: the
-     * credentials in Dockyard are applied to the new database.
+     * credentials in Dockyard are applied to the new database, and the
+     * databases Dockyard created in it are forgotten with their data.
      */
     public function reset(string $key, ?callable $output = null): Addon
     {
@@ -206,6 +207,9 @@ final class AddonLifecycle
         if ($result->failed()) {
             throw DockyardException::commandFailed('The data of :name could not be removed', $result, ['name' => $addon->name]);
         }
+
+        // Before it starts: the data is gone even if it then does not.
+        $addon->databases()->delete();
 
         return $this->start($key, $output);
     }

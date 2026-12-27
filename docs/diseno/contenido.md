@@ -219,6 +219,8 @@ Tres partes, en este orden, y las dos primeras en la misma frase:
 | Eliminando (complemento) | — | No se pudo eliminar mysql | Could not delete mysql |
 | Aplicando cambios | Se aplicaron los cambios en mysql | No se pudieron aplicar los cambios en mysql | Applied the changes to mysql / Could not apply… |
 | Reiniciando datos | Se reiniciaron los datos de mysql | No se pudieron reiniciar los datos de mysql | Reset the data of mysql / Could not reset… |
+| Creando una base de datos | Se creó una base de datos en mysql | No se pudo crear una base de datos en mysql | Created a database in mysql / Could not create… |
+| Eliminando una base de datos | Se eliminó una base de datos de mysql | No se pudo eliminar una base de datos de mysql | Deleted a database of mysql / Could not delete… |
 | Emitiendo certificado | Se emitió el certificado de shop | No se pudo emitir el certificado de shop | Issued the certificate of shop / Could not issue… |
 | Regenerando certificado | Se regeneró el certificado de shop | No se pudo regenerar el certificado de shop | Regenerated… / Could not regenerate… |
 | Desactivando HTTPS | Se desactivó HTTPS en shop | No se pudo desactivar HTTPS en shop | Turned HTTPS off on shop / Could not turn… |

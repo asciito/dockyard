@@ -31,7 +31,7 @@ Every operation has a key. There can only be one operation running per key: a pr
 | `project:<slug>` | `dockyard:up`, `down`, `restart`, `resume`, `service`, `secure` (also with `--off` or `--regenerate`), `apply`, `update`, `rename`, `unlink` and `link`, with `-- <slug>` or `-- <folder>` | The project list (also several at once, with its [bulk actions](../design/patterns.md#bulk-actions): one operation per project), its detail view and the menu bar panel |
 | `thumbnail:<slug>` | `dockyard:snapshot -- <slug>` | “Capture now”, in the project view (see [thumbnails.md](thumbnails.md#when-it-is-captured)) |
 | `thumbnails` | `dockyard:snapshot --all --stale` | The [supervisor](../glossary.md#supervisor), only when some thumbnail is due |
-| `addon:<key>` | `dockyard:addon -- up`, `down`, `restart`, `reset` or `remove <key>` | The [add-ons](../glossary.md#complemento) page and the menu bar panel |
+| `addon:<key>` | `dockyard:addon -- up`, `down`, `restart`, `reset` or `remove <key>`; `dockyard:db [--user=] -- create` or `remove <key> <database>` | The [add-ons](../glossary.md#complemento) page and the menu bar panel |
 | `addon:<name>` | `dockyard:addon --name= --tag= [--port=] [--start] -- create <type>` | “Add add-on” on the add-ons page. The add-on's key is not known until Docker answers, so the operation goes by its name |
 | `router` | `dockyard:router up`, `down` or `sync` | Settings, the sidebar, the menu bar panel and the app's startup |
 | `teardown` | `dockyard:teardown` | Settings, the menu bar panel, the supervisor and the [watchdog](../glossary.md#watchdog) (see [lifecycle.md](lifecycle.md#quitting)) |
@@ -257,7 +257,7 @@ Every command that changes something takes the lock of its operations with `Dock
 | `up`, `down`, `restart`, `resume`, `service` (except `list`), `secure`, `apply`, `update`, `unlink` | `project:<slug>` (`holdProject()`) |
 | `link` | `project:<slug>` with the slug the project will have, the same one adding it in the app uses |
 | `rename` | `project:<slug>` of the old slug and, if the domain changes, also that of the new one |
-| `addon up`, `down`, `restart`, `reset`, `remove` | `addon:<key>` |
+| `addon up`, `down`, `restart`, `reset`, `remove`; `db create`, `remove` | `addon:<key>` |
 | `addon create` | `addon:<name>`: the key is not known until it is created, as in the app |
 | `volumes remove` | `volumes` |
 | `router up`, `down`, `reload`, `sync`; `config set` of a router setting | `router` |
@@ -270,4 +270,4 @@ Every command that changes something takes the lock of its operations with `Dock
 - If the app has an operation running on the same thing, the command ends with “Dockyard is already working on shop. Try again when it finishes.” and does nothing.
 - If it is the app that tries to launch an operation while the command runs, the operation ends up failed with `busy()`, and the view says so.
 - Those launched by the app (`--operation`) already have that operation's lock (`claim()`) and do not take it again; the rest do. That is why `rename` launched from the app also takes the new slug's lock: that way nobody registers that domain while it is being moved. An operation has a single target: with several, the command does nothing and leaves it failed.
-- Those that ask first (`link` with the project's own compose file, `unlink`, `addon reset`, `addon remove --purge`, `volumes remove`, `ca rotate` and `ca remove`) take the lock after the answer, so as not to leave the app waiting while the user reads.
+- Those that ask first (`link` with the project's own compose file, `unlink`, `addon reset`, `addon remove --purge`, `db remove`, `volumes remove`, `ca rotate` and `ca remove`) take the lock after the answer, so as not to leave the app waiting while the user reads.

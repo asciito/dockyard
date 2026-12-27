@@ -33,7 +33,7 @@ Every process sees the same home: the `dockyard` script exports the `DOCKYARD_HO
 
 ```
 ~/.dockyard/
-  dockyard.sqlite                the registry database: projects, their services and add-ons
+  dockyard.sqlite                the registry database: projects, their services, add-ons and their databases
   dockyard.sqlite-wal, -shm      SQLite creates them while there are open connections (WAL mode)
   dockyard.damaged-<date>.sqlite an unreadable database set aside when recovering the registry
   locks/                         locks shared by the app and the CLI (the database migration one)
@@ -171,7 +171,7 @@ Even if the CLI could point to NativePHP's database (the script could export its
 
 ### The tables
 
-Three tables, each with its Eloquent model in `app/Models`, which connects to the registry database with the `#[Connection('dockyard')]` attribute:
+Four tables, each with its Eloquent model in `app/Models`, which connects to the registry database with the `#[Connection('dockyard')]` attribute:
 
 ```mermaid
 erDiagram
@@ -206,15 +206,23 @@ erDiagram
         json ports
         json credentials "in plain text"
     }
+    addons ||--o{ addon_databases : has
+    addon_databases {
+        integer addon_id FK
+        string name "database on the server"
+        string username "who has the rights"
+        string password "in plain text; null when it is the add-on's user"
+    }
 ```
 
-All three also carry `id`, `created_at` and `updated_at`.
+All four also carry `id`, `created_at` and `updated_at`.
 
 | Table | Model | What it stores | What does not repeat | More detail |
 |---|---|---|---|---|
 | `projects` | [`Project`](../../../app/Models/Project.php) | A project: its identity, its folder, which compose file it runs with (`ComposeSource`), its [Compose project](../glossary.md#proyecto-de-compose) if it is not the slug, HTTPS, whether it starts when Dockyard opens (`start_on_launch`) and the detected [stack](../glossary.md#stack) with its time. | `slug` and `path` | [projects.md](projects.md#what-is-stored), [stack detection](projects.md#stack-detection) |
 | `project_services` | [`ProjectService`](../../../app/Models/ProjectService.php) | What Dockyard knows about each service of the compose file: whether it is the web service and which port it listens on, an extra subdomain, whether it is Vite, the host ports it freed or changed and where that configuration comes from (`ServiceSource`: the user, the `dockyard.*` labels or detection, in that order of priority), and whether the user stopped it by hand. It is deleted with its project. | The name within a project; a single web service per project | [projects.md](projects.md#what-is-stored) |
 | `addons` | [`Addon`](../../../app/Models/Addon.php) | An add-on: key, name on the network, type, version, ports, credentials in plain text and whether it starts when Dockyard opens (`start_on_launch`). | `key` and `name` | [add-ons.md](add-ons.md#an-instance) |
+| `addon_databases` | [`AddonDatabase`](../../../app/Models/AddonDatabase.php) | A database Dockyard created inside an add-on, with its user and, if Dockyard created that too, its password in plain text. It is deleted with its add-on and when its data is reset. | The name within an add-on | [add-ons.md](add-ons.md#the-databases-of-an-add-on) |
 
 What does not repeat is guaranteed by the database with unique indexes, so not even two processes at once can register the same project or create two add-ons with the same name. The single web service one is a [partial index](../glossary.md#indice-parcial) (`WHERE is_web = 1`), written in SQL because Laravel's schema builder does not have them. Two rules do not fit in an index and the code applies them: a name does not repeat between projects and add-ons, and the folder is stored normalized (with [`FolderPath`](../../../app/Dockyard/Support/FolderPath.php), see [projects.md](projects.md#finding-the-project-of-a-folder)).
 

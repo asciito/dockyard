@@ -5,6 +5,7 @@ use App\Dockyard\Addons\AddonType;
 use App\Dockyard\Cli\CliScript;
 use App\Dockyard\Compose\CustomOverride;
 use App\Dockyard\Dockyard;
+use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Router\CaddyConfig;
 use App\Dockyard\Support\Paths;
@@ -13,6 +14,7 @@ use App\Livewire\Concerns\InteractsWithDesktop;
 use App\Livewire\MenuBar\Panel;
 use App\Livewire\Projects\Index;
 use App\Models\Addon;
+use App\Models\AddonDatabase;
 use App\Models\Project;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
@@ -256,6 +258,59 @@ test('an add-on cannot break its compose file', function (string $value) {
     'a placeholder' => '{{ root_password }}',
     'backslash' => 'x\\',
 ]);
+
+test('a database, a user or a password that could leave its quotes is refused before anything runs', function (AddonType $type, string $field, string $value) {
+    $addon = app(Dockyard::class)->createAddon($type, 'db');
+    $this->fakeDatabaseServer($addon);
+    $input = [...['database' => 'shop', 'username' => 'shop', 'password' => 'secret'], ...[$field => $value]];
+
+    expect(fn () => app(Dockyard::class)->createAddonDatabase('db', ...$input))->toThrow(DockyardException::class)
+        ->and($this->databaseStatements)->toBe([])
+        ->and(AddonDatabase::query()->count())->toBe(0);
+})->with([AddonType::MySql, AddonType::MariaDb, AddonType::Postgres])->with([
+    'database, backtick' => ['database', 'x`; DROP DATABASE mysql; --'],
+    'database, double quote' => ['database', 'x"; DROP DATABASE postgres; --'],
+    'database, backslash of the client' => ['database', 'x\\! reboot'],
+    'database, wildcard' => ['database', '%'],
+    'database, option' => ['database', '--help'],
+    'database, trailing line break' => ['database', "shop\n"],
+    'database, empty' => ['database', ''],
+    'database, too long' => ['database', str_repeat('a', 65)],
+    'user, single quote' => ['username', "x'@'%' IDENTIFIED BY 'y"],
+    'user, double quote' => ['username', 'x" SUPERUSER; --'],
+    'user, trailing line break' => ['username', "shop\n"],
+    'user, too long' => ['username', str_repeat('a', 65)],
+    'password, single quote' => ['password', "x'; DROP DATABASE mysql; --"],
+    'password, backslash' => ['password', 'x\\'],
+    'password, line break' => ['password', "x\nDROP DATABASE mysql;"],
+    'password, too long' => ['password', str_repeat('a', 129)],
+]);
+
+test('each engine has its own longest names', function (AddonType $type, int $database, int $user) {
+    $this->fakeDatabaseServer(app(Dockyard::class)->createAddon($type, 'db'));
+    $dockyard = app(Dockyard::class);
+
+    $dockyard->assertCanCreateAddonDatabase('db', str_repeat('a', $database), str_repeat('a', $user));
+
+    expect(fn () => $dockyard->assertCanCreateAddonDatabase('db', str_repeat('a', $database + 1)))->toThrow(DockyardException::class, "{$database} characters")
+        ->and(fn () => $dockyard->assertCanCreateAddonDatabase('db', 'shop', str_repeat('a', $user + 1)))->toThrow(DockyardException::class, "{$user} characters");
+})->with([
+    'mysql' => [AddonType::MySql, 64, 32],
+    'mariadb' => [AddonType::MariaDb, 64, 64],
+    'postgres' => [AddonType::Postgres, 63, 63],
+]);
+
+test('an administrator password edited by hand never becomes a statement', function (string $value) {
+    $addon = app(Dockyard::class)->createAddon(AddonType::MySql, 'db');
+    $addon->update(['credentials' => [...$addon->credentials, 'root_password' => $value]]);
+    $this->fakeDatabaseServer($addon);
+
+    app(Dockyard::class)->createAddonDatabase('db', 'shop');
+
+    // The first line is the password, and what follows is a statement of Dockyard.
+    Process::assertRan(fn (PendingProcess $p) => str_starts_with((string) $p->input, "xDROP DATABASE mysql;\nSELECT count(*)"));
+    expect($this->databaseStatements)->each->not->toStartWith('DROP');
+})->with(['line break' => "x\nDROP DATABASE mysql;", 'carriage return' => "x\r\nDROP DATABASE mysql;"]);
 
 test('the cli script keeps paths with quotes and spaces intact', function (string $path) {
     // A fake artisan that prints what the script hands it, in a folder named $path.

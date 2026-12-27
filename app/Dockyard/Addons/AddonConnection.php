@@ -22,19 +22,21 @@ final class AddonConnection
 
     /**
      * How to connect from other containers on the shared network: the
-     * add-on's name and its container port.
+     * add-on's name and its container port. With $login, to that database
+     * and as that user instead of the add-on's own.
      */
-    public function connection(Addon $addon): ConnectionDetails
+    public function connection(Addon $addon, ?DatabaseLogin $login = null): ConnectionDetails
     {
-        return $this->connectionTo($addon, $addon->name, $addon->type->ports()[$addon->type->mainRole()]);
+        return $this->connectionTo($addon, $addon->name, $addon->type->ports()[$addon->type->mainRole()], $login);
     }
 
     /**
      * How to connect from the Mac itself: the port published on 127.0.0.1.
+     * $login as in connection().
      */
-    public function connectionFromMac(Addon $addon): ConnectionDetails
+    public function connectionFromMac(Addon $addon, ?DatabaseLogin $login = null): ConnectionDetails
     {
-        return $this->connectionTo($addon, '127.0.0.1', $addon->mainPort());
+        return $this->connectionTo($addon, '127.0.0.1', $addon->mainPort(), $login);
     }
 
     /**
@@ -42,9 +44,9 @@ final class AddonConnection
      * port), or null when $client does not open add-ons of this type. The
      * URL is the type's (AddonType::url()) with the client's scheme.
      * TablePlus also takes the name shown, the color of its status bar and
-     * a tag.
+     * a tag. $login as in connection(); its name shown tells it apart.
      */
-    public function clientUrl(Addon $addon, DatabaseClient $client): ?string
+    public function clientUrl(Addon $addon, DatabaseClient $client, ?DatabaseLogin $login = null): ?string
     {
         $scheme = $client->scheme($addon->type);
 
@@ -52,14 +54,14 @@ final class AddonConnection
             return null;
         }
 
-        $url = $addon->type->url($addon, '127.0.0.1', $addon->mainPort(), $scheme);
+        $url = $addon->type->url($addon, '127.0.0.1', $addon->mainPort(), $scheme, $login);
 
         if ($url === null || $client !== DatabaseClient::TablePlus) {
             return $url;
         }
 
         $options = http_build_query([
-            'name' => "{$addon->name} (Dockyard)",
+            'name' => $login === null ? "{$addon->name} (Dockyard)" : "{$addon->name}/{$login->database} as {$login->username} (Dockyard)",
             'statusColor' => strtoupper(ltrim($addon->type->color(), '#')),
             'env' => 'local',
         ], encoding_type: PHP_QUERY_RFC3986);
@@ -82,13 +84,13 @@ final class AddonConnection
         return $url.$addon->type->webPath();
     }
 
-    private function connectionTo(Addon $addon, string $host, int $port): ConnectionDetails
+    private function connectionTo(Addon $addon, string $host, int $port, ?DatabaseLogin $login): ConnectionDetails
     {
         return new ConnectionDetails(
             host: $host,
             port: $port,
-            url: $addon->type->url($addon, $host, $port),
-            variables: $addon->type->dotenv($addon, $host, $port),
+            url: $addon->type->url($addon, $host, $port, login: $login),
+            variables: $addon->type->dotenv($addon, $host, $port, $login),
         );
     }
 }

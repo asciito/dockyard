@@ -18,6 +18,8 @@ enum OperationLabel: string
     case Removing = 'Removing';
     case ApplyingChanges = 'Applying changes';
     case ResettingData = 'Resetting the data';
+    case CreatingDatabase = 'Creating a database';
+    case RemovingDatabase = 'Deleting a database';
     case IssuingCertificate = 'Issuing the certificate';
     case RegeneratingCertificate = 'Regenerating the certificate';
     case TurningHttpsOff = 'Turning HTTPS off';
@@ -79,6 +81,8 @@ enum OperationLabel: string
                 : ['Removed :subject', 'Could not remove :subject'],
             self::ApplyingChanges => ['Applied the changes to :subject', 'Could not apply the changes to :subject'],
             self::ResettingData => ['Reset the data of :subject', 'Could not reset the data of :subject'],
+            self::CreatingDatabase => ['Created a database in :subject', 'Could not create a database in :subject'],
+            self::RemovingDatabase => ['Deleted a database of :subject', 'Could not delete a database of :subject'],
             self::IssuingCertificate => ['Issued the certificate of :subject', 'Could not issue the certificate of :subject'],
             self::RegeneratingCertificate => ['Regenerated the certificate of :subject', 'Could not regenerate the certificate of :subject'],
             self::TurningHttpsOff => ['Turned HTTPS off on :subject', 'Could not turn HTTPS off on :subject'],

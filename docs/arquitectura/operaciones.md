@@ -31,7 +31,7 @@ Cada operación tiene una clave. Solo puede haber una operación en curso por cl
 | `project:<slug>` | `dockyard:up`, `down`, `restart`, `resume`, `service`, `secure` (también con `--off` o `--regenerate`), `apply`, `update`, `rename`, `unlink` y `link`, con `-- <slug>` o `-- <carpeta>` | La lista de proyectos (también varios a la vez, con sus [acciones en grupo](../diseno/patrones.md#acciones-en-grupo): una operación por proyecto), su vista de detalle y el panel de la barra de menús |
 | `thumbnail:<slug>` | `dockyard:snapshot -- <slug>` | «Capturar ahora», en la vista del proyecto (ver [miniaturas.md](miniaturas.md#cuándo-se-captura)) |
 | `thumbnails` | `dockyard:snapshot --all --stale` | El [supervisor](../glosario.md#supervisor), solo cuando alguna miniatura toca |
-| `addon:<clave>` | `dockyard:addon -- up`, `down`, `restart`, `reset` o `remove <clave>` | La página de [complementos](../glosario.md#complemento) y el panel de la barra de menús |
+| `addon:<clave>` | `dockyard:addon -- up`, `down`, `restart`, `reset` o `remove <clave>`; `dockyard:db [--user=] -- create` o `remove <clave> <base>` | La página de [complementos](../glosario.md#complemento) y el panel de la barra de menús |
 | `addon:<nombre>` | `dockyard:addon --name= --tag= [--port=] [--start] -- create <tipo>` | «Agregar complemento» en la página de complementos. La clave del complemento no se conoce hasta que Docker responde, así que la operación va por su nombre |
 | `router` | `dockyard:router up`, `down` o `sync` | Ajustes, la barra lateral, el panel de la barra de menús y el arranque de la app |
 | `teardown` | `dockyard:teardown` | Ajustes, el panel de la barra de menús, el supervisor y el [watchdog](../glosario.md#watchdog) (ver [ciclo-de-vida.md](ciclo-de-vida.md#salir)) |
@@ -257,7 +257,7 @@ Todo comando que cambia algo toma el candado de sus operaciones con `DockyardCom
 | `up`, `down`, `restart`, `resume`, `service` (salvo `list`), `secure`, `apply`, `update`, `unlink` | `project:<slug>` (`holdProject()`) |
 | `link` | `project:<slug>` con el slug que tendrá el proyecto, el mismo que usa el alta en la app |
 | `rename` | `project:<slug>` del slug viejo y, si el dominio cambia, también el del nuevo |
-| `addon up`, `down`, `restart`, `reset`, `remove` | `addon:<clave>` |
+| `addon up`, `down`, `restart`, `reset`, `remove`; `db create`, `remove` | `addon:<clave>` |
 | `addon create` | `addon:<nombre>`: la clave no se sabe hasta crearlo, como en la app |
 | `volumes remove` | `volumes` |
 | `router up`, `down`, `reload`, `sync`; `config set` de un ajuste del router | `router` |
@@ -270,4 +270,4 @@ Todo comando que cambia algo toma el candado de sus operaciones con `DockyardCom
 - Si la app tiene una operación en curso sobre lo mismo, el comando termina con «Dockyard is already working on shop. Try again when it finishes.» y no hace nada.
 - Si es la app la que intenta lanzar una operación mientras el comando corre, la operación queda fallida con `busy()`, y la vista lo dice.
 - Lanzados por la app (`--operation`), ya tienen el candado de esa operación (`claim()`) y no lo toman otra vez; los demás, sí. Por eso `rename` lanzado desde la app también toma el del slug nuevo: así nadie registra ese dominio mientras se mueve. Una operación es de un solo objetivo: con varios, el comando no hace nada y la deja fallida.
-- Los que preguntan antes (`link` con compose propio, `unlink`, `addon reset`, `addon remove --purge`, `volumes remove`, `ca rotate` y `ca remove`) toman el candado después de la respuesta, para no dejar a la app esperando mientras el usuario lee.
+- Los que preguntan antes (`link` con compose propio, `unlink`, `addon reset`, `addon remove --purge`, `db remove`, `volumes remove`, `ca rotate` y `ca remove`) toman el candado después de la respuesta, para no dejar a la app esperando mientras el usuario lee.

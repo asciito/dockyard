@@ -99,6 +99,7 @@ case "$cmd" in
   router)             run dockyard:router "$@" ;;
   teardown)           run dockyard:teardown "$@" ;;
   addon|addons)       run dockyard:addon "$@" ;;
+  db|databases)       run dockyard:db "$@" ;;
   ca)                 run dockyard:ca "$@" ;;
   trust)              run dockyard:ca trust "$@" ;;
   untrust)            run dockyard:ca untrust "$@" ;;
@@ -169,6 +170,7 @@ case "$cmd" in
       tool|composer|node|npm|npx) run dockyard:tool --help ;;
       router)          run dockyard:router --help ;;
       addon|addons)    run dockyard:addon --help ;;
+      db|databases)    run dockyard:db --help ;;
       ca|trust|untrust) run dockyard:ca --help ;;
       config)          run dockyard:config --help ;;
       volumes)         run dockyard:volumes --help ;;
@@ -225,6 +227,7 @@ ${Y}Available commands:${N}
  ${Y}router and add-ons${N}
   ${G}router${N}    Manage the router: up, down, status, reload or sync
   ${G}addon${N}     [addons] Manage add-ons: list, show (connection and credentials), create, up, down, restart, reset or remove (up, down and restart take several)
+  ${G}db${N}        [databases] The databases of the MySQL, MariaDB and PostgreSQL add-ons: list, create (with its user) or remove (deletes its data)
   ${G}teardown${N}  Stop every project, add-on and the router
   ${G}volumes${N}   The volumes removed add-ons and generated projects left: list, or remove (deletes their data)
  ${Y}certificates and settings${N}

@@ -70,13 +70,38 @@ The database and the compose file carry the credentials in plain text (Compose n
 
 ## Connecting
 
-[`AddonConnection`](../../../app/Dockyard/Addons/AddonConnection.php) gives the two ways of reaching the add-on that the panel's “Connection” section shows: `connection()` from other containers and `connectionFromMac()` from the Mac. Each one is a `ConnectionDetails` with the host, the port, the connection URL and the `.env` variables, which `dotenv()` gives already as lines of the file. `dockyard addon show` prints the same `ConnectionDetails`. What the user sees (hosts, ports, the `.env` block and the clients that open each type) is in the manual: [Connect a project](../manual/add-ons.md#connect-a-project) and [Open in a database client](../manual/add-ons.md#open-in-a-database-client).
+[`AddonConnection`](../../../app/Dockyard/Addons/AddonConnection.php) gives the two ways of reaching the add-on that the panel's “Connection” section shows: `connection()` from other containers and `connectionFromMac()` from the Mac. Each one is a `ConnectionDetails` with the host, the port, the connection URL and the `.env` variables, which `dotenv()` gives already as lines of the file. `dockyard addon show` prints the same `ConnectionDetails` and those of the administrator and of each database. What the user sees (hosts, ports, the `.env` block and the clients that open each type) is in the manual: [Connect a project](../manual/add-ons.md#connect-a-project) and [Open in a database client](../manual/add-ons.md#open-in-a-database-client).
 
 Any container connected to the `dockyard` network reaches it with `<name>:<port>`, whether it is registered in Dockyard or not. Of a registered project, the [override](../glossary.md#override) only connects the web service and the services with `dockyard.host` or `dockyard.vite` to that network (see [compose.md](compose.md#the-dockyard-override)); another service that needs the add-on (a queue, a *worker*) has to add it in the [custom override](../glossary.md#override-personalizado), along with `default` if it didn't declare networks, so it doesn't leave the project's network.
 
 The variables of the `.env` block come from `AddonType::dotenv()`, with Laravel's names; the app highlights it locally, like all code. Which fields each type shows and which are hidden until asked for is decided by `AddonType::connectionFields()`, `AddonType::url()` and `AddonType::isSecret()`.
 
 The [database client](../glossary.md#cliente-de-base-de-datos) button builds the connection URL from the Mac with the credentials (`AddonConnection::clientUrl()`) and `Dockyard::openInDatabaseClient()` opens it with `open -a <client>`; it returns `false` if the client isn't installed, and the app then offers its download page. Which types each client opens is said by `DatabaseClient::scheme()`: without a scheme for a type, there is no button.
+
+### As the administrator and into each database
+
+`connection()`, `connectionFromMac()`, `clientUrl()` and `Dockyard::openInDatabaseClient()` accept a [`DatabaseLogin`](../../../app/Dockyard/Addons/DatabaseLogin.php) (database, user and password) to get in as a user other than the add-on's. It comes from `AddonType::administrator()` (`root` in MySQL and MariaDB; in PostgreSQL, the add-on's user, which is a superuser) and `AddonDatabase::login()`.
+
+## The databases of an add-on
+
+[`AddonDatabases`](../../../app/Dockyard/Addons/AddonDatabases.php) creates and removes databases inside an add-on, and [`DatabaseServer`](../../../app/Dockyard/Addons/DatabaseServer.php) runs each engine's SQL as the administrator, with the client of the image itself (`docker compose exec`). The add-on has to be running. What the user sees is in the [manual](../manual/add-ons.md#several-databases).
+
+| Step | MySQL and MariaDB | PostgreSQL |
+|---|---|---|
+| User, if it is new | `CREATE USER 'u'@'%' IDENTIFIED BY …` | `CREATE ROLE "u" LOGIN PASSWORD …` |
+| Database | ``CREATE DATABASE `b` `` | `CREATE DATABASE "b" OWNER "u"` |
+| Rights | ``GRANT ALL PRIVILEGES ON `b`.* TO 'u'@'%'`` | `REVOKE ALL ON DATABASE "b" FROM PUBLIC` |
+| Remove | `DROP DATABASE`, and `DROP USER` or `REVOKE` | `DROP DATABASE … WITH (FORCE)` and `DROP ROLE` |
+
+- **The names** go through `AddonRules` before anything runs and, even so, are written inside their engine's quotes. The `GRANT` escapes `_`, which MySQL and MariaDB read as a wildcard: without that, the rights on `my_shop` would also reach `my1shop`.
+- **The passwords** go through standard input: the administrator's on the first line, which the container's shell hands to the client in an environment variable, and the user's inside the SQL. They are never an argument. Of an error only the line with the reason is kept, with the passwords covered, because MariaDB's client repeats the whole statement. PostgreSQL would write it to the container's log when it fails, so the session turns that off before creating the user.
+- **It connects to `127.0.0.1`**, not to the socket: while the image prepares the data, the temporary server only listens on the socket, and a database created there could be lost. If it isn't listening yet, the error asks to try again.
+- **If a step fails**, what that call created is undone, in reverse order, or the error says what remained. The row is saved last. A client that doesn't answer in 60 seconds counts as failed, and the error warns that it may have been done.
+- **Removing can be repeated.** Everything is deleted with `IF EXISTS` and the row goes last, so a removal left halfway is finished by asking for it again. MySQL and MariaDB keep the rights on a deleted database, which is why they are taken back.
+
+The `addon_databases` table keeps what Dockyard created. The initial database is not in it: `AddonDatabases::all()` adds it from the credentials. When the user is the add-on's, the row keeps no password and follows the add-on's. Resetting the data deletes the rows as soon as the volume is gone, even if it doesn't start again afterwards; deleting the add-on deletes them with it, also when its volume is kept; renaming it doesn't touch them.
+
+Credentials changed after the data was created stop working inside. MySQL and MariaDB then reject the administrator, and the error says so. PostgreSQL accepts any password from `127.0.0.1`, so it only shows if the user changed.
 
 ## Web consoles
 
@@ -105,7 +130,7 @@ In the CLI, whatever deletes data asks first (see the [manual](../manual/cli.md#
 
 ## Where the code changes
 
-[`Addons`](../../../app/Dockyard/Addons/Addons.php) is the entry point and only delegates: `AddonLifecycle` creates, edits, starts, stops and deletes; `AddonCompose` writes the compose file and the site and runs `docker compose`; `AddonAllocator` chooses names, keys and free ports; `AddonRules` says which values are accepted, and `AddonConnection`, how to connect. The `dockyard-addon-*` names and the site's come only from the `Addon` model, which also has the queries (`findByKey()`, `findByName()`, `allByName()`): there is no separate registry class. The interface and the commands don't use `Addons`: they reach add-ons through `Dockyard` (`createAddon()`, `addonStatus()`…, in the [`ManagesAddons`](../../../app/Dockyard/Concerns/ManagesAddons.php) trait).
+[`Addons`](../../../app/Dockyard/Addons/Addons.php) is the entry point and only delegates: `AddonLifecycle` creates, edits, starts, stops and deletes; `AddonCompose` writes the compose file and the site and runs `docker compose`; `AddonAllocator` chooses names, keys and free ports; `AddonRules` says which values are accepted; `AddonConnection`, how to connect, and `AddonDatabases` creates and removes the databases inside. The `dockyard-addon-*` names and the site's come only from the `Addon` model, which also has the queries (`findByKey()`, `findByName()`, `allByName()`): there is no separate registry class. The interface and the commands don't use `Addons`: they reach add-ons through `Dockyard` (`createAddon()`, `addonStatus()`…, in the [`ManagesAddons`](../../../app/Dockyard/Concerns/ManagesAddons.php) trait).
 
 An add-on counts in the projects' port clashes ([compose.md](compose.md#host-ports)): what moves is the project's port, never the add-on's.
 

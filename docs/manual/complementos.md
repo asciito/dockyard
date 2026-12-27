@@ -83,7 +83,7 @@ Las credenciales se guardan en claro en tu Mac (ver [seguridad](seguridad.md#las
 
 ## Conectar un proyecto
 
-Pulsa el nombre del complemento o «Conexión» en su tarjeta. La pestaña **Conexión** tiene dos vistas: «Desde contenedores» y «Desde tu Mac». Cada una muestra el host, el puerto, las credenciales, la consola web si la hay y la URL de conexión, cada valor con su botón para copiarlo. Las contraseñas y la URL se ocultan hasta que pulsas el ojo. La contraseña de root de MySQL y MariaDB no sale aquí: está en **Ajustes**.
+Pulsa el nombre del complemento o «Conexión» en su tarjeta. La pestaña **Conexión** tiene dos vistas: «Desde contenedores» y «Desde tu Mac». Cada una muestra el host, el puerto, las credenciales, la consola web si la hay y la URL de conexión, cada valor con su botón para copiarlo. Las contraseñas y la URL se ocultan hasta que pulsas el ojo. La contraseña de root de MySQL y MariaDB no sale aquí: está en **Ajustes** y en `dockyard addon show`.
 
 Debajo va el bloque `.env` listo para pegar, con los nombres de variables de Laravel.
 
@@ -144,7 +144,29 @@ dockyard addon show mysql --json   # lo mismo, en JSON
 dockyard addon list                # todos, con su versión, sus puertos y su estado
 ```
 
-`addon show` da lo mismo que la pestaña Conexión: las dos formas de conectarse, cada una con su host, su puerto, su URL y su bloque `.env`.
+`addon show` da lo mismo que la pestaña Conexión: las dos formas de conectarse, cada una con su host, su puerto, su URL y su bloque `.env`. En una base de datos da además cómo entrar como administrador y en cada una de sus [bases de datos](#varias-bases-de-datos), con el usuario, la contraseña y las dos URL.
+
+### El administrador
+
+El administrador tiene todos los permisos sobre todas las bases de datos del complemento. En MySQL y MariaDB es `root`, con su propia contraseña. En PostgreSQL es el usuario del complemento (`dockyard`), que la imagen crea como superusuario. Úsalo para administrar el servidor, no para conectar una app.
+
+## Varias bases de datos
+
+Un complemento de MySQL, MariaDB o PostgreSQL empieza con una base de datos. Puedes crear más dentro, una por proyecto por ejemplo, sin otro contenedor. De momento, desde la terminal y con el complemento en marcha:
+
+```bash
+dockyard db create mysql shop               # la base shop, para el usuario del complemento
+dockyard db create mysql blog --user=blog   # la base blog, para el usuario blog
+dockyard db list mysql                      # las bases y sus usuarios; sin nombre, las de todos
+dockyard db remove mysql blog               # borra la base con sus datos; pregunta antes
+dockyard addon show mysql                   # la contraseña y las URL de cada una
+```
+
+- **El usuario** recibe todos los permisos sobre esa base y sobre ninguna otra. Sin `--user` es el del complemento, que conserva su contraseña. Con `--user`, si el usuario es nuevo, Dockyard lo crea con una contraseña aleatoria; con `--password` te pide una en la terminal, sin mostrarla. Si ya lo creó Dockyard para otra base, solo suma los permisos y conserva su contraseña.
+- **Los nombres** siguen las reglas de las [credenciales](#credenciales), con el límite de cada motor: 64 caracteres para una base y 32 para un usuario en MySQL, 64 para los dos en MariaDB y 63 en PostgreSQL.
+- **Nada se sobrescribe.** Si la base ya existe, o el usuario existe y no lo creó Dockyard, falla sin cambiar nada. Si un paso falla a medias, deshace lo que hizo o dice qué quedó.
+- **Al eliminar una base** se borra también su usuario si lo creó Dockyard y no lo usa otra. PostgreSQL desconecta antes a quien esté dentro. La base con la que empieza el complemento no se elimina así: va con los datos de todo el complemento. Las que creaste con SQL no aparecen en la lista ni se eliminan desde aquí.
+- **Si cambiaste las credenciales** en Ajustes después de crear los datos, el servidor conserva las primeras y Dockyard no puede entrar como administrador: la orden falla y lo dice. Vuelve a poner las primeras o reinicia los datos.
 
 ## Consolas web
 
@@ -199,9 +221,9 @@ En la pestaña **Ajustes** del complemento cambias el nombre (su host en la red)
 
 ## Reiniciar los datos y eliminar
 
-**Reiniciar datos**, al final de la pestaña Ajustes, borra el volumen del complemento con todo lo que tiene y lo vuelve a iniciar vacío, con las credenciales que tiene en Dockyard. Pregunta antes. No se puede deshacer.
+**Reiniciar datos**, al final de la pestaña Ajustes, borra el volumen del complemento con todo lo que tiene, también las [bases de datos](#varias-bases-de-datos) que creaste dentro y sus usuarios, y lo vuelve a iniciar vacío, con las credenciales que tiene en Dockyard. Pregunta antes. No se puede deshacer.
 
-**Eliminar**, en el panel, lo detiene y borra su contenedor, su puerto y su configuración. Los proyectos que lo usan dejan de alcanzarlo. El diálogo tiene la casilla «Borrar también los datos»:
+**Eliminar**, en el panel, lo detiene y borra su contenedor, su puerto y su configuración. Los proyectos que lo usan dejan de alcanzarlo, y Dockyard olvida sus credenciales, también las de sus bases de datos. El diálogo tiene la casilla «Borrar también los datos»:
 
 - **Sin marcar**, el volumen se queda en Docker. Pasa a ser un [volumen sin dueño](../glosario.md#volumen-sin-dueno): lo ves y lo borras en Ajustes (ver [datos y respaldo](datos-y-respaldo.md#volúmenes-sin-dueño)).
 - **Marcada**, el volumen se borra con todo lo que tiene.
@@ -220,7 +242,7 @@ dockyard addon remove mysql --purge   # borra también los datos; pregunta antes
 
 ## Límites
 
-- **Desde la terminal no se editan.** El nombre, la versión, los puertos y las credenciales solo se cambian en la app. `dockyard addon` crea, inicia, detiene, reinicia, reinicia los datos y elimina.
+- **Desde la terminal no se editan.** El nombre, la versión, los puertos y las credenciales solo se cambian en la app. `dockyard addon` crea, inicia, detiene, reinicia, reinicia los datos y elimina, y `dockyard db` crea y elimina [bases de datos](#varias-bases-de-datos).
 - **Solo en tu Mac.** Los puertos se publican en `127.0.0.1`. «Exponer en la red local» no los alcanza: solo afecta a los sitios.
 - **Su configuración la escribe Dockyard.** No admite un override personalizado ni archivos de configuración propios del motor (`my.cnf`, `postgresql.conf`…). Lo que cambies a mano en su compose se pierde.
 - **Las credenciales no cambian dentro de una base con datos** (ver [Credenciales](#credenciales)).

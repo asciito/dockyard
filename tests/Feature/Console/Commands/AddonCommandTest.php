@@ -6,6 +6,8 @@ use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Support\Paths;
+use App\Models\AddonDatabase;
+use Illuminate\Support\Facades\Artisan;
 
 beforeEach(function () {
     $this->fakeDocker(results: $this->operationLaunches());
@@ -121,6 +123,24 @@ test('addon show gives the connection from containers and from the mac, with the
         ->expectsOutputToContain($password)
         ->assertSuccessful();
 });
+
+test('addon show gives the administrator of a database and the databases created in it', function (AddonType $type, array $administrator) {
+    $addon = app(Dockyard::class)->createAddon($type, 'db', ports: ['main' => 13306], credentials: ['password' => 'user-secret', 'root_password' => 'root-secret']);
+    AddonDatabase::factory()->for($addon)->withUser('shop', 'shop-secret')->create(['name' => 'shop']);
+
+    Artisan::call('dockyard:addon', ['action' => 'show', 'addon' => ['db'], '--json' => true]);
+    $json = json_decode(Artisan::output(), true);
+    Artisan::call('dockyard:addon', ['action' => 'show', 'addon' => ['db']]);
+    $text = Artisan::output();
+
+    expect($json['administrator'])->toBe($administrator)
+        ->and($json['databases'])->toHaveCount(1)
+        ->and($json['databases'][0]['mac_url'])->toEndWith('://shop:shop-secret@127.0.0.1:13306/shop')
+        ->and($text)->toContain('Administrator', $administrator['mac_url'], 'Database shop', $json['databases'][0]['network_url']);
+})->with([
+    'mysql' => [AddonType::MySql, ['database' => 'dockyard', 'username' => 'root', 'password' => 'root-secret', 'network_url' => 'mysql://root:root-secret@db:3306/dockyard', 'mac_url' => 'mysql://root:root-secret@127.0.0.1:13306/dockyard']],
+    'postgres' => [AddonType::Postgres, ['database' => 'dockyard', 'username' => 'dockyard', 'password' => 'user-secret', 'network_url' => 'postgresql://dockyard:user-secret@db:5432/dockyard', 'mac_url' => 'postgresql://dockyard:user-secret@127.0.0.1:13306/dockyard']],
+]);
 
 test('addon show prints json', function () {
     app(Dockyard::class)->createAddon(AddonType::Redis, 'cache', ports: ['main' => 16379]);

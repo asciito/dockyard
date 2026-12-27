@@ -83,7 +83,7 @@ Each subcommand of the script and the artisan command it runs. Their aliases are
 | `shell [service]` | `dockyard:exec --cwd="$PWD" --service=<service>` |
 | `compose`, `ps`, `logs` | `dockyard:compose --cwd="$PWD" -- …` (`ps` and `logs` add their subcommand) |
 | `composer`, `node`, `npm`, `npx`, `tool [tool]` | `dockyard:tool --cwd="$PWD" -- [tool] …` |
-| `list`, `router`, `teardown`, `addon`, `volumes`, `ca`, `config`, `doctor` | `dockyard:<subcommand> …` |
+| `list`, `router`, `teardown`, `addon`, `db`, `volumes`, `ca`, `config`, `doctor` | `dockyard:<subcommand> …` |
 | `trust`, `untrust` | `dockyard:ca trust …` or `dockyard:ca untrust …` |
 | `help` or nothing | The script's help |
 
@@ -109,7 +109,9 @@ An unknown subcommand exits with an error and points to `dockyard help`. `dockya
 
 **`ca` and `trust`.** `dockyard ca` creates the local CA and asks to trust it; `trust` and `untrust` change only the trust; `rotate` and `remove` replace it or delete it with all its certificates, and ask first (see [https.md](https.md#renewing-or-deleting-the-ca)).
 
-**`addon show <name>`** prints the same `ConnectionDetails` as the add-on's panel (see [add-ons.md](add-ons.md#connecting)). What it shows is in the [manual](../manual/add-ons.md#from-the-terminal).
+**`addon show <name>`** prints the same `ConnectionDetails` as the add-on's panel and, in a database, the administrator and the databases created inside (see [add-ons.md](add-ons.md#connecting)). It is the only subcommand that prints the add-ons' passwords. What it shows is in the [manual](../manual/add-ons.md#from-the-terminal).
+
+**`db`** lists, creates and removes the databases of an add-on (see [add-ons.md](add-ons.md#the-databases-of-an-add-on)). A password of your own is not given as an option, because it would stay in the process list and in the shell's history: `--password` asks for it in the terminal, and launched by the app, without a terminal, it fails.
 
 **`volumes`** lists and deletes the [leftover volumes](../glossary.md#volumen-sin-dueno) (see the [manual](../manual/data-and-backup.md#leftover-volumes)). It only deletes volumes from that list: never one Dockyard does not recognize as its own (see [add-ons.md](add-ons.md#lifecycle) and [compose.md](compose.md)).
 
@@ -117,7 +119,7 @@ An unknown subcommand exits with an error and points to `dockyard help`. `dockya
 
 **What deletes data asks first.** Which subcommands ask and how to skip the question is in the [manual](../manual/cli.md#anything-that-deletes-asks-first). The question is a Laravel Prompts `confirm`. Without an interactive terminal and without `--force` they fail without doing anything: there is nobody to ask. Launched by the app (`--operation`) they do not ask, because the app already confirmed it in its dialog (`ConfirmsDestructiveActions`).
 
-**With the app at the same time.** Every subcommand that changes a project or an add-on (`link`, `rename`, `update`, `service` except `list`, `unlink`, `up`, `down`, `restart`, `secure`, `unsecure`, `apply` and `addon` except `list`) takes the same lock as the app's operations on the same thing: if the app is working on it, the subcommand ends with an error and does nothing. What the user sees is in the [manual](../manual/cli.md#with-the-app-open); the lock, in [operations.md](operations.md#from-the-cli).
+**With the app at the same time.** Every subcommand that changes a project or an add-on (`link`, `rename`, `update`, `service` except `list`, `unlink`, `up`, `down`, `restart`, `secure`, `unsecure`, `apply`, and `addon` and `db` except `list`) takes the same lock as the app's operations on the same thing: if the app is working on it, the subcommand ends with an error and does nothing. What the user sees is in the [manual](../manual/cli.md#with-the-app-open); the lock, in [operations.md](operations.md#from-the-cli).
 
 **Colors.** The help, the script's own errors and the states of `list`, `addon list` and `router status` come out in color in a terminal, like the rest of artisan's output: in the help, as in artisan's, the titles and groups in yellow and the subcommands in green; a script error (an unknown subcommand, `-s` without a value) with the same red `ERROR` label as the commands, on standard error; the states with the colors of the [status map](../design/foundations.md#status-map) (`running` green, `partial` yellow, `stopped` and `unknown` gray; in `router status`, Docker's states: `running` green, `restarting` and `paused` yellow, `dead` red and the rest gray). The script decides with `colors()`: only if the output is a terminal, `NO_COLOR` is not defined and `TERM` is not `dumb`, or always with `FORCE_COLOR`. Artisan decides its own on its own, with the same variables. What the user sees is in the [manual](../manual/cli.md#output-and---json).
 
@@ -133,7 +135,7 @@ Which project each subcommand takes, seen from the terminal, is in the [manual](
 flowchart TD
     A[dockyard subcommand] --> B{Which subcommand?}
     B -- "link, check" --> P["Uses the given folder or $PWD<br>as the one being registered or reviewed"]
-    B -- "list, router, teardown, addon" --> N[Needs no project]
+    B -- "list, router, teardown, addon, db" --> N[Needs no project]
     B -- "composer, node, npm, npx, tool" --> T["The current folder; inside a registered<br>project, it mounts its root"]
     B -- "up, down, secure, unlink…" --> S{Was a slug given?}
     S -- Yes --> F{Is it registered?}
@@ -239,7 +241,7 @@ Every `dockyard:*` command inherits from [`DockyardCommand`](../../../app/Consol
 - **With several targets, `performOnEach()` runs `perform()` once for each**, in order: it writes the target's name first, releases its lock before going on to the next one (`releaseHeldLocks()`), goes on even if one fails and returns the worst exit code. With a single one it does not write the name. Its caller drops the repeated ones: `slugs()` the equal ones; `addon`, also the key and the name of the same add-on. With `--operation=` it refuses more than one, because the app follows a single operation, and leaves it failed.
 - **With `--json`, the output is JSON only.** Each command prints it with the base class's `json()`, and nothing else; the base class's warnings and errors (`perform()`, `showFailure()`, the busy lock and the unreadable registry) then go to standard error (`wantsJson()`).
 - **`exec`, `artisan` and `compose` inherit from [`PassthroughCommand`](../../../app/Console/Commands/PassthroughCommand.php):** they look up the current folder's project, launch the process in the terminal and end with its exit code. Only if Dockyard cannot launch it do they fail with their own message, the same one `perform()` would give. `tool` does the same without inheriting from it, because it needs no project.
-- **Commands with an action pick it with `dispatchAction()`** (`router`, `addon`, `ca`, `config`, `service`, `volumes` and `runtime`): each action, with its aliases (`list|ls`), gives the label and the work for `perform()` and, if it takes several targets, their list too (`addon up`, `down` and `restart`); the other actions of `addon` refuse extra names. An unknown action fails with the list of valid ones, taken from those same keys. Without an action, `router` and `runtime` show the status, `ca` creates the CA and the rest list.
+- **Commands with an action pick it with `dispatchAction()`** (`router`, `addon`, `db`, `ca`, `config`, `service`, `volumes` and `runtime`): each action, with its aliases (`list|ls`), gives the label and the work for `perform()` and, if it takes several targets, their list too (`addon up`, `down` and `restart`); the other actions of `addon` refuse extra names. An unknown action fails with the list of valid ones, taken from those same keys. Without an action, `router` and `runtime` show the status, `ca` creates the CA and the rest list.
 - **Options are checked before doing anything:** a port (`--port` of `link`, `update`, `service set` and `addon create`) must be a number between 1 and 65535, and `link` rejects `--https` together with `--no-https`.
 - **Every argument and every option has a description** in its signature, including the internal ones (`--cwd`, `--operation`), so `--help` explains them; a test checks it in every command.
 - **Shared parameters are declared once, in the base:** a command does not write `{slug?}`, `{slug?*}` (`slugs` in `$sharedParameters`: several projects), `--cwd=` or `--operation=` in its signature but names them in `$sharedParameters`, and `DockyardCommand` adds them after its own, with the same description in all of them.

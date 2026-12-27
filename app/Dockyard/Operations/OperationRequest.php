@@ -12,9 +12,9 @@ use InvalidArgumentException;
  * the command its process runs.
  *
  * It is also the one place that knows which command runs each lifecycle
- * operation of a project, one service of it, an add-on and the router
- * (projectCommand(), serviceCommand(), addonCommand(), routerCommand()): the
- * buttons of the app ask it too.
+ * operation of a project, one service of it, an add-on, one database of it and
+ * the router (projectCommand(), serviceCommand(), addonCommand(),
+ * databaseCommand(), routerCommand()): the buttons of the app ask it too.
  */
 final readonly class OperationRequest
 {
@@ -113,6 +113,24 @@ final readonly class OperationRequest
         };
 
         return ['dockyard:addon', ...$options, '--', $action, $key];
+    }
+
+    /**
+     * The command that creates or removes $database in the add-on $key. It
+     * works on the add-on, so it is an operation of its key. $username, when
+     * creating it, gets the rights in place of the add-on's own user.
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws InvalidArgumentException when $label is none of those
+     */
+    public static function databaseCommand(string $key, string $database, OperationLabel $label, ?string $username = null): array
+    {
+        return match ($label) {
+            OperationLabel::CreatingDatabase => ['dockyard:db', ...($username === null ? [] : ["--user={$username}"]), '--', 'create', $key, $database],
+            OperationLabel::RemovingDatabase => ['dockyard:db', '--', 'remove', $key, $database],
+            default => throw new InvalidArgumentException("[{$label->name}] is not an operation of a database."),
+        };
     }
 
     /**

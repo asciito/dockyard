@@ -190,14 +190,30 @@ enum AddonType: string
     }
 
     /**
-     * The credential fields shown in the connection details. The root password
-     * of MySQL and MariaDB is only for administration: it stays in the settings.
+     * The credential fields apps connect with. The root password of MySQL and
+     * MariaDB is only for administration (administrator()).
      *
      * @return array<string, string>
      */
     public function connectionFields(): array
     {
         return array_diff_key($this->credentialFields(), ['root_password' => true]);
+    }
+
+    /**
+     * The user with every right on a database add-on: root in MySQL and
+     * MariaDB; in PostgreSQL the add-on's own user, which its image creates
+     * as a superuser. Null for the add-ons that are not databases.
+     */
+    public function administrator(Addon $addon): ?DatabaseLogin
+    {
+        $c = $addon->credentials;
+
+        return match ($this) {
+            self::MySql, self::MariaDb => new DatabaseLogin($c['database'], 'root', $c['root_password']),
+            self::Postgres => new DatabaseLogin($c['database'], $c['username'], $c['password']),
+            default => null,
+        };
     }
 
     /**
@@ -218,13 +234,14 @@ enum AddonType: string
     }
 
     /**
-     * Variables an app (Laravel naming) needs to connect from $host:$port.
+     * Variables an app (Laravel naming) needs to connect from $host:$port,
+     * with $login in place of the add-on's own credentials when given.
      *
      * @return array<string, string>
      */
-    public function dotenv(Addon $addon, string $host, int $port): array
+    public function dotenv(Addon $addon, string $host, int $port, ?DatabaseLogin $login = null): array
     {
-        $c = $addon->credentials;
+        $c = self::credentials($addon, $login);
 
         return match ($this) {
             self::MySql, self::MariaDb, self::Postgres => [
@@ -258,10 +275,10 @@ enum AddonType: string
      * The connection URL with its credentials, for the add-ons whose clients
      * take one. RustFS and Mailpit have none: their URL would only repeat the
      * host and the port. $scheme replaces the type's own, for a client that
-     * names it differently (TablePlus takes `mariadb://`). Every value is URL
-     * encoded.
+     * names it differently (TablePlus takes `mariadb://`), and $login the
+     * add-on's own credentials. Every value is URL encoded.
      */
-    public function url(Addon $addon, string $host, int $port, ?string $scheme = null): ?string
+    public function url(Addon $addon, string $host, int $port, ?string $scheme = null, ?DatabaseLogin $login = null): ?string
     {
         $ownScheme = match ($this) {
             self::MySql, self::MariaDb => 'mysql',
@@ -274,11 +291,19 @@ enum AddonType: string
             return null;
         }
 
-        $c = $addon->credentials;
+        $c = self::credentials($addon, $login);
         $user = rawurlencode($c['username'] ?? '');
         $password = rawurlencode($c['password'] ?? '');
         $database = isset($c['database']) ? '/'.rawurlencode($c['database']) : '';
 
         return ($scheme ?? $ownScheme)."://{$user}:{$password}@{$host}:{$port}{$database}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function credentials(Addon $addon, ?DatabaseLogin $login): array
+    {
+        return $login === null ? $addon->credentials : [...$addon->credentials, ...get_object_vars($login)];
     }
 }

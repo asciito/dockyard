@@ -14,6 +14,7 @@ use App\Dockyard\Support\Warnings;
 use App\Models\Addon;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Arr;
+use SensitiveParameter;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -105,6 +106,21 @@ final class AddonCompose
         [$file, $cwd] = $this->composeFile($addon);
 
         return $this->docker->compose($addon->composeProjectName(), $file, $args, $cwd, $output);
+    }
+
+    /**
+     * Run $command in the add-on's running container, without a terminal,
+     * with $input as its input. The service has the name of its type.
+     *
+     * @param  non-empty-list<string>  $command
+     *
+     * @throws DockyardException when it runs past $timeout seconds
+     */
+    public function exec(Addon $addon, array $command, #[SensitiveParameter] string $input, int $timeout): ProcessResult
+    {
+        [$file, $cwd] = $this->composeFile($addon);
+
+        return $this->docker->compose($addon->composeProjectName(), $file, ['exec', '-T', $addon->type->value, ...$command], $cwd, timeout: $timeout, input: $input);
     }
 
     /**
