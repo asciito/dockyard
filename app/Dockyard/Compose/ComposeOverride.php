@@ -32,8 +32,10 @@ use Symfony\Component\Yaml\Yaml;
  *     (GENERATED_VOLUME), so they can be found once the project is gone
  *     (LeftoverVolumes), and runs its Node services with the ids of this
  *     Mac's user, after giving them the `node_modules` volume
- *     (NodeServices), and looking for changes themselves when the engine
- *     does not report them (POLLING).
+ *     (NodeServices);
+ *   - when the engine does not report the files that change on this Mac,
+ *     makes the Vite services look for them, also in a compose file of the
+ *     user's (POLLING).
  *
  * @phpstan-import-type Mapping from ComposeReport
  * @phpstan-import-type ServiceSummary from ComposeReport
@@ -66,7 +68,7 @@ final class ComposeOverride
      * @param  array{profile: string, services: list<string>}|null  $shell  the shell profile and the services that get it
      * @param  bool  $generated  whether Dockyard generated the compose file
      * @param  array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}|null  $node  the `uid:gid` of this Mac's user and the services that run with it (NodeServices::runnableAsHost())
-     * @param  bool  $polls  whether those services have to look for changes themselves (ContainerRuntime::reportsFileChanges())
+     * @param  bool  $polls  whether the Vite services have to look for changes themselves (ContainerRuntime::reportsFileChanges())
      */
     public function render(ComposeReport $report, string $alias, ?string $upstream, array $reservedPorts, ?array $tls = null, ?array $shell = null, bool $generated = false, ?array $node = null, bool $polls = false): string
     {
@@ -121,9 +123,14 @@ final class ComposeOverride
 
         if ($node !== null) {
             $services = $this->asHostUser($services, $node);
+        }
 
-            foreach ($polls ? array_keys($node['services']) : [] as $service) {
-                $services[$service]['environment'] += $this->polling($report, $service);
+        // A Vite draft has no label: it is the site itself.
+        foreach ($polls ? array_unique([...$report->viteServices, ...array_keys($node['services'] ?? [])]) : [] as $service) {
+            $variables = $this->polling($report, $service);
+
+            if ($variables !== []) {
+                $services[$service]['environment'] = ($services[$service]['environment'] ?? []) + $variables;
             }
         }
 

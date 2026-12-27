@@ -218,12 +218,15 @@ Los dominios que usa Dockyard: [HTTPS y dominios](https-y-dominios.md). Cómo fu
 
 ## Vite no recarga al editar
 
-**Por qué.** Colima no avisa a los contenedores de los archivos que cambias en el Mac. En un compose generado, Dockyard hace que Vite los revise él mismo; el tuyo no lo cambia.
+**Por qué.** Colima no avisa a los contenedores de los archivos que cambias en el Mac. Dockyard hace que Vite los revise él mismo, en los composes que genera y en los servicios de los tuyos con la etiqueta `dockyard.vite`.
 
 **Qué hacer.**
 
-- **El compose lo generó Dockyard:** reinicia el proyecto (`dockyard restart <nombre>`). Si cambiaste la orden del servicio de Vite, haz lo del punto siguiente.
-- **El compose es tuyo:** añade `CHOKIDAR_USEPOLLING: "1"` y `CHOKIDAR_INTERVAL: "300"` a las variables del servicio de Vite, o `server.watch.usePolling` a tu `vite.config`. Para que gaste menos CPU, ignora `vendor/` (ver [El compose generado](personalizacion.md#el-compose-generado)).
+- Reinicia el proyecto (`dockyard restart <nombre>`), para que Vite reciba el cambio.
+- Si el compose es tuyo, pon la etiqueta `dockyard.vite: "true"` al servicio de Vite, o añade tú `CHOKIDAR_USEPOLLING: "1"` y `CHOKIDAR_INTERVAL: "300"` a sus variables.
+- Si tu `vite.config` menciona `usePolling`, decide él: comprueba que lo activa.
+
+Para que gaste menos CPU, ignora `vendor/` (ver [El compose generado](personalizacion.md#el-compose-generado)).
 
 ## Docker guarda volúmenes que ya no usas
 
