@@ -107,7 +107,9 @@ CADDY;
         }
 
         $tls = "\ttls /certs/{$project->slug}.pem /certs/{$project->slug}-key.pem\n";
-        $redirect = $this->block([$domain, "*.{$domain}"], ['http'], "\tredir https://{host}{uri} permanent");
+        // 308, not 301: an app that ignores the proxy's headers writes its forms
+        // with http://, and a browser drops what a form sends on a 301.
+        $redirect = $this->block([$domain, "*.{$domain}"], ['http'], "\tredir https://{host}{uri} 308");
 
         return $header.$redirect."\n".$this->blocks($sites, ['https'], $tls);
     }

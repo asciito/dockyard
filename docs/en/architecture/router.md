@@ -63,7 +63,7 @@ Point 4 exists because Chromium forces HTTPS on `*.localhost`: without it, a pro
 | The project | HTTP | HTTPS |
 |---|---|---|
 | Without forced HTTPS | Answers | Answers with an on-demand certificate, if the CA exists |
-| With HTTPS and its certificate issued | Redirects to HTTPS (`301`) | Answers with the project's certificate (`/certs/<slug>.pem`) |
+| With HTTPS and its certificate issued | Redirects to HTTPS (`308`, which keeps what a form sends) | Answers with the project's certificate (`/certs/<slug>.pem`) |
 | With HTTPS but no certificate yet | Treated as “without forced HTTPS” until it is issued | |
 
 **The `tls` block is only written if the certificate exists**: a `tls` pointing to a file that doesn't exist invalidates Caddy's whole configuration, not just that site.
