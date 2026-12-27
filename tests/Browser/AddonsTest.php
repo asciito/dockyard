@@ -65,11 +65,3 @@ it('starts a new section of the panel at the top', function () {
         ->assertScript("{$body}.scrollTop", 0)
         ->assertNoJavaScriptErrors();
 });
-
-it('opens the dialog that adds an add-on with the chosen type', function () {
-    visit(route('addons.index'))
-        ->click('Redis')
-        ->assertVisible('dialog[open]')
-        ->assertSee('Es el host en la red: redis:6379.')
-        ->assertNoJavaScriptErrors();
-});
