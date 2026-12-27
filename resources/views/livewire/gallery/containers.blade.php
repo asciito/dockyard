@@ -44,6 +44,9 @@
                     <dock:detail-row :label="__('Port')" mono copy="3306">3306</dock:detail-row>
                     <dock:detail-row :label="__('Database')" mono copy="dockyard">dockyard</dock:detail-row>
                 </dock:detail-list>
+                <dock:copy-field :label="__('Address')" value="https://calm-river.trycloudflare.com">
+                    <dock:link external href="#contenedores">{{ __('Open') }}</dock:link>
+                </dock:copy-field>
             </dock:card.body>
         </dock:card>
     </div>

@@ -1,5 +1,5 @@
 /*
- * The copy button of <dock:code> and <dock:detail-row>.
+ * The copy button of <dock:code>, <dock:detail-row> and <dock:copy-field>.
  *
  * `copy(text)` puts the text on the clipboard; once it is there, `copied`
  * stays true for 1.5 s, so the button can say «Copiado». A copy the browser

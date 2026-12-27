@@ -726,4 +726,6 @@ The “Services” tab of a project's detail, between “Overview” and “Comp
 
 ## Copying
 
-What the user has to paste somewhere else (commands, `.env`, credentials, compose snippets) carries a copy button: in `code` (top bar) or in `detail-row` (`copy`). On copying, the button says “Copied” for 1.5 s and no toast is needed. The real value is always copied, even if it is shown masked with `~`.
+What the user has to paste somewhere else (commands, `.env`, credentials, compose snippets) carries a copy button: in `code` (top bar), in `detail-row` (`copy`) or in `copy-field`. On copying, the button says “Copied” for 1.5 s and no toast is needed. The real value is always copied, even if it is shown masked with `~`.
+
+A long value in a narrow column, such as the public address of a shared project, goes in a [`copy-field`](components.md#copy-field), which does not break it into several lines.

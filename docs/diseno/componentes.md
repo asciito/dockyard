@@ -45,7 +45,7 @@ Valen para todos los componentes; cada ficha solo dice lo que cambia.
 | [Iconos](#iconos) | `icon` |
 | [Acciones](#acciones) | `button`, `button.group`, `lifecycle-buttons` |
 | [Formularios](#formularios) | `field`, `label`, `description`, `error`, `fieldset`, `input`, `input.group`, `textarea`, `select`, `switch`, `checkbox`, `radio.group`, `radio` |
-| [Contenedores](#contenedores) | `card`, `clickable-card`, `callout`, `badge`, `skeleton`, `detail-list`, `detail-row`, `empty-state` |
+| [Contenedores](#contenedores) | `card`, `clickable-card`, `callout`, `badge`, `skeleton`, `detail-list`, `detail-row`, `copy-field`, `empty-state` |
 | [Estado y dominio](#estado-y-dominio) | `status`, `state-dot`, `check-row`, `operation-failure`, `docker-callout`, `monogram`, `code`, `live-log` |
 | [Datos](#datos) | `table` |
 | [Navegación](#navegación) | `tab.group`, `tabs`, `tab`, `tab.panel`, `breadcrumbs`, `stepper`, `sidebar` |
@@ -546,6 +546,26 @@ Filas separadas por `subtle` con `space-3` de relleno vertical, clave a la izqui
 ```
 
 **Accesibilidad:** `<dl>`, `<dt>` y `<dd>`. El botón de copiar se llama «Copiar <clave>», y el cambio a «Copiado» se anuncia en una región `aria-live="polite"`.
+
+### `copy-field`
+
+Un valor largo que se lleva a otro sitio, en una columna estrecha: la dirección pública de un proyecto compartido. No se parte en varias líneas, como haría en `detail-row`.
+
+| Prop | Uso |
+|---|---|
+| `label` | qué es el valor (`small`, `muted`), encima del campo; obligatoria |
+| `value` | el valor real, que se muestra y se copia |
+| slot | una acción sobre el valor, al final de la línea del `label`: un `link` «Abrir» |
+
+Un solo tamaño: un campo de solo lectura `control-sm`, `surface-sunken` con borde `subtle` y radio `radius-lg`, con el valor en `code-inline` cortado con «…» y, dentro del campo, un botón `xs` `ghost` cuadrado (`clipboard-document`, `muted`) que pasa a `check` (`success-ink`) durante 1,5 s al copiar. Al enfocar el campo se selecciona el valor entero.
+
+```blade
+<dock:copy-field label="Dirección" :value="$url">
+    <dock:link external wire:click="open" aria-label="Abrir shop en el navegador">Abrir</dock:link>
+</dock:copy-field>
+```
+
+**Accesibilidad:** `<label>` e `<input readonly>` nativos. El botón se llama «Copiar <label>», y el cambio a «Copiado» se anuncia en una región `aria-live="polite"`. El anillo de foco es del campo entero.
 
 ### `empty-state`
 

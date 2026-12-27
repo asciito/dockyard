@@ -2,7 +2,7 @@
 
 /*
  * The containers of the UI library: card, clickable-card, callout, badge,
- * skeleton, detail-list and empty-state.
+ * skeleton, detail-list, copy-field and empty-state.
  */
 
 use Illuminate\Support\Facades\Blade;
@@ -174,6 +174,19 @@ test('a detail row with copy has a named button and announces the copy', functio
     expect($button->getAttribute('aria-label'))->toBe('Copiar Carpeta')
         ->and($button->getAttribute('x-on:click'))->toContain("copy('\\/Users\\/ana\\/Code\\/it\\u0027s')")
         ->and($row->querySelector('[aria-live="polite"]'))->not->toBeNull();
+});
+
+test('a copy field shows its value in a labelled read-only field and copies it', function () {
+    $document = renderDock('<dock:copy-field label="Dirección" value="https://calm-river.trycloudflare.com">Abrir</dock:copy-field>');
+
+    $input = $document->querySelector('input[readonly]');
+    $button = $document->querySelector('button');
+
+    expect($input->getAttribute('value'))->toBe('https://calm-river.trycloudflare.com')
+        ->and($document->querySelector('label')->getAttribute('for'))->toBe($input->getAttribute('id'))
+        ->and($button->getAttribute('aria-label'))->toBe('Copiar Dirección')
+        ->and($button->getAttribute('x-on:click'))->toContain('calm-river.trycloudflare.com')
+        ->and($document->querySelector('[aria-live="polite"]'))->not->toBeNull();
 });
 
 test('an empty state has a heading, a description and its action', function () {

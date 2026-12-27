@@ -726,4 +726,6 @@ La pestaña «Servicios» del detalle de un proyecto, entre «General» y «Comp
 
 ## Copiar
 
-Lo que el usuario tiene que pegar en otro sitio (comandos, `.env`, credenciales, snippets de compose) lleva botón de copiar: en `code` (barra superior) o en `detail-row` (`copy`). Al copiar, el botón dice «Copiado» 1,5 s y no hace falta toast. Se copia siempre el valor real, aunque se muestre enmascarado con `~`.
+Lo que el usuario tiene que pegar en otro sitio (comandos, `.env`, credenciales, snippets de compose) lleva botón de copiar: en `code` (barra superior), en `detail-row` (`copy`) o en `copy-field`. Al copiar, el botón dice «Copiado» 1,5 s y no hace falta toast. Se copia siempre el valor real, aunque se muestre enmascarado con `~`.
+
+Un valor largo en una columna estrecha, como la dirección pública de un proyecto compartido, va en un [`copy-field`](componentes.md#copy-field), que no lo parte en varias líneas.
