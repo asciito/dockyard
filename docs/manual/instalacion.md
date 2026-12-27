@@ -13,7 +13,7 @@ No hace falta instalar nada antes: ni Homebrew, ni Docker, ni [mkcert](../glosar
 
 ## Descargar e instalar
 
-1. Descarga el [DMG](../glosario.md#dmg) de la última versión desde la [página de versiones del repositorio](https://github.com/asciito/dockyard/releases). Se llama `Dockyard-<versión>-arm64.dmg`; por ejemplo, `Dockyard-0.2.0-arm64.dmg`.
+1. Descarga el [DMG](../glosario.md#dmg) de la última versión desde la [página de versiones del repositorio](https://github.com/asciito/dockyard/releases). Se llama `Dockyard-<versión>-arm64.dmg`; por ejemplo, `Dockyard-0.3.0-arm64.dmg`.
 2. Ábrelo y arrastra **Dockyard** a la carpeta **Aplicaciones**.
 3. Quita la marca de cuarentena, como explica [Abrir una app sin firmar](#abrir-una-app-sin-firmar). Mientras la app no esté firmada, sin este paso macOS no la abre.
 4. Abre Dockyard desde Aplicaciones. La primera vez se abre el asistente: sigue [Primer uso](primer-uso.md).
