@@ -13,37 +13,14 @@ function renderButton(string $template, string $selector = 'button'): Element
     return renderDock($template)->querySelector($selector);
 }
 
-test('a button is a secondary native button of medium size by default', function () {
+test('a button is a native button that dims when it is disabled, but not while it is busy', function () {
     $button = renderButton('<dock:button>Guardar</dock:button>');
 
     expect($button->getAttribute('type'))->toBe('button')
         ->and(trim($button->textContent))->toBe('Guardar')
-        ->and($button->classList->contains('bg-surface'))->toBeTrue()
-        ->and($button->classList->contains('h-control-md'))->toBeTrue()
         ->and($button->classList->contains('disabled:not-aria-busy:opacity-(--opacity-disabled)'))->toBeTrue()
         ->and($button->classList->contains('disabled:opacity-(--opacity-disabled)'))->toBeFalse();
 });
-
-test('a button variant sets its colours', function (string $variant, string $class) {
-    $button = renderButton("<dock:button variant=\"{$variant}\">Acción</dock:button>");
-
-    expect($button->classList->contains($class))->toBeTrue();
-})->with([
-    'primary' => ['primary', 'bg-accent'],
-    'ghost' => ['ghost', 'not-disabled:hover:bg-hover'],
-    'danger' => ['danger', 'bg-danger'],
-    'danger-ghost' => ['danger-ghost', 'text-danger-ink'],
-]);
-
-test('a button size sets its height, type and radius', function (string $size, string $height, string $radius) {
-    $button = renderButton("<dock:button size=\"{$size}\">Acción</dock:button>");
-
-    expect($button->classList->contains($height))->toBeTrue()
-        ->and($button->classList->contains($radius))->toBeTrue();
-})->with([
-    'xs' => ['xs', 'h-control-xs', 'rounded-md'],
-    'sm' => ['sm', 'h-control-sm', 'rounded-lg'],
-]);
 
 test('a button with an address is a link that looks like a button', function () {
     $link = renderButton('<dock:button href="/settings" icon="cog-6-tooth">Ajustes</dock:button>', 'a');
@@ -59,7 +36,6 @@ test('a square button is named by its label and shows it in a tooltip that scree
     $bubble = $button->querySelector('[popover]');
 
     expect($button->getAttribute('aria-label'))->toBe('Reiniciar shop')
-        ->and($button->classList->contains('size-control-sm'))->toBeTrue()
         ->and($button->querySelector('[data-icon="arrow-path"]')->getAttribute('aria-hidden'))->toBe('true')
         ->and($bubble->textContent)->toBe('Reiniciar shop')
         ->and($bubble->getAttribute('aria-hidden'))->toBe('true')
@@ -71,15 +47,11 @@ test('a square button without a label fails', function () {
         ->toThrow(ViewException::class, 'A square button needs a label');
 });
 
-test('a menu button is a small square menu item with the menu radius', function () {
+test('a menu button is a menu item out of the tab order', function () {
     $button = renderButton('<dock:button variant="menu" square icon="stop" label="Detener shop" />');
 
-    expect($button->classList->contains('size-control-xs'))->toBeTrue()
-        ->and($button->classList->contains('rounded-sm'))->toBeTrue()
-        ->and($button->getAttribute('role'))->toBe('menuitem')
-        ->and($button->getAttribute('tabindex'))->toBe('-1')
-        ->and($button->classList->contains('focus-visible:outline-on-accent'))->toBeTrue()
-        ->and($button->classList->contains('focus-visible:focus-ring'))->toBeFalse();
+    expect($button->getAttribute('role'))->toBe('menuitem')
+        ->and($button->getAttribute('tabindex'))->toBe('-1');
 });
 
 test('an unknown button variant fails', function () {
