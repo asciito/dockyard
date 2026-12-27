@@ -168,6 +168,7 @@ final class ProjectPublisher
             generated: $project->hasGeneratedCompose(),
             node: $this->compose->nodeAsHost($project, $report),
             polls: ! $this->runtimes->current()->reportsFileChanges() && ! $this->compose->setsPolling($project),
+            https: $this->isSecured($project) && $this->compose->isLaravel($project),
         );
 
         PrivateFile::replace($this->paths->override($project->slug), $override);

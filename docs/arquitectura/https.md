@@ -49,12 +49,14 @@ El comodín cubre los [subdominios extra](../glosario.md#subdominio-extra) de `d
 |---|---|
 | Registrar | Nada: solo se guarda si el proyecto fuerza HTTPS (ver [proyectos.md](proyectos.md#https)). |
 | Iniciar (`Dockyard::start()`) | Si el proyecto tiene HTTPS, se emite cuando falta, venció o no cubre su dominio (`Certificates::covers()`), antes de escribir el sitio y levantar los contenedores. Si el proyecto ya corría, tras el `up -d` se recrean sus servicios Vite: solo leen el certificado al arrancar y `up -d` no toca uno que ya corre. |
-| Activar HTTPS (`Dockyard::secure()`, `dockyard secure`) | Se emite siempre (aunque ya exista) y solo entonces se guarda `https`; se reescriben el [sitio](../glosario.md#sitio) y el [override](../glosario.md#override), también si la emisión falla, así que el sitio nunca apunta a un certificado que no existe, y se recrean los servicios [Vite](../glosario.md#vite) (ver abajo). |
+| Activar HTTPS (`Dockyard::secure()`, `dockyard secure`) | Se emite siempre (aunque ya exista) y solo entonces se guarda `https`; se reescriben el [sitio](../glosario.md#sitio) y el [override](../glosario.md#override), también si la emisión falla, así que el sitio nunca apunta a un certificado que no existe, y se recrean el servicio web, si es Laravel, y los servicios [Vite](../glosario.md#vite) (ver abajo). |
 | Regenerar (`dockyard secure --regenerate`) | Si el proyecto tiene HTTPS, lo mismo que al activarlo: mkcert escribe encima del certificado, así que si falla se sigue sirviendo el anterior. Sin HTTPS, solo se borra. |
-| Desactivar (`Dockyard::unsecure()`, `dockyard secure --off`) | Se guarda `https` apagado, se reescriben el sitio y el override, y se recrea Vite. El certificado se queda en disco, sin usar. |
+| Desactivar (`Dockyard::unsecure()`, `dockyard secure --off`) | Se guarda `https` apagado, se reescriben el sitio y el override, y se recrean el servicio web, si es Laravel, y Vite. El certificado se queda en disco, sin usar. |
 | Quitar el proyecto | Se borra. |
 
-Vite se recrea (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) solo si su contenedor está corriendo: uno detenido recibe el certificado cuando arranca. En un compose generado se nombra también `dockyard-node-modules`, que `--no-deps` dejaría fuera y le da antes el volumen `node_modules` ([override](compose.md#el-override-de-dockyard), punto 6). Si Docker falla al recrearlo, es un [aviso](operaciones.md#avisos), no un fallo: el HTTPS ya está guardado y el siguiente arranque lo arregla.
+Vite se recrea (`up -d --no-deps --force-recreate`, `ViteServers::restart()`) solo si su contenedor está corriendo: uno detenido recibe el certificado cuando arranca. En un compose generado se nombra también `dockyard-node-modules`, que `--no-deps` dejaría fuera y le da antes el volumen `node_modules` ([override](compose.md#el-override-de-dockyard), punto 7). Si Docker falla al recrearlo, es un [aviso](operaciones.md#avisos), no un fallo: el HTTPS ya está guardado y el siguiente arranque lo arregla.
+
+El servicio web de un proyecto Laravel recibe `HTTPS=on` del [override](compose.md#el-override-de-dockyard) (punto 5) y solo lo lee al crearse, así que `ProjectHttps` también lo recrea si está corriendo, con `up -d --no-deps` y sin `--force-recreate`: al regenerar un certificado nada cambió para él y Compose lo deja como está. Un fallo también es un aviso.
 
 Tras emitir, el sitio se escribe con su bloque `tls` y se recarga Caddy (ver [router.md](router.md#un-sitio-por-proyecto)). El primer certificado también crea la CA: el Caddyfile gana la configuración de la CA y la recarga se convierte en un reinicio de Caddy (ver [router.md](router.md#recargar-y-sincronizar)).
 
@@ -75,7 +77,7 @@ sequenceDiagram
     M-->>D: certs/shop.pem y shop-key.pem
     D->>D: escribe el sitio con tls y el override
     D->>C: caddy reload (reinicio si la CA es nueva)
-    D->>D: recrea los servicios Vite que corren
+    D->>D: recrea el servicio web (Laravel) y los servicios Vite que corren
     D->>S: verify-cert -p ssl
     alt macOS ya confía
         S-->>D: sí: no se pide nada

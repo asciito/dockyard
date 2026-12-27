@@ -1026,6 +1026,7 @@
     "The RustFS access key needs at least 3 characters.": "La clave de acceso de RustFS necesita al menos 3 caracteres.",
     "The RustFS secret key needs at least 8 characters.": "La clave secreta de RustFS necesita al menos 8 caracteres.",
     "The Vite dev server of :name (:services) could not be restarted, so it keeps its previous certificate until the project restarts": "No se pudo reiniciar el servidor de desarrollo de Vite de :name (:services), así que conserva su certificado anterior hasta que el proyecto se reinicie",
+    "The service :service of :name could not be recreated, so it keeps writing its links with the previous scheme until the project restarts": "No se pudo volver a crear el servicio :service de :name, así que sigue escribiendo sus enlaces con el esquema anterior hasta que se reinicie el proyecto",
     "The [:service] container of :name is not running. Start it with `dockyard up`.": "El contenedor [:service] de :name no está en ejecución. Inícialo con `dockyard up`.",
     "The `dockyard.host` label of `:service` must be a single DNS label (letters, digits and hyphens), e.g. `vite`.": "La etiqueta `dockyard.host` de `:service` debe ser una sola etiqueta DNS (letras, dígitos y guiones), por ejemplo `vite`.",
     "The `dockyard.port` label of `:service` must be a port between 1 and 65535.": "La etiqueta `dockyard.port` de `:service` debe ser un puerto entre 1 y 65535.",

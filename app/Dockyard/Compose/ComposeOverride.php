@@ -26,6 +26,8 @@ use Symfony\Component\Yaml\Yaml;
  *     site's certificate through the variables laravel-vite-plugin reads
  *     (`VITE_DEV_SERVER_CERT`/`KEY`, host from `APP_URL`), so the dev server
  *     answers on https://<domain>:<port> like Herd's `detectTls`;
+ *   - for Laravel projects with HTTPS, tells the web service so (HTTPS):
+ *     requests reach it over plain http from the router;
  *   - for Laravel projects, mounts Dockyard's shell profile (the `artisan`
  *     function and colors) in each service that mounts the project folder;
  *   - with a compose file Dockyard generated, labels its named volumes
@@ -60,6 +62,13 @@ final class ComposeOverride
     private const POLLING = ['CHOKIDAR_USEPOLLING' => '1', 'CHOKIDAR_INTERVAL' => '300'];
 
     /**
+     * What a server that ends TLS itself gives PHP. With it Laravel writes
+     * its links and forms with https:// without trusting the router's
+     * headers; without it, browsers warn about them or block them.
+     */
+    private const HTTPS = ['HTTPS' => 'on'];
+
+    /**
      * The override of $report, which must come from
      * ProjectServices::configure(), so it applies the user's choices.
      *
@@ -69,8 +78,9 @@ final class ComposeOverride
      * @param  bool  $generated  whether Dockyard generated the compose file
      * @param  array{ids: string, services: non-empty-array<string, array{image: string, command: list<string>|null}>}|null  $node  the `uid:gid` of this Mac's user and the services that run with it (NodeServices::runnableAsHost())
      * @param  bool  $polls  whether the Vite services have to look for changes themselves (ContainerRuntime::reportsFileChanges())
+     * @param  bool  $https  whether the web service has to be told that its site has HTTPS
      */
-    public function render(ComposeReport $report, string $alias, ?string $upstream, array $reservedPorts, ?array $tls = null, ?array $shell = null, bool $generated = false, ?array $node = null, bool $polls = false): string
+    public function render(ComposeReport $report, string $alias, ?string $upstream, array $reservedPorts, ?array $tls = null, ?array $shell = null, bool $generated = false, ?array $node = null, bool $polls = false, bool $https = false): string
     {
         $report->assertConfigured();
         $key = $report->networkKey ?? $this->network;
@@ -127,11 +137,11 @@ final class ComposeOverride
 
         // A Vite draft has no label: it is the site itself.
         foreach ($polls ? array_unique([...$report->viteServices, ...array_keys($node['services'] ?? [])]) : [] as $service) {
-            $variables = $this->polling($report, $service);
+            $services = $this->withVariables($services, $report, $service, self::POLLING);
+        }
 
-            if ($variables !== []) {
-                $services[$service]['environment'] = ($services[$service]['environment'] ?? []) + $variables;
-            }
+        if ($https && $upstream !== null && isset($report->services[$upstream])) {
+            $services = $this->withVariables($services, $report, $upstream, self::HTTPS);
         }
 
         $override = [
@@ -183,17 +193,24 @@ final class ComposeOverride
     }
 
     /**
-     * POLLING, or nothing when the compose file already sets one of its
-     * variables: the override would win over it.
+     * $services with $variables in the environment of $service, or as they
+     * are when the compose file already sets one of them: the override would
+     * win over it.
      *
-     * @return array<string, string>
+     * @param  array<string, array<string, mixed>>  $services
+     * @param  non-empty-array<string, string>  $variables
+     * @return array<string, array<string, mixed>>
      */
-    private function polling(ComposeReport $report, string $service): array
+    private function withVariables(array $services, ComposeReport $report, string $service, array $variables): array
     {
-        $variables = (array) ($report->raw['services'][$service]['environment'] ?? []);
-        $names = array_is_list($variables) ? array_map(fn (mixed $variable) => explode('=', (string) $variable)[0], $variables) : array_keys($variables);
+        $own = (array) ($report->raw['services'][$service]['environment'] ?? []);
+        $names = array_is_list($own) ? array_map(fn (mixed $variable) => explode('=', (string) $variable)[0], $own) : array_keys($own);
 
-        return array_intersect(array_keys(self::POLLING), $names) === [] ? self::POLLING : [];
+        if (array_intersect(array_keys($variables), $names) === []) {
+            $services[$service]['environment'] = ($services[$service]['environment'] ?? []) + $variables;
+        }
+
+        return $services;
     }
 
     /**
