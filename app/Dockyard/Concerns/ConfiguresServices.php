@@ -81,8 +81,26 @@ trait ConfiguresServices
      */
     public function choosePublishedPort(string $slug, string $service, int $port, ?int $to): Project
     {
+        return $this->choosePublishedPorts($slug, $service, [[$port, $to]]);
+    }
+
+    /**
+     * choosePublishedPort() for several ports of $service, in order: when
+     * one is refused, none is saved.
+     *
+     * @param  list<array{0: int, 1: ?int}>  $choices  [port, new port or null]
+     *
+     * @throws DockyardException as choosePublishedPort()
+     */
+    public function choosePublishedPorts(string $slug, string $service, array $choices): Project
+    {
         $project = Project::findBySlugOrFail($slug);
-        $this->services->choosePort($project, $this->projectCompose->inspect($project), $service, $port, $to);
+
+        $project->getConnection()->transaction(function () use ($project, $service, $choices): void {
+            foreach ($choices as [$port, $to]) {
+                $this->services->choosePort($project, $this->projectCompose->inspect($project), $service, $port, $to);
+            }
+        });
 
         return $project;
     }
