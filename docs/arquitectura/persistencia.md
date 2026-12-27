@@ -52,6 +52,8 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
   state/_ca.lock                 candado de quien crea la CA local, para que los demás esperen
   state/_router-start.lock       candado de un proyecto que inicia el router, para que los demás esperen
   state/_settings.lock           candado de quien guarda config.json, para que los demás esperen
+  state/_share.<slug>.json       cómo se comparte un proyecto en internet, y en qué dirección
+  state/_share.<slug>.lock       candado que tiene el túnel de un proyecto compartido mientras corre, con su PID
   state/_stubs.json              la huella de cada stub tal como lo publicó Dockyard
   state/_stubs.lock              candado de quien publica los stubs, para que los demás esperen
   state/_machine-stopped         la máquina de Dockyard se detuvo a propósito
@@ -71,7 +73,10 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
   overrides/<slug>.yml           el override de Dockyard
   custom/<slug>.yml              el override del usuario
   custom/<slug>.caddy            las directivas de Caddy del usuario
+  custom/<slug>.ngrok.yml        los ajustes del usuario para el túnel de ngrok (y .cloudflared.yml)
   composes/<slug>.yml            compose generado
+  shares/<slug>/                 la pasarela de un proyecto compartido, y la configuración y el log de su túnel
+  ngrok.json                     el authtoken de ngrok que dio el usuario
   stubs/<área>/<nombre>.stub     las definiciones de los contenedores, para que el usuario las edite
   shell/laravel.sh               perfil de shell para proyectos Laravel (de resources/shell)
   colima/                        COLIMA_HOME de la máquina de Dockyard (modo administrado)
@@ -101,6 +106,7 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
 | `state/_ca.lock` | `Certificates`, mientras falta la CA | Vacío; solo cuenta el `flock` | No hace falta | [https.md](https.md#mkcert-en-el-equipo) |
 | `state/_router-start.lock` | `Router::ensureRunning()` | Vacío; solo cuenta el `flock` | No hace falta | [router.md](router.md#arrancar-y-detener) |
 | `state/_settings.lock` | `Settings`, al guardar | Vacío; solo cuenta el `flock` | No hace falta | [Leer y escribir a la vez](#leer-y-escribir-a-la-vez) |
+| `state/_share.<slug>.json` y `.lock` | `ProjectSharing::share()`, con el túnel ya abierto | Atómico; el candado, el PID del túnel, que lo tiene hasta que termina | No hace falta: se vuelve a compartir | [proyectos.md](proyectos.md#compartir-en-internet) |
 | `state/_stubs.json` y `_stubs.lock` | `Stubs::publish()`, solo si cambia | Atómico; el candado, vacío | Sí, pero un stub distinto del de la app cuenta entonces como editado | [Los stubs publicados](#los-stubs-publicados) |
 | `state/_machine-stopped` | `ManagedColima::stop()`; la borran `start`, `create` y `delete` | Vacío | No hace falta | [entorno-de-contenedores.md](entorno-de-contenedores.md#qué-se-puede-hacer-con-ella) |
 | `logs/*.log` | `Operations` y el `>>` del shell | Añadiendo al final | No hace falta | [operaciones.md](operaciones.md#el-log) |
@@ -110,8 +116,10 @@ Todos los procesos ven el mismo home: el script `dockyard` exporta el `DOCKYARD_
 | `router/certs/` | El [mkcert](../glosario.md#mkcert) del Mac (no corre en un contenedor), lanzado por `Certificates` | Con los permisos que pone mkcert | Los de los proyectos, sí (`secure --regenerate`); la CA no: una nueva hay que volver a confiarla | [https.md](https.md) |
 | `router/thumbnails/<slug>.jpg` | `Router::snapshots()` | Atómico | Sí, con `snapshot` | [miniaturas.md](miniaturas.md#la-captura) |
 | `overrides/<slug>.yml` | `Dockyard`, cada vez que publica el proyecto (registrar, actualizar, iniciar, HTTPS) | Atómico | Sí, al iniciar el proyecto | [compose.md](compose.md#el-override-de-dockyard) |
-| `custom/<slug>.yml`, `custom/<slug>.caddy` | El usuario, en su editor. Dockyard solo los crea con una plantilla si faltan, los mueve al renombrar y los borra al quitar el proyecto | — | No | [compose.md](compose.md#override-personalizado), [router.md](router.md#directivas-personalizadas) |
+| `custom/<slug>.yml`, `custom/<slug>.caddy`, `custom/<slug>.ngrok.yml`, `custom/<slug>.cloudflared.yml` | El usuario, en su editor. Dockyard solo los crea con una plantilla si faltan, los mueve al renombrar y los borra al quitar el proyecto | — | No | [compose.md](compose.md#override-personalizado), [router.md](router.md#directivas-personalizadas) |
 | `composes/<slug>.yml` | `Dockyard`, al registrar una carpeta sin compose y al guardar desde la pestaña Compose, después de validar el YAML | Atómico | No: el usuario lo puede haber editado | [compose.md](compose.md#compose-generado) |
+| `shares/<slug>/` | `ShareGateway` y `Tunnel`, al compartir; se borra al dejar de hacerlo | Atómico, `0600` | Sí, al volver a compartir | [proyectos.md](proyectos.md#compartir-en-internet) |
+| `ngrok.json` | `NgrokToken::save()`, desde el diálogo de compartir y `dockyard share login` | Atómico, `0600` | No: se vuelve a pedir | [seguridad.md](../manual/seguridad.md#un-proyecto-compartido-es-público) |
 | `stubs/` | `Stubs::publish()`, los que faltan y los que cambiaron sin que el usuario los editara; el usuario, en su editor | Atómico | Los originales, sí; los editados, no | [Los stubs publicados](#los-stubs-publicados) |
 | `shell/laravel.sh` | `Dockyard`, solo si cambia | En el mismo archivo, `0644` | Sí, al publicar un proyecto Laravel | [compose.md](compose.md#el-override-de-dockyard) |
 | `colima/` | Colima y Lima, lanzados por `ManagedColima` | Lo deciden ellos | No: la máquina tiene dentro los contenedores, las imágenes y los volúmenes; solo se borra eliminándola | [entorno-de-contenedores.md](entorno-de-contenedores.md#modo-administrado) |
@@ -490,7 +498,7 @@ Nada se guarda en memoria entre peticiones: cada render vuelve a leer el registr
 
 ## Qué se borra y cuándo
 
-- **Quitar un proyecto** (`Dockyard::unlink()`) borra su fila y, con ella, las de sus servicios; además, su sitio, su [copia aplicada](../glosario.md#copia-aplicada) y sus directivas, su override, su [override personalizado](../glosario.md#override-personalizado), su compose generado, sus certificados, su miniatura y su candado, y el estado y el log de sus operaciones y de las de su miniatura. Lo mismo desde la app que desde el CLI: en el home solo quedan los archivos de los candados de sus operaciones, que otro proceso puede tener tomados (ver [operaciones.md](operaciones.md#el-candado)). Los volúmenes y las imágenes de Docker solo se borran si Dockyard generó su compose (ver [proyectos.md](proyectos.md#quitar)).
+- **Quitar un proyecto** (`Dockyard::unlink()`) borra su fila y, con ella, las de sus servicios; además, su sitio, su [copia aplicada](../glosario.md#copia-aplicada) y sus directivas, su override, su [override personalizado](../glosario.md#override-personalizado), su compose generado, sus certificados, su miniatura y su candado, y el estado y el log de sus operaciones y de las de su miniatura; si estaba compartido, deja de estarlo. Lo mismo desde la app que desde el CLI: en el home solo quedan los archivos de los candados de sus operaciones, que otro proceso puede tener tomados (ver [operaciones.md](operaciones.md#el-candado)). Los volúmenes y las imágenes de Docker solo se borran si Dockyard generó su compose (ver [proyectos.md](proyectos.md#quitar)).
 - **Renombrar** borra lo del slug viejo, también el estado y el log de sus operaciones, y mueve el override personalizado, las directivas, el compose generado y la miniatura al nuevo.
 - **Eliminar un complemento** borra su fila de la base, su compose, su sitio y el estado y el log de su operación; su volumen de datos solo con «Borrar también los datos» (`--purge`).
 - **Una base ilegible** nunca se borra: al recuperar el registro se aparta con la fecha en el nombre (ver [Una base que no se puede leer](#una-base-que-no-se-puede-leer)). Tampoco un JSON dañado, que se aparta como `<archivo>.damaged` sin pisar uno apartado antes.

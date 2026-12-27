@@ -81,6 +81,7 @@ How it works inside: [architecture/cli.md](../architecture/cli.md).
 | `dockyard config {action=list} {key?} {value?} --json` | Shows or changes the settings: `list`, `get <key>` or `set <key> <value>`. |
 | `dockyard doctor --json` | Checks whether your Mac has what Dockyard needs, without changing anything. |
 | `dockyard tool {tool?} {args?*}` | Runs a [tool](#tools) in a container that is removed when it ends, in the current folder: `composer`, `node`, `npm`, `npx` or one the project defines. Without a tool, lists them. |
+| `dockyard share {action=start} {slug?} --service= --provider= --json` | [Shares on the internet](projects.md#share-on-the-internet) a running project through Cloudflare Tunnel or ngrok (`start`), stops sharing it (`stop`), shows its address (`status`) or saves the authtoken of your ngrok account (`login`). |
 <!-- commands:end -->
 
 Arguments go in braces: with `?`, optional; with `*`, it accepts several; with `=`, its default value. Options with `=` take a value (`--name=shop`).

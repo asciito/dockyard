@@ -98,7 +98,7 @@ Click a project in the list to open its view. The header shows its state, whethe
 
 | Tab | What it has |
 |---|---|
-| **Overview** | The containers, their state and the buttons to start, restart or stop each service; “Routing”, with the display name, the web service and the container port; “Preview”, with the thumbnail; HTTPS and its certificate; “Start when Dockyard opens”; “Project”, with the compose file, which files gave it away and when it was added, and buttons to open the folder in Finder, in the editor or in the terminal; “Domain” and “Remove project”. |
+| **Overview** | The containers, their state and the buttons to start, restart or stop each service; “Routing”, with the display name, the web service and the container port; “Preview”, with the thumbnail; [“Share on the internet”](#share-on-the-internet); HTTPS and its certificate; “Start when Dockyard opens”; “Project”, with the compose file, which files gave it away and when it was added, and buttons to open the folder in Finder, in the editor or in the terminal; “Domain” and “Remove project”. |
 | **Services** | Each service of the compose file, with its address, its port and who decided each thing (“Source”), and “Configure” to change it. If there are port clashes, the “Host ports” card. |
 | **Compose** | The validation of the compose file, Dockyard's override, your custom override and, if it is generated, the compose file to edit it. |
 | **Logs** | The last 300 lines of the containers, live while the tab is open. |
@@ -192,6 +192,44 @@ What you choose in the app wins over everything else. “Back to the compose fil
 If a service you configured disappears from the compose file, Dockyard keeps what you chose in case it comes back and marks it with “No longer in the compose file”; “Forget” deletes it.
 
 To write these choices down in the compose file, so the whole team has them when cloning, there are the [`dockyard.*` labels](customization.md#dockyard-labels).
+
+## Share on the internet
+
+Gives the project a public address where all of it works: the site, its Vite styles and scripts with hot reload, and the services with a subdomain, all at the same address. Databases, Redis or queues are not shared, and don't need to be: the services reach them inside Docker.
+
+![Dialog that shares the shop project: the services to share and who opens the tunnel.](../images/project-share.png)
+
+1. **“Services to share”.** The web service always; the others, the ones you tick. One address has room for a single Vite server.
+2. **“Tunnel”.** Who gives the public address (see the table). It only shows with both installed; with one, that one is used.
+3. **“Open in the editor”.** This project's [tunnel settings](customization.md#tunnel-settings), if you need any.
+
+With the project running, click “Share…” in the “Share on the internet” card of the **Overview** tab. Once the tunnel is open, the card shows the address to copy or open, and “Stop sharing”.
+
+In the terminal, from the project's folder:
+
+```bash
+dockyard share                 # asks which services and which tunnel
+dockyard share --service=web --service=vite --provider=ngrok
+dockyard share status          # the address
+dockyard share stop
+dockyard share login           # saves the ngrok authtoken
+```
+
+| | Cloudflare Tunnel | ngrok |
+|---|---|---|
+| Account | Not needed | Yes; it asks for its authtoken the first time |
+| Address | A new one each time | A new one each time, or the fixed one of your account that you set in the [tunnel settings](customization.md#tunnel-settings) |
+| Limits of the free plan | 200 requests at once, no Server-Sent Events | 1 GB and 20,000 requests a month, and a warning page on the first visit |
+
+Which tunnels are on your Mac is decided in the [Share](first-run.md#share) step of the assistant, which installs them with Homebrew. Without any, the card offers “Choose a tunnel…”, which opens it. If you already use ngrok on this Mac, it takes the authtoken from ngrok's configuration, without changing it.
+
+**Anyone with the address can enter**, and the project runs in development mode: it shows its errors in detail. Stop sharing it when you finish. It also stops being shared when you stop it, remove it, change its domain or its HTTPS, and with the teardown; restarting it keeps it shared. If you change its services or ports, share it again.
+
+What doesn't reach the public address:
+
+- A subdomain the app uses and no service has in Dockyard, such as `app.shop.localhost` in an app with several domains of its own.
+- The files the app links in an add-on's console or S3.
+- A service the page calls by its host port (`localhost:8080`): [give it a subdomain](#give-another-service-a-subdomain).
 
 ## Two projects with the same port
 

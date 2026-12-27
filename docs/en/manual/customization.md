@@ -8,6 +8,7 @@ How to adjust what Dockyard does with a [project](../glossary.md#proyecto) beyon
 | Extra services or changing the template's, shared with the team | [Project override](#project-override), `compose.dockyard.yml` in your folder |
 | Variables, volumes or extra services, only on your Mac | [Custom override](#custom-override), `~/.dockyard/custom/<slug>.yml` |
 | Headers, compression, authentication, routes of the site | [Caddy directives](#caddy-directives), `~/.dockyard/custom/<slug>.caddy` |
+| An address of your own, a password or other options of the tunnel when sharing the project | [Tunnel settings](#tunnel-settings), `~/.dockyard/custom/<slug>.ngrok.yml` or `<slug>.cloudflared.yml` |
 | The compose file of a project that didn't have one | [The generated compose file](#the-generated-compose-file), in the Compose tab |
 | The image or the configuration of the add-ons, the router or the thumbnails, in all of Dockyard | [The container definitions](#the-container-definitions), in `~/.dockyard/stubs` |
 
@@ -219,6 +220,35 @@ If you add a Laravel, WordPress or Vite folder without a compose file, Dockyard 
 **Editing it.** In the Compose tab, “Generated compose file” card, edit the text and click “Save compose file” (“Discard changes” leaves it as it was). Dockyard checks that it is valid YAML, registers the project again with the service and port its labels mark, and asks you to restart it to apply it. Only generated compose files are edited from the app; a folder's is edited in the folder.
 
 **Its data belongs to Dockyard.** When you remove a project with a generated compose file, its volumes are deleted too (see [Remove a project](projects.md#remove-a-project)). Adding the folder again keeps the generated compose file, with whatever you changed in it.
+
+## Tunnel settings
+
+What a project needs from ngrok or Cloudflare Tunnel when you [share it on the internet](projects.md#share-on-the-internet), without changing it for the others. It is optional: without these files, sharing works the same.
+
+Each tunnel has its own per project: `~/.dockyard/custom/<slug>.ngrok.yml` and `~/.dockyard/custom/<slug>.cloudflared.yml`. To create it, in the “Share…” dialog, with the tunnel chosen, click “Open in the editor”: Dockyard creates it the first time with a commented template. After that it never writes it again. You can also create it yourself.
+
+The ngrok one uses the format of its [configuration file](https://ngrok.com/docs/agent/config/v3). For example, an address of your account and a password to enter:
+
+```yaml
+endpoints:
+  - url: https://example.ngrok.app
+    traffic_policy:
+      on_http_request:
+        - actions:
+            - type: basic-auth
+              config:
+                credentials:
+                  - "user:password"
+```
+
+Which options you can use depends on your ngrok plan. With `agent.authtoken`, the project uses another account.
+
+The Cloudflare one takes the options of `cloudflared tunnel` without the dashes, such as `protocol: http2` for a network that blocks QUIC.
+
+- **They apply when sharing.** If the project is already shared, stop sharing it and share it again.
+- **What Dockyard decides can't be changed:** the endpoint's name, where it leads and ngrok's log; and in Cloudflare, `url` and `loglevel`. If the file tries to or isn't valid, Dockyard says so and shares nothing.
+- **A single endpoint per project.** All its services go out through that address.
+- **Cloudflare, without a domain of your own.** Dockyard only opens quick tunnels, without an account: `tunnel`, `hostname` and `ingress` are not allowed. For an address of your own, use ngrok.
 
 ## The container definitions
 

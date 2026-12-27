@@ -93,6 +93,19 @@ final readonly class OperationRequest
     }
 
     /**
+     * The command that shares $services of the project $slug on the internet
+     * through $provider. It works on the project, so it is an operation of
+     * its key.
+     *
+     * @param  list<string>  $services
+     * @return non-empty-list<string>
+     */
+    public static function shareCommand(string $slug, string $provider, array $services): array
+    {
+        return ['dockyard:share', "--provider={$provider}", ...array_map(fn (string $service) => "--service={$service}", $services), '--', 'start', $slug];
+    }
+
+    /**
      * The command that starts, stops, restarts, removes or resets the
      * add-on $key; applying changes to it restarts it.
      *

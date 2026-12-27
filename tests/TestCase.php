@@ -18,6 +18,7 @@ use Tests\Concerns\InteractsWithNativeApp;
 use Tests\Concerns\InteractsWithOperations;
 use Tests\Concerns\InteractsWithRegistry;
 use Tests\Concerns\LinksProjects;
+use Tests\Concerns\SharesProjects;
 use Tests\Concerns\SimulatesHost;
 
 /**
@@ -37,6 +38,7 @@ abstract class TestCase extends BaseTestCase
     use InteractsWithOperations;
     use InteractsWithRegistry;
     use LinksProjects;
+    use SharesProjects;
     use SimulatesHost;
 
     protected string $home;
@@ -84,6 +86,7 @@ abstract class TestCase extends BaseTestCase
             'dockyard.machine.colima_binary' => $this->colimaBinary,
             'dockyard.mkcert_binary' => $root.'/bin/mkcert',
             'dockyard.homebrew.prefix' => $this->homebrewPrefix,
+            'dockyard.tunnels' => ['search_paths' => [$this->homebrewPrefix.'/bin'], 'ngrok_config' => $root.'/user/ngrok.yml'],
             'dockyard.application_paths' => [$root.'/Applications'],
             'database.connections.dockyard.database' => ':memory:',
             // The setup assistant was completed: only its own tests start a fresh installation.

@@ -53,7 +53,7 @@ El panel es la app que se ve en las ventanas de Dockyard. Escucha en un puerto d
 
 ### Lo que la ventana puede abrir
 
-- Las acciones de la ventana reciben un nombre de proyecto o de complemento, nunca una dirección: la dirección se arma en la app. Dockyard solo abre por su cuenta direcciones `http` o `https` de `localhost` y `*.localhost`, y las páginas de descarga de los clientes de base de datos, que son direcciones `https` fijas.
+- Las acciones de la ventana reciben un nombre de proyecto o de complemento, nunca una dirección: la dirección se arma en la app. Dockyard solo abre por su cuenta direcciones `http` o `https` de `localhost` y `*.localhost`, y las páginas de descarga de los clientes de base de datos y del authtoken de ngrok, que son direcciones `https` fijas; y la dirección pública de un proyecto compartido, que lee de su propio estado.
 - El editor, la terminal y el cliente de base de datos salen de una lista cerrada (ver [Aplicaciones](ajustes.md#aplicaciones)). Un valor fuera de la lista vuelve al predeterminado.
 - Los valores que llegan al JavaScript de la página se escapan siempre, para que un nombre o un compose no puedan inyectar código.
 - El código que la app muestra resaltado (composes, configuración) se colorea en tu Mac con [Phiki](../glosario.md#phiki): nada sale del equipo.
@@ -109,6 +109,12 @@ Son riesgos conocidos y aceptados. Se documentan para que nadie los descubra por
 ### La red compartida es plana
 
 Todos los contenedores conectados a la [red compartida](../glosario.md#red-compartida) `dockyard` se ven entre sí: el servicio web de cada proyecto, los complementos y el router. Un contenedor de un proyecto puede conectarse a la base de datos de otro proyecto si conoce sus credenciales, y al servicio web de otro proyecto sin pasar por el router. Es lo que permite compartir complementos entre proyectos. Si un proyecto no es de confianza, no lo registres mientras haya datos delicados en los complementos.
+
+### Un proyecto compartido es público
+
+Mientras [compartes un proyecto](proyectos.md#compartir-en-internet), cualquiera con su dirección entra en él, sin contraseña de Dockyard, y ve lo que enseña en modo de desarrollo: páginas de error con código y variables. El tráfico pasa por Cloudflare o ngrok, que lo ven descifrado. La pasarela solo deja pasar el sitio, los subdominios que elegiste y las rutas propias de Vite; niega las que leen archivos de fuera del proyecto (`/@fs/`). No abre el panel, ni los complementos, ni otros proyectos.
+
+El authtoken de ngrok se guarda en `~/.dockyard/ngrok.json` y, mientras compartes, en la configuración del túnel, los dos con permisos `0600`.
 
 ### Mailpit no tiene autenticación
 

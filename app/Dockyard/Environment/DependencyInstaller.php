@@ -40,11 +40,13 @@ class DependencyInstaller
      * given), or started when it exists and is stopped. When Colima is
      * installed with Homebrew and does not say how the machine is, there is
      * no machine step: it may exist, and creating it could end up deleting
-     * it.
+     * it. $tunnels, the programs the user wants for sharing projects, go
+     * last: they are optional, so one that fails leaves the rest done.
      *
+     * @param  list<string>  $tunnels
      * @return list<InstallStep>
      */
-    public function plan(RuntimeMode $mode, ?Resources $resources = null): array
+    public function plan(RuntimeMode $mode, ?Resources $resources = null, array $tunnels = []): array
     {
         $steps = [];
 
@@ -77,7 +79,7 @@ class DependencyInstaller
             };
         }
 
-        return $steps;
+        return $tunnels === [] ? $steps : [...$steps, InstallStep::installFormulae($tunnels)];
     }
 
     /**

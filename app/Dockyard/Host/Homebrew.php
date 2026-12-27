@@ -37,8 +37,11 @@ class Homebrew
     /** What issues the certificates, and certutil, with which Firefox trusts the CA. */
     public const CERTIFICATE_FORMULAE = ['mkcert', 'nss'];
 
-    /** The formulae Dockyard installs: the tools of its machine and mkcert. */
-    public const FORMULAE = [...self::MACHINE_FORMULAE, ...self::CERTIFICATE_FORMULAE];
+    /** The tunnels that share a project on the internet. ngrok is a cask, which brew installs and updates by name like a formula. */
+    public const TUNNEL_FORMULAE = ['cloudflared', 'ngrok'];
+
+    /** The formulae Dockyard installs: the tools of its machine, mkcert and the tunnels. */
+    public const FORMULAE = [...self::MACHINE_FORMULAE, ...self::CERTIFICATE_FORMULAE, ...self::TUNNEL_FORMULAE];
 
     /** The package each Homebrew release publishes. */
     private const PACKAGE = 'Homebrew.pkg';
@@ -77,7 +80,8 @@ class Homebrew
     {
         self::assertKnown([$formula]);
 
-        return $this->isInstalled() && is_dir("{$this->prefix}/Cellar/{$formula}");
+        return $this->isInstalled()
+            && (is_dir("{$this->prefix}/Cellar/{$formula}") || is_dir("{$this->prefix}/Caskroom/{$formula}"));
     }
 
     /**

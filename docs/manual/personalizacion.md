@@ -8,6 +8,7 @@ Cómo ajustar lo que Dockyard hace con un [proyecto](../glosario.md#proyecto) m�
 | Servicios extra o cambiar los de la plantilla, compartido con el equipo | [Override del proyecto](#override-del-proyecto), `compose.dockyard.yml` en tu carpeta |
 | Variables, volúmenes o servicios extra, solo en tu Mac | [Override personalizado](#override-personalizado), `~/.dockyard/custom/<slug>.yml` |
 | Cabeceras, compresión, autenticación, rutas del sitio | [Directivas de Caddy](#directivas-de-caddy), `~/.dockyard/custom/<slug>.caddy` |
+| Dirección propia, contraseña u otras opciones del túnel al compartir el proyecto | [Ajustes del túnel](#ajustes-del-túnel), `~/.dockyard/custom/<slug>.ngrok.yml` o `<slug>.cloudflared.yml` |
 | El compose de un proyecto que no tenía | [El compose generado](#el-compose-generado), en la pestaña Compose |
 | La imagen o la configuración de los complementos, del router o de las miniaturas, en todo Dockyard | [Las definiciones de los contenedores](#las-definiciones-de-los-contenedores), en `~/.dockyard/stubs` |
 
@@ -219,6 +220,35 @@ Si agregas una carpeta Laravel, WordPress o Vite sin compose, Dockyard genera un
 **Editarlo.** En la pestaña Compose, tarjeta «Compose generado», edita el texto y pulsa «Guardar compose» («Descartar cambios» lo deja como estaba). Dockyard comprueba que es YAML válido, vuelve a registrar el proyecto con el servicio y el puerto que marcan sus etiquetas y te pide reiniciarlo para aplicarlo. Solo los composes generados se editan desde la app; el de una carpeta se edita en la carpeta.
 
 **Sus datos son de Dockyard.** Al quitar un proyecto con compose generado se borran también sus volúmenes (ver [Quitar un proyecto](proyectos.md#quitar-un-proyecto)). Volver a agregar la carpeta conserva el compose generado, con lo que le hayas cambiado.
+
+## Ajustes del túnel
+
+Lo que un proyecto necesita de ngrok o de Cloudflare Tunnel cuando lo [compartes en internet](proyectos.md#compartir-en-internet), sin cambiarlo para los demás. Es opcional: sin estos archivos, compartir funciona igual.
+
+Cada túnel tiene el suyo por proyecto: `~/.dockyard/custom/<slug>.ngrok.yml` y `~/.dockyard/custom/<slug>.cloudflared.yml`. Para crearlo, en el diálogo «Compartir…», con el túnel elegido, pulsa «Abrir en el editor»: Dockyard lo crea la primera vez con una plantilla comentada. Después nunca lo vuelve a escribir. También puedes crearlo tú.
+
+El de ngrok usa el formato de su [archivo de configuración](https://ngrok.com/docs/agent/config/v3). Por ejemplo, una dirección de tu cuenta y una contraseña para entrar:
+
+```yaml
+endpoints:
+  - url: https://example.ngrok.app
+    traffic_policy:
+      on_http_request:
+        - actions:
+            - type: basic-auth
+              config:
+                credentials:
+                  - "usuario:contraseña"
+```
+
+Qué opciones puedes usar depende de tu plan de ngrok. Con `agent.authtoken`, el proyecto usa otra cuenta.
+
+El de Cloudflare lleva las opciones de `cloudflared tunnel` sin los guiones, como `protocol: http2` para una red que bloquea QUIC.
+
+- **Se aplican al compartir.** Si el proyecto ya está compartido, deja de compartirlo y vuelve a compartirlo.
+- **Lo que decide Dockyard no se puede cambiar:** el nombre del endpoint, a dónde lleva y el log de ngrok; y en Cloudflare, `url` y `loglevel`. Si el archivo lo intenta o no es válido, Dockyard lo dice y no comparte nada.
+- **Un solo endpoint por proyecto.** Todos sus servicios salen por esa dirección.
+- **Cloudflare, sin dominio propio.** Dockyard solo abre túneles rápidos, sin cuenta: `tunnel`, `hostname` e `ingress` no se admiten. Para una dirección propia, usa ngrok.
 
 ## Las definiciones de los contenedores
 

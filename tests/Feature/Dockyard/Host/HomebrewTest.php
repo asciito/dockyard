@@ -218,3 +218,11 @@ test('installing homebrew when it is there does nothing', function () {
 
     Http::assertNothingSent();
 });
+
+test('a cask such as ngrok is installed when homebrew has it in its caskroom', function () {
+    installHomebrew($this->homebrewPrefix);
+    File::ensureDirectoryExists("{$this->homebrewPrefix}/Caskroom/ngrok");
+
+    expect(app(Homebrew::class)->has('ngrok'))->toBeTrue()
+        ->and(app(Homebrew::class)->has('cloudflared'))->toBeFalse();
+});

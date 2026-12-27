@@ -264,13 +264,14 @@ La pantalla que aparece la primera vez que se abre Dockyard ([asistente](../glos
 │ ● ● ●   Dockyard                                                     │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│   PASO 2 DE 4          ¿Qué Docker usa Dockyard?            (h1)     │
+│   PASO 2 DE 5          ¿Qué Docker usa Dockyard?            (h1)     │
 │   (✓) Docker           Dockyard encontró Docker en este Mac… (muted) │
 │   ┌──────────────┐                                                   │
 │   │(2) Recursos  │     [ contenido del paso ]                        │
 │   └──────────────┘                                                   │
-│   (3) Instalar                                                       │
-│   (4) Comprobaciones   [Atrás]                     [Continuar]       │
+│   (3) Compartir                                                      │
+│   (4) Instalar                                                       │
+│   (5) Comprobaciones   [Atrás]                     [Continuar]       │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -279,13 +280,14 @@ La pantalla que aparece la primera vez que se abre Dockyard ([asistente](../glos
 - **Columna del paso:** de ancho `panel-md`, con `space-6` entre bloques: el título del paso como único `h1` (`heading` `level` 1, tamaño `title`) y su explicación en `text` `muted`, y debajo su contenido.
 - **Acciones** al pie, en una fila: la de volver a la izquierda (`ghost`), la de seguir a la derecha (`primary`). La de seguir está desactivada mientras falta una respuesta. Volver nunca deshace nada: solo cambia de paso.
 - **Al cambiar de paso** el foco va al `h1` del paso nuevo, como al cambiar de vista. Lo ya respondido se conserva al volver atrás (3.3.7 de [accesibilidad](accesibilidad.md)).
-- **Pasos**, en orden: Bienvenida, Docker, Recursos (solo con la máquina de Dockyard), Instalar y Comprobaciones. La bienvenida no lleva `stepper`: es un `empty-state` (`sparkles`, `h1`) centrado en la ventana, en horizontal y en vertical, con «Empezar». Si no falta nada, Instalar queda en el `stepper` como «Omitido» y el asistente pasa a las comprobaciones.
+- **Pasos**, en orden: Bienvenida, Docker, Recursos (solo con la máquina de Dockyard), Compartir, Instalar y Comprobaciones. La bienvenida no lleva `stepper`: es un `empty-state` (`sparkles`, `h1`) centrado en la ventana, en horizontal y en vertical, con «Empezar». Si no falta nada, Instalar queda en el `stepper` como «Omitido» y el asistente pasa a las comprobaciones.
 
 | Paso | Título | Explicación |
 |---|---|---|
 | Bienvenida | «Te damos la bienvenida a Dockyard» | «Dockyard comprueba que este Mac tiene lo que necesita e instala lo que falte. No tienes que abrir una terminal.» Acción: «Empezar» |
 | Docker | «¿Qué Docker usa Dockyard?» | Según lo que encontró (ver [elegir el modo](#elegir-el-modo)). |
 | Recursos | «Recursos de la máquina» | «La máquina todavía no existe: elige con qué se crea. Después se cambian en Ajustes.» |
+| Compartir | «¿Vas a compartir proyectos en internet?» | «Elige qué instala Dockyard para dar a un proyecto una dirección pública. Es opcional, y puedes volver a este paso desde Ajustes.» Un `fieldset` «Túneles» con un `checkbox` por túnel; el que ya está instalado, marcado y desactivado. |
 | Instalar | «Falta algo» | «Dockyard puede instalarlo con Homebrew.» |
 | Comprobaciones | «Casi listo» | «Lo que queda no impide usar Dockyard: puedes resolverlo ahora o después, en Ajustes.» Acción: «Terminar» |
 
@@ -316,7 +318,7 @@ El paso Docker. Un `radio.group` `variant="cards"` con la leyenda «Docker que u
 | Un Mac que no llega al mínimo de la máquina | Solo «Usar mi Docker» | Esa | Un `callout` `info` con el motivo («Este Mac no puede usar la máquina de Dockyard: necesita al menos…»). |
 
 - **Dos motores.** Si hay un Docker del usuario y se elige la máquina de Dockyard, un `callout` `warning` lo dice antes de seguir: «Tendrás dos Docker a la vez: cada uno ocupa su memoria, y si el tuyo usa los puertos 80 o 443, el router no podrá usarlos.»
-- **Acciones:** «Atrás» y «Continuar», desactivada sin opción elegida. Con la máquina de Dockyard, «Continuar» lleva a los recursos; con el Docker del usuario, a instalar lo que falte o a las comprobaciones.
+- **Acciones:** «Atrás» y «Continuar», desactivada sin opción elegida. Con la máquina de Dockyard, «Continuar» lleva a los recursos; con el Docker del usuario, a Compartir.
 
 ### Recursos de la máquina
 

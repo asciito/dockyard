@@ -98,7 +98,7 @@ Pulsa un proyecto en la lista para abrir su vista. La cabecera muestra su estado
 
 | Pestaña | Qué tiene |
 |---|---|
-| **General** | Los contenedores, su estado y los botones para iniciar, reiniciar o detener cada servicio; «Enrutamiento», con el nombre visible, el servicio web y el puerto del contenedor; «Vista previa», con la miniatura; HTTPS y su certificado; «Iniciar al abrir Dockyard»; «Proyecto», con el compose, qué archivos lo delataron y cuándo se agregó, y botones para abrir la carpeta en Finder, en el editor o en la terminal; «Dominio» y «Quitar proyecto». |
+| **General** | Los contenedores, su estado y los botones para iniciar, reiniciar o detener cada servicio; «Enrutamiento», con el nombre visible, el servicio web y el puerto del contenedor; «Vista previa», con la miniatura; [«Compartir en internet»](#compartir-en-internet); HTTPS y su certificado; «Iniciar al abrir Dockyard»; «Proyecto», con el compose, qué archivos lo delataron y cuándo se agregó, y botones para abrir la carpeta en Finder, en el editor o en la terminal; «Dominio» y «Quitar proyecto». |
 | **Servicios** | Cada servicio del compose, con su dirección, su puerto y quién decidió cada cosa («Origen»), y «Configurar» para cambiarlo. Si hay choques de puertos, la tarjeta «Puertos del equipo». |
 | **Compose** | La validación del compose, el override de Dockyard, tu override personalizado y, si es generado, el compose para editarlo. |
 | **Logs** | Las últimas 300 líneas de los contenedores, en vivo mientras la pestaña está abierta. |
@@ -192,6 +192,44 @@ Lo que eliges en la app gana a todo lo demás. «Volver a lo del compose», en e
 Si un servicio que configuraste desaparece del compose, Dockyard guarda lo que elegiste por si vuelve y lo marca con «Ya no está en el compose»; «Olvidar» lo borra.
 
 Para dejar estas elecciones escritas en el compose, de modo que todo el equipo las tenga al clonar, están las [etiquetas `dockyard.*`](personalizacion.md#etiquetas-dockyard).
+
+## Compartir en internet
+
+Da al proyecto una dirección pública por la que se usa completo: el sitio, sus estilos y scripts de Vite con la recarga en caliente y los servicios con subdominio, todo en la misma dirección. Las bases de datos, Redis o las colas no se comparten ni hace falta: los servicios llegan a ellas dentro de Docker.
+
+![Diálogo para compartir el proyecto shop: los servicios que se comparten y quién abre el túnel.](../imagenes/project-share.png)
+
+1. **«Servicios que se comparten».** El servicio web siempre; los demás, los que marques. En una dirección cabe un solo servidor de Vite.
+2. **«Túnel».** Quién da la dirección pública (ver la tabla). Solo sale con los dos instalados; con uno, se usa ese.
+3. **«Abrir en el editor».** Los [ajustes del túnel](personalizacion.md#ajustes-del-túnel) de este proyecto, si necesitas alguno.
+
+Con el proyecto en marcha, pulsa «Compartir…» en la tarjeta «Compartir en internet» de la pestaña **General**. Cuando el túnel está abierto, la tarjeta muestra la dirección para copiarla o abrirla, y «Dejar de compartir».
+
+En la terminal, desde la carpeta del proyecto:
+
+```bash
+dockyard share                 # pregunta qué servicios y qué túnel
+dockyard share --service=web --service=vite --provider=ngrok
+dockyard share status          # la dirección
+dockyard share stop
+dockyard share login           # guarda el authtoken de ngrok
+```
+
+| | Cloudflare Tunnel | ngrok |
+|---|---|---|
+| Cuenta | No hace falta | Sí; pide su authtoken la primera vez |
+| Dirección | Una nueva cada vez | Una nueva cada vez, o la fija de tu cuenta que pongas en los [ajustes del túnel](personalizacion.md#ajustes-del-túnel) |
+| Límites del plan gratuito | 200 peticiones a la vez, sin Server-Sent Events | 1 GB y 20 000 peticiones al mes, y una página de aviso en la primera visita |
+
+Qué túneles hay en tu Mac se decide en el paso [Compartir](primer-uso.md#compartir) del asistente, que los instala con Homebrew. Sin ninguno, la tarjeta ofrece «Elegir un túnel…», que lo abre. Si ya usas ngrok en este Mac, toma su authtoken de la configuración de ngrok, sin cambiarla.
+
+**Cualquiera con la dirección puede entrar**, y el proyecto corre en modo de desarrollo: enseña sus errores en detalle. Deja de compartirlo al terminar. También deja de estar compartido al detenerlo, quitarlo, cambiar su dominio o su HTTPS, y con el teardown; reiniciarlo lo mantiene. Si cambias sus servicios o sus puertos, vuelve a compartirlo.
+
+Lo que no llega a la dirección pública:
+
+- Un subdominio que la app usa y que ningún servicio tiene en Dockyard, como `app.shop.localhost` en una app con varios dominios propios.
+- Los archivos que la app enlaza en la consola o el S3 de un complemento.
+- Un servicio al que la página llama por su puerto del equipo (`localhost:8080`): [dale un subdominio](#dar-subdominio-a-otro-servicio).
 
 ## Dos proyectos con el mismo puerto
 

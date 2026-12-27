@@ -5,6 +5,9 @@ namespace App\Dockyard\Projects;
 use App\Dockyard\Certificates\Certificates;
 use App\Dockyard\Certificates\LocalCa;
 use App\Dockyard\Exceptions\DockyardException;
+use App\Dockyard\Sharing\ProjectSharing;
+use App\Dockyard\Support\Message;
+use App\Dockyard\Support\Warnings;
 use App\Models\Project;
 
 /**
@@ -18,6 +21,8 @@ final class ProjectHttps
         private readonly Certificates $certificates,
         private readonly LocalCa $ca,
         private readonly ViteServers $vite,
+        private readonly ProjectSharing $sharing,
+        private readonly Warnings $warnings,
     ) {}
 
     /**
@@ -47,6 +52,7 @@ final class ProjectHttps
         try {
             $this->certificates->issue($project, $output);
             $issued = true;
+            $this->endShare($project, https: true);
             $project->update(['https' => true]);
         } finally {
             $this->publisher->publish($project, certificateIssued: $issued);
@@ -66,6 +72,7 @@ final class ProjectHttps
     public function unsecure(string $slug): Project
     {
         $project = Project::findBySlugOrFail($slug);
+        $this->endShare($project, https: false);
         $project->update(['https' => false]);
         $this->publisher->publish($project);
         $this->vite->restart($project);
@@ -91,5 +98,19 @@ final class ProjectHttps
         $this->certificates->delete($slug);
 
         return $project;
+    }
+
+    /**
+     * Stop sharing the project when its scheme is about to change: the
+     * gateway of a share reaches the site on the one it started with.
+     */
+    private function endShare(Project $project, bool $https): void
+    {
+        if ($project->https === $https || $this->sharing->current($project->slug) === null) {
+            return;
+        }
+
+        $this->sharing->stop($project->slug);
+        $this->warnings->add(new Message(':name is not shared any more, because its HTTPS changed. Share it again.', ['name' => $project->name]));
     }
 }

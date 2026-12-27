@@ -15,6 +15,7 @@ use App\Dockyard\Exceptions\InvalidComposeException;
 use App\Dockyard\Host\Host;
 use App\Dockyard\Router\Router;
 use App\Dockyard\Runtime\Runtimes;
+use App\Dockyard\Sharing\ProjectSharing;
 use App\Dockyard\Support\ContainerStatus;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
@@ -47,6 +48,7 @@ final class ProjectRunner
         private readonly Runtimes $runtimes,
         private readonly HostPorts $hostPorts,
         private readonly ProjectServices $services,
+        private readonly ProjectSharing $sharing,
     ) {}
 
     /**
@@ -281,7 +283,8 @@ final class ProjectRunner
 
     /**
      * Stop the project's containers and remove them with their anonymous
-     * volumes (takeDown()). Its named volumes stay.
+     * volumes (takeDown()). Its named volumes stay. A shared project stops
+     * being shared first.
      *
      * @throws DockyardException
      */
@@ -289,6 +292,7 @@ final class ProjectRunner
     {
         $project = Project::findBySlugOrFail($slug);
 
+        $this->sharing->stop($slug, $output);
         $this->takeDown($project, 10, output: $output);
 
         return $project;
@@ -314,13 +318,14 @@ final class ProjectRunner
     }
 
     /**
-     * stop() and then start(), so changes to the compose files take effect.
+     * Stop the containers and then start(), so changes to the compose files
+     * take effect. A shared project stays shared, at the same address.
      *
      * @throws DockyardException
      */
     public function restart(string $slug, ?callable $output = null): Project
     {
-        $this->stop($slug, $output);
+        $this->takeDown(Project::findBySlugOrFail($slug), 10, output: $output);
 
         return $this->start($slug, $output);
     }
@@ -354,11 +359,16 @@ final class ProjectRunner
     /**
      * Stop every registered project and the router. They are brought down
      * in parallel so this fits in the few seconds the app has while quitting.
+     * The tunnels of the shared projects end even when Docker does not answer.
      *
      * @return array<string, bool>
      */
     public function teardown(?callable $output = null): array
     {
+        foreach ($this->sharing->slugs() as $slug) {
+            rescue(fn () => $this->sharing->stop($slug, $output));
+        }
+
         if (! $this->docker->available()) {
             return [];
         }
@@ -386,10 +396,14 @@ final class ProjectRunner
 
     /**
      * Whether teardown() has anything to stop: a registered project or add-on
-     * with containers, or the router.
+     * with containers, a shared project, or the router.
      */
     public function hasAnythingToTearDown(): bool
     {
+        if ($this->sharing->slugs() !== []) {
+            return true;
+        }
+
         if (! $this->docker->available()) {
             return false;
         }

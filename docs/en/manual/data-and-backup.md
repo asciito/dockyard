@@ -13,7 +13,7 @@ Broadly, inside there is:
 | The projects, their [services](../glossary.md#servicio) and the add-ons, with their credentials | `dockyard.sqlite`, the [registry database](../glossary.md#base-del-registro) |
 | The settings | `config.json` |
 | The [generated compose files](../glossary.md#compose-generado) | `composes/` |
-| Your customizations: each project's [custom override](../glossary.md#override-personalizado) and [Caddy directives](../glossary.md#directivas-personalizadas) | `custom/` |
+| Your customizations: each project's [custom override](../glossary.md#override-personalizado), [Caddy directives](../glossary.md#directivas-personalizadas) and [tunnel settings](customization.md#tunnel-settings) | `custom/` |
 | The [container definitions](customization.md#the-container-definitions), which you can edit | `stubs/` |
 | The [local CA](../glossary.md#ca-local) and the certificates | `router/certs/` |
 | What Dockyard generates for the [router](../glossary.md#router), the overrides and the add-ons | `router/`, `overrides/`, `addons/` |

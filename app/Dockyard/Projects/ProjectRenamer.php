@@ -8,6 +8,7 @@ use App\Dockyard\Docker\Docker;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Exceptions\InvalidComposeException;
 use App\Dockyard\Router\CustomSite;
+use App\Dockyard\Sharing\CustomTunnel;
 use App\Dockyard\Support\DisplayName;
 use App\Dockyard\Support\OptionalFile;
 use App\Dockyard\Support\Paths;
@@ -32,6 +33,7 @@ final class ProjectRenamer
         private readonly ProjectServices $services,
         private readonly CustomOverride $custom,
         private readonly CustomSite $customSite,
+        private readonly CustomTunnel $customTunnel,
         private readonly Docker $docker,
         private readonly Paths $paths,
     ) {}
@@ -162,6 +164,7 @@ final class ProjectRenamer
     {
         $this->custom->rename($from, $to);
         $this->customSite->rename($from, $to);
+        $this->customTunnel->rename($from, $to);
 
         if (is_file($this->paths->thumbnail($from))) {
             @rename($this->paths->thumbnail($from), $this->paths->thumbnail($to));
@@ -181,6 +184,7 @@ final class ProjectRenamer
         $steps = [
             fn () => $this->custom->rename($newSlug, $before['slug']),
             fn () => $this->customSite->rename($newSlug, $before['slug']),
+            fn () => $this->customTunnel->rename($newSlug, $before['slug']),
             fn () => is_file($this->paths->thumbnail($newSlug)) && @rename($this->paths->thumbnail($newSlug), $this->paths->thumbnail($before['slug'])),
             fn () => @unlink($this->paths->generatedCompose($newSlug)),
             fn () => $project->fill($before)->save(),

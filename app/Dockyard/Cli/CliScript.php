@@ -89,6 +89,7 @@ case "$cmd" in
   restart)            run dockyard:restart --cwd="$PWD" "$@" ;;
   secure)             run dockyard:secure --cwd="$PWD" "$@" ;;
   unsecure)           run dockyard:secure --cwd="$PWD" --off "$@" ;;
+  share)              run dockyard:share --cwd="$PWD" "$@" ;;
   apply)              run dockyard:apply --cwd="$PWD" "$@" ;;
   cancel)             run dockyard:cancel --cwd="$PWD" "$@" ;;
   autostart)          run dockyard:autostart --cwd="$PWD" "$@" ;;
@@ -160,6 +161,7 @@ case "$cmd" in
       service|services) run dockyard:service --help ;;
       unlink|forget)   run dockyard:unlink --help ;;
       secure|unsecure) run dockyard:secure --help ;;
+      share)           run dockyard:share --help ;;
       apply)           run dockyard:apply --help ;;
       cancel)          run dockyard:cancel --help ;;
       autostart)       run dockyard:autostart --help ;;
@@ -207,6 +209,7 @@ ${Y}Available commands:${N}
   ${G}unlink${N}    [forget] Remove a project from Dockyard (its folder is not touched)
   ${G}secure${N}    Enable HTTPS for a project, or issue a new certificate
   ${G}unsecure${N}  Disable HTTPS for a project
+  ${G}share${N}     Share the project on the internet through Cloudflare Tunnel or ngrok: start, stop, status, or login (the authtoken of your ngrok account)
   ${G}apply${N}     Validate and apply the custom Caddy directives (~/.dockyard/custom/<slug>.caddy) of one or more projects
   ${G}cancel${N}    Cancel the operation running on a project or an add-on
   ${G}autostart${N} Start a project (or an add-on with --addon) when Dockyard opens; --off undoes it

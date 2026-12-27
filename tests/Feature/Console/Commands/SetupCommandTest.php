@@ -37,6 +37,23 @@ test('with your docker it installs mkcert and leaves the mode alone', function (
         ->and(app(Operations::class)->state(OperationKey::setup())->successful)->toBeTrue();
 });
 
+test('it installs the tunnels asked for last', function () {
+    installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
+    $this->fakeDocker(results: ["'{$this->homebrewPrefix}/bin/brew' *" => Process::result()]);
+
+    $this->artisan('dockyard:setup', ['--mode' => 'external', '--tunnel' => ['cloudflare', 'ngrok']])->assertSuccessful();
+
+    Process::assertRan(fn (PendingProcess $p) => $p->command === [$this->homebrewPrefix.'/bin/brew', 'install', 'cloudflared', 'ngrok']);
+});
+
+test('it refuses a tunnel it does not know', function () {
+    $this->artisan('dockyard:setup', ['--mode' => 'external', '--tunnel' => ['other']])
+        ->expectsOutputToContain('--tunnel must be cloudflare or ngrok.')
+        ->assertFailed();
+
+    Process::assertNothingRan();
+});
+
 test('it publishes the step it is on in the operation while it runs', function () {
     installHomebrew($this->homebrewPrefix);
     // Running as the app launched it, before the command claims it.

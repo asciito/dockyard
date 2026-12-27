@@ -54,9 +54,11 @@ return [
     | thumbnails image, which needs a Debian one: Playwright has no Chromium
     | for Alpine. Playwright's version is not here: it is pinned in
     | resources/router/snapshot/package.json, and it installs its own browser.
+    | `nginx` is the gateway of a shared project (stubs/share).
     */
     'images' => [
         'caddy' => 'caddy:2.11.9-alpine',
+        'nginx' => 'nginx:1.30.9-alpine',
         'node' => 'node:24.23.0-slim',
     ],
 
@@ -174,6 +176,16 @@ return [
     'homebrew' => [
         'prefix' => '/opt/homebrew',
         'latest_release' => 'https://api.github.com/repos/Homebrew/brew/releases/latest',
+    ],
+
+    /*
+    | The programs that share a project on the internet (cloudflared, ngrok):
+    | where they are looked up, and where ngrok keeps its own configuration,
+    | whose authtoken serves when the user gave Dockyard none.
+    */
+    'tunnels' => [
+        'search_paths' => ['/opt/homebrew/bin', '/usr/local/bin'],
+        'ngrok_config' => '~/Library/Application Support/ngrok/ngrok.yml',
     ],
 
     /*

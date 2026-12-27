@@ -72,6 +72,27 @@
                 <div class="flex flex-col gap-4">
                     @include('livewire.partials.resource-fields', ['diskOnlyGrows' => true])
                 </div>
+            @elseif ($step === 'sharing')
+                <dock:card>
+                    <dock:card.body>
+                        <dock:fieldset :legend="__('Tunnels')">
+                            @foreach ($tunnelOptions as $tunnel)
+                                <dock:field
+                                    :label="$tunnel['name']"
+                                    :description="$tunnel['description']"
+                                    layout="inline"
+                                    wire:key="tunnel-{{ $tunnel['value'] }}"
+                                >
+                                    @if ($tunnel['installed'])
+                                        <dock:checkbox checked disabled />
+                                    @else
+                                        <dock:checkbox wire:model="tunnels" :value="$tunnel['value']" />
+                                    @endif
+                                </dock:field>
+                            @endforeach
+                        </dock:fieldset>
+                    </dock:card.body>
+                </dock:card>
             @elseif ($step === 'install' && $installingState !== null)
                 <div class="flex flex-col gap-4">
                     @if ($installingState['running'])

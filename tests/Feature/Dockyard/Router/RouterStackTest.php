@@ -36,7 +36,7 @@ function snapshotInputs(string $dockerfile): string
 // A difference here, even in a space, is a file that changes on every Mac with
 // an update; in the Dockerfile, it also builds the snapshot image again.
 test('the compose file and the snapshot dockerfile are, byte for byte, the expected ones', function (array $settings, string $expected) {
-    config(['dockyard.images' => ['caddy' => 'caddy:2.11.9-alpine', 'node' => 'node:24.23.0-slim']]);
+    config(['dockyard.images.caddy' => 'caddy:2.11.9-alpine', 'dockyard.images.node' => 'node:24.23.0-slim']);
     app(Dockyard::class)->updateSettings($settings);
     $paths = app(Paths::class);
     $dockerfile = file_get_contents(base_path('tests/Fixtures/router/snapshot.Dockerfile'));

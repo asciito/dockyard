@@ -13,6 +13,7 @@ use App\Dockyard\Docker\Docker;
 use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
+use App\Dockyard\Sharing\ShareProvider;
 use App\Dockyard\Support\Paths;
 use App\Models\Project;
 use Illuminate\Support\Facades\File;
@@ -129,6 +130,24 @@ it('captures the folder tools of a project', function (string $locale) use ($ali
     ]);
 
     Annotator::save($page, 'project-overview-folder', $locale);
+})->with(['es', 'en']);
+
+it('captures the dialog that shares a project', function (string $locale) {
+    $this->seedDemoData($locale);
+    $this->installTunnel(ShareProvider::Cloudflare);
+    $this->installTunnel(ShareProvider::Ngrok);
+
+    $page = visit(route('projects.show', 'shop'))->resize(1240, 800);
+    $page->click(__('Share…'));
+    $page = settled(Annotator::prepare($page));
+
+    Annotator::annotate($page, [
+        ['n' => 1, 'text' => __('Services to share'), 'within' => 'dialog[open]', 'closest' => 'fieldset'],
+        ['n' => 2, 'text' => 'Cloudflare Tunnel', 'within' => 'dialog[open]', 'closest' => 'fieldset'],
+        ['n' => 3, 'text' => __('Open in the editor'), 'within' => 'dialog[open]', 'closest' => 'button'],
+    ]);
+
+    Annotator::save($page, 'project-share', $locale);
 })->with(['es', 'en']);
 
 it('captures the services of a project', function (string $locale) {

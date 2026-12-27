@@ -20,6 +20,7 @@ use App\Dockyard\Concerns\OpensDesktopApplications;
 use App\Dockyard\Concerns\PreviewsSites;
 use App\Dockyard\Concerns\QueriesDocker;
 use App\Dockyard\Concerns\RunsContainerCommands;
+use App\Dockyard\Concerns\SharesProjects;
 use App\Dockyard\Database\DockyardDatabase;
 use App\Dockyard\Database\RegistryRecovery;
 use App\Dockyard\Docker\Docker;
@@ -53,6 +54,9 @@ use App\Dockyard\Router\Router;
 use App\Dockyard\Runtime\MachineRecovery;
 use App\Dockyard\Runtime\RuntimeChanges;
 use App\Dockyard\Runtime\Runtimes;
+use App\Dockyard\Sharing\CustomTunnel;
+use App\Dockyard\Sharing\NgrokToken;
+use App\Dockyard\Sharing\ProjectSharing;
 use App\Dockyard\Support\ContainerStatus;
 use App\Dockyard\Support\DisplayName;
 use App\Dockyard\Support\LinkPreview;
@@ -99,6 +103,7 @@ class Dockyard
     use PreviewsSites;
     use QueriesDocker;
     use RunsContainerCommands;
+    use SharesProjects;
 
     public function __construct(
         private readonly Settings $settings,
@@ -127,6 +132,7 @@ class Dockyard
         private readonly SitePreview $preview,
         private readonly SiteChecks $siteChecks,
         private readonly CustomSite $customSite,
+        private readonly CustomTunnel $customTunnel,
         private readonly DockyardDatabase $database,
         private readonly RegistryRecovery $recovery,
         private readonly Host $host,
@@ -140,6 +146,8 @@ class Dockyard
         private readonly Stubs $stubs,
         private readonly Launch $launch,
         private readonly LoginItem $loginItem,
+        private readonly ProjectSharing $sharing,
+        private readonly NgrokToken $ngrokToken,
         private readonly Paths $paths,
         private readonly Warnings $warnings,
     ) {}

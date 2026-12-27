@@ -79,6 +79,25 @@ it('captures the resources step of the setup assistant', function (string $local
     Annotator::save($page, 'onboarding-resources', $locale);
 })->with(['es', 'en']);
 
+it('captures the sharing step of the setup assistant', function (string $locale) {
+    $this->seedDemoData($locale);
+    $this->freshInstallation();
+    $this->fakeDocker($this->demoContainers(), $this->dockerAnswers);
+
+    $page = visit(route('onboarding'))->resize(1240, 800);
+    $page->click(__('Get started'))->assertSee(__('Let Dockyard use its own'));
+    $page->click(__('Continue'))->assertSee(__('Tunnels'));
+    $page->hover('#dock-main h1');
+    $page = Annotator::prepare($page);
+
+    Annotator::annotate($page, [
+        ['n' => 1, 'selector' => 'fieldset'],
+        ['n' => 2, 'text' => __('Continue'), 'badge' => 'top-right'],
+    ]);
+
+    Annotator::save($page, 'onboarding-sharing', $locale);
+})->with(['es', 'en']);
+
 it('captures the install step of the setup assistant', function (string $locale) {
     $this->seedDemoData($locale);
     $this->freshInstallation();
@@ -86,7 +105,8 @@ it('captures the install step of the setup assistant', function (string $locale)
 
     $page = visit(route('onboarding'))->resize(1240, 800);
     $page->click(__('Get started'))->assertSee(__('Let Dockyard use its own'));
-    $page->click(__('Continue'))->assertSee(__('Something is missing'));
+    $page->click(__('Continue'))->assertSee(__('Tunnels'));
+    $page->click('ngrok')->click(__('Continue'))->assertSee(__('Something is missing'));
     $page->hover('#dock-main h1');
     $page = Annotator::prepare($page);
 

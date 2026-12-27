@@ -13,7 +13,7 @@ A grandes rasgos, dentro hay:
 | Los proyectos, sus [servicios](../glosario.md#servicio) y los complementos, con sus credenciales | `dockyard.sqlite`, la [base del registro](../glosario.md#base-del-registro) |
 | Los ajustes | `config.json` |
 | Los [composes generados](../glosario.md#compose-generado) | `composes/` |
-| Tus personalizaciones: el [override personalizado](../glosario.md#override-personalizado) y las [directivas de Caddy](../glosario.md#directivas-personalizadas) de cada proyecto | `custom/` |
+| Tus personalizaciones: el [override personalizado](../glosario.md#override-personalizado), las [directivas de Caddy](../glosario.md#directivas-personalizadas) y los [ajustes del túnel](personalizacion.md#ajustes-del-túnel) de cada proyecto | `custom/` |
 | Las [definiciones de los contenedores](personalizacion.md#las-definiciones-de-los-contenedores), que puedes editar | `stubs/` |
 | La [CA local](../glosario.md#ca-local) y los certificados | `router/certs/` |
 | Lo que Dockyard genera para el [router](../glosario.md#router), los overrides y los complementos | `router/`, `overrides/`, `addons/` |

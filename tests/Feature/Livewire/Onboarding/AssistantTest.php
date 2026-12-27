@@ -7,6 +7,7 @@ use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Operations\OperationLabel;
 use App\Dockyard\Operations\Operations;
 use App\Dockyard\Settings;
+use App\Dockyard\Sharing\ShareProvider;
 use App\Dockyard\Support\Message;
 use App\Dockyard\Support\Paths;
 use App\Livewire\Onboarding\Assistant;
@@ -113,7 +114,7 @@ describe('choosing the docker', function () {
             ->assertSee('Usar mi Docker')
             ->assertSee('8 CPU y 8 GB.')
             ->assertSee('Que Dockyard use el suyo')
-            ->assertSee('Paso 1 de 3');
+            ->assertSee('Paso 1 de 4');
     });
 
     test('with a docker that falls short it warns and recommends the dockyard machine', function () {
@@ -177,16 +178,16 @@ describe('the resources', function () {
             ->assertSet('memory', 4)
             ->assertSet('disk', 100)
             ->assertSee('Entre 2 y 14.')
-            ->assertSee('Paso 2 de 4');
+            ->assertSee('Paso 2 de 5');
     });
 
-    test('with your docker there are none: it goes on to what is missing', function () {
+    test('with your docker there are none: it goes on to sharing', function () {
         dockerAnswering();
 
         onDockerStep()
             ->call('chooseMode')
-            ->assertSet('step', 'docker')
-            ->assertSet('checking', 'install');
+            ->assertSet('step', 'sharing')
+            ->assertSet('checking', null);
     });
 
     test('a value out of its range marks its field and does not go on', function () {
@@ -206,7 +207,7 @@ describe('the resources', function () {
     test('a mode it does not know takes it back to the docker step', function () {
         dockerAnswering();
 
-        onDockerStep()->call('chooseMode')->call('inspect')
+        onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')
             ->assertSet('step', 'install')
             ->set('mode', 'other')
             ->call('recheckInstall')
@@ -227,11 +228,66 @@ describe('the resources', function () {
     });
 });
 
+describe('sharing', function () {
+    test('installs the tunnels chosen, after everything else', function (array $chosen, array $options, string $plan) {
+        dockerAnswering();
+
+        onDockerStep()->call('chooseMode')
+            ->set('tunnels', $chosen)
+            ->call('chooseTunnels')
+            ->call('inspect')
+            ->assertSet('step', 'install')
+            ->assertSet('install.plan', fn (array $steps) => end($steps) === $plan)
+            ->call('installMissing');
+
+        $this->assertOperationLaunched(OperationKey::setup(), ['dockyard:setup', '--mode=external', ...$options]);
+    })->with([
+        'one' => [['ngrok'], ['--tunnel=ngrok'], 'Instalar con Homebrew: ngrok.'],
+        'both' => [['ngrok', 'cloudflare'], ['--tunnel=cloudflare', '--tunnel=ngrok'], 'Instalar con Homebrew: cloudflared, ngrok.'],
+        'one it does not know' => [['other'], [], 'Instalar con Homebrew: mkcert, nss.'],
+    ]);
+
+    test('a tunnel already on this mac is not installed again', function () {
+        dockerAnswering();
+        installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
+        $this->installTunnel(ShareProvider::Cloudflare);
+
+        onDockerStep()->call('chooseMode')
+            ->assertSee('Ya está instalado.')
+            ->set('tunnels', ['cloudflare'])
+            ->call('chooseTunnels')
+            ->call('inspect')
+            ->assertSet('step', 'checks');
+    });
+
+    test('the card that shares a project opens the assistant on this step', function () {
+        app(Dockyard::class)->completeOnboarding();
+        dockerAnswering();
+        installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
+
+        Livewire::withQueryParams(['step' => 'sharing'])->test(Assistant::class)
+            ->assertSet('step', 'sharing')
+            ->assertSet('reopened', true)
+            ->set('tunnels', ['cloudflare'])
+            ->call('chooseTunnels')
+            ->call('inspect')
+            ->assertSet('step', 'install')
+            ->assertSee('Instalar con Homebrew: cloudflared.');
+    });
+
+    test('a mandatory check that fails goes before sharing', function () {
+        app(Dockyard::class)->completeOnboarding();
+        app(Onboarding::class)->needsAttention(CheckId::Docker);
+
+        Livewire::withQueryParams(['step' => 'sharing'])->test(Assistant::class)->assertSet('step', 'install');
+    });
+});
+
 describe('installing', function () {
     test('lists what is missing and the plan, and installs nothing without confirmation', function () {
         dockerAnswering();
 
-        $assistant = onDockerStep()->call('chooseMode')->call('inspect')
+        $assistant = onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')
             ->assertSet('step', 'install')
             ->assertSee('Falta algo')
             ->assertSee('Instalar Homebrew con su paquete oficial.')
@@ -255,6 +311,7 @@ describe('installing', function () {
             ->call('chooseMode')
             ->set('cpus', 6)
             ->call('chooseResources')
+            ->call('chooseTunnels')
             ->call('inspect')
             ->assertSee('Crear la máquina de Dockyard con 6 CPU, 4 GB de memoria y 100 GB de disco, e iniciarla.')
             ->call('installMissing');
@@ -270,6 +327,7 @@ describe('installing', function () {
             ->set('mode', 'managed')
             ->call('chooseMode')
             ->call('chooseResources')
+            ->call('chooseTunnels')
             ->call('inspect')
             ->assertSet('step', 'install')
             ->set('memory', 64)
@@ -287,6 +345,7 @@ describe('installing', function () {
 
         $assistant = onDockerStep()
             ->call('chooseMode')
+            ->call('chooseTunnels')
             ->call('inspect')
             ->assertSet('step', 'install');
 
@@ -323,7 +382,7 @@ describe('installing', function () {
 
     test('says why it failed and retries only what is still missing', function () {
         dockerAnswering();
-        $assistant = onDockerStep()->call('chooseMode')->call('inspect')->call('installMissing');
+        $assistant = onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')->call('installMissing');
         app(Operations::class)->finish(OperationKey::setup(), false, new Message('Homebrew could not install mkcert'));
         installHomebrew($this->homebrewPrefix);
 
@@ -339,7 +398,7 @@ describe('installing', function () {
 
     test('once it ends well it checks again and goes on to the checks', function () {
         dockerAnswering();
-        $assistant = onDockerStep()->call('chooseMode')->call('inspect')->call('installMissing');
+        $assistant = onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')->call('installMissing');
         installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
         app(Operations::class)->finish(OperationKey::setup(), true);
 
@@ -354,11 +413,11 @@ describe('installing', function () {
         dockerAnswering();
         installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
 
-        onDockerStep()->call('chooseMode')->call('inspect')
+        onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')
             ->assertSet('step', 'checks')
             ->assertSet('installSkipped', true)
             ->assertSee('Omitido')
-            ->assertSee('Paso 3 de 3');
+            ->assertSee('Paso 4 de 4');
     });
 });
 
@@ -367,7 +426,7 @@ describe('the checks', function () {
         $this->freezeSecond();
         dockerAnswering();
         installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
-        $assistant = onDockerStep()->call('chooseMode')->call('inspect')->call('inspect')
+        $assistant = onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')->call('inspect')
             ->assertSet('step', 'checks')
             ->assertSet('checking', null);
 
@@ -388,7 +447,7 @@ describe('the checks', function () {
         dockerAnswering();
         installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
 
-        onDockerStep()->call('chooseMode')->call('inspect')->call('inspect')
+        onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')->call('inspect')
             ->assertSet('step', 'checks')
             ->call('trustCa')
             ->assertDispatched(Toast::EVENT, variant: 'danger', text: 'Primero crea la autoridad certificadora.');
@@ -419,7 +478,7 @@ describe('finishing', function () {
         installHomebrew($this->homebrewPrefix, ['mkcert', 'nss']);
         app(Settings::class)->update(['start_router_on_launch' => true]);
 
-        onDockerStep()->call('chooseMode')->call('inspect')->call('inspect')
+        onDockerStep()->call('chooseMode')->call('chooseTunnels')->call('inspect')->call('inspect')
             ->assertSee('Casi listo')
             ->call('finish')
             ->assertRedirectToRoute('projects.index');
