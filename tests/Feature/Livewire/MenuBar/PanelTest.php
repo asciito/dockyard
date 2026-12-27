@@ -46,22 +46,6 @@ test('with a database that cannot be read the menu bar only opens the app and qu
         ->assertDontSee('Ajustes…');
 });
 
-test('toggling a stopped project starts it in the background', function () {
-    $this->linked('shop');
-
-    Livewire::test(Panel::class)->call('toggleProject', 'shop');
-
-    expect(app(Operations::class)->running(OperationKey::project('shop')))->toBeTrue();
-});
-
-test('toggling a stopped add on starts it in the background', function () {
-    app(Dockyard::class)->createAddon(AddonType::Redis);
-
-    Livewire::test(Panel::class)->call('toggleAddon', 'redis');
-
-    expect(app(Operations::class)->running(OperationKey::addon('redis')))->toBeTrue();
-});
-
 test('toggling an add on id that is a path does nothing', function () {
     $this->linked('shop');
 

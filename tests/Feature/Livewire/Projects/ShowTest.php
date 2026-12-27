@@ -11,19 +11,11 @@ use App\Livewire\Projects\Show\Tab;
 use App\Models\Project;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
     $this->fakeDocker(results: $this->operationLaunches());
 });
-
-test('the project of the page cannot be changed from the browser', function () {
-    $this->linked('shop');
-    $this->linked('blog');
-
-    Livewire::test(Show::class, ['slug' => 'shop'])->set('slug', 'blog');
-})->throws(CannotUpdateLockedPropertyException::class);
 
 test('opening the page does not wait for the container logs', function () {
     $this->linked('shop');

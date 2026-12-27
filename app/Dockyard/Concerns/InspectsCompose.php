@@ -6,7 +6,6 @@ use App\Dockyard\Compose\ComposeReport;
 use App\Dockyard\Detection\DetectedStack;
 use App\Dockyard\Exceptions\DockyardException;
 use App\Dockyard\Exceptions\InvalidComposeException;
-use App\Dockyard\Operations\Slow;
 use App\Dockyard\Projects\Upstream;
 use App\Models\Project;
 
@@ -81,20 +80,6 @@ trait InspectsCompose
     public function draftCompose(string $path, string $slug): string
     {
         return $this->projectCompose->draft($path, $slug);
-    }
-
-    /**
-     * Replace the generated compose file of a project registered without one,
-     * and register it again with the upstream its labels pick. A compose
-     * that registering refuses is not written: the project keeps its own.
-     */
-    #[Slow]
-    public function saveCompose(string $slug, string $yaml): Project
-    {
-        $project = Project::findBySlugOrFail($slug);
-        $report = $this->projectCompose->inspectReplacement($project, $yaml);
-
-        return $this->linker->link($project->path, upstreamService: $report->suggestedService, upstreamPort: $report->suggestedPort, compose: $yaml);
     }
 
     /**

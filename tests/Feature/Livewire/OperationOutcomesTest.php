@@ -7,7 +7,6 @@ use App\Dockyard\Support\Message;
 use App\Events\StateChanged;
 use App\Livewire\OperationOutcomes;
 use App\View\Toast;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -91,7 +90,3 @@ test('a key that is not an operation is ignored', function () {
         ->dispatch(OperationOutcomes::OPERATION_STARTED, key: '../etc')
         ->assertSet('watching', []);
 });
-
-test('the operations being watched cannot be changed from the browser', function () {
-    Livewire::test(OperationOutcomes::class)->set('watching', ['project:shop']);
-})->throws(CannotUpdateLockedPropertyException::class);

@@ -96,9 +96,9 @@ test('saving a generated compose reads it with the project override on top', fun
     $draft = $dockyard->draftCompose($path, 'shop');
     $dockyard->link($path, compose: $draft, https: false);
 
-    $dockyard->saveCompose('shop', $draft);
+    $upstream = $dockyard->writeCompose('shop', $draft);
 
-    expect($dockyard->project('shop')->webService->port)->toBe(9000);
+    expect($upstream['port'])->toBe(9000);
 });
 
 test('a project override that is not valid yaml stops the registration and names the file', function () {

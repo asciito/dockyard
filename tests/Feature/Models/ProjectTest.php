@@ -1,7 +1,6 @@
 <?php
 
 use App\Dockyard\Exceptions\DockyardException;
-use App\Dockyard\Support\ComposeSource;
 use App\Dockyard\Support\ServiceSource;
 use App\Models\Project;
 use App\Models\ProjectService;
@@ -27,21 +26,6 @@ test('two projects cannot share a folder', function () {
 
     expect(fn () => Project::factory()->create(['path' => '/projects/shop']))
         ->toThrow(UniqueConstraintViolationException::class);
-});
-
-test('a project reads back its compose source, HTTPS and detected stack', function () {
-    $stack = ['language' => 'php', 'framework' => 'laravel', 'version' => '13.0'];
-
-    $project = Project::factory()->generated()->create([
-        'https' => false,
-        'stack' => $stack,
-        'stack_detected_at' => '2026-12-05 10:30:00',
-    ])->fresh();
-
-    expect($project->compose_source)->toBe(ComposeSource::Generated)
-        ->and($project->https)->toBeFalse()
-        ->and($project->stack)->toBe($stack)
-        ->and($project->stack_detected_at?->toDateTimeString())->toBe('2026-12-05 10:30:00');
 });
 
 test('removing a project removes its services', function () {

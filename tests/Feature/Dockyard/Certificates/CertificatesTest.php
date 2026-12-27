@@ -200,7 +200,8 @@ test('a certificate asked for while another process creates the ca waits for tha
 
 test('a certificate gives up when another process still creates the ca after the wait', function () {
     $other = FileLock::acquire(app(Paths::class)->caLock());
-    Sleep::fake(syncWithCarbon: true);
+    Sleep::fake();
+    Sleep::whenFakingSleep(fn () => $this->travel(1)->hours());
 
     expect(fn () => app(Certificates::class)->issue($this->shop))
         ->toThrow(DockyardException::class, Operations::busy()->english());
@@ -211,8 +212,11 @@ test('a certificate gives up when another process still creates the ca after the
 
 test('a certificate asked for after the wait uses the ca another process created meanwhile', function () {
     $other = FileLock::acquire(app(Paths::class)->caLock());
-    Sleep::fake(syncWithCarbon: true);
-    Sleep::whenFakingSleep(fn () => $this->installCa());
+    Sleep::fake();
+    Sleep::whenFakingSleep(function (): void {
+        $this->installCa();
+        $this->travel(1)->hours();
+    });
 
     app(Certificates::class)->issue($this->shop);
 

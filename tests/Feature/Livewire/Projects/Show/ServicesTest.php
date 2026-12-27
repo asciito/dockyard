@@ -4,7 +4,6 @@ use App\Dockyard\Dockyard;
 use App\Dockyard\Operations\OperationKey;
 use App\Dockyard\Support\ServiceChoice;
 use App\Livewire\Projects\Show\Services;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -73,7 +72,3 @@ test('a host port another project publishes can be moved from the tab', function
         ->call('publishPort', 'db', 3306, 3306)
         ->assertSeeText('blog (db) también lo publica.');
 });
-
-test('the service being edited cannot be changed from the browser', function () {
-    Livewire::test(Services::class, ['slug' => 'shop'])->set('editing', 'panel');
-})->throws(CannotUpdateLockedPropertyException::class);

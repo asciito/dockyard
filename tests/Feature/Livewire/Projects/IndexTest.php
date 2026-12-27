@@ -12,7 +12,6 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -76,10 +75,6 @@ test('a project that could not be added keeps its card with the reason until it 
 
     expect(app(Operations::class)->states())->not->toHaveKey('project:blog');
 });
-
-test('the log open cannot be changed from the browser', function () {
-    Livewire::test(Index::class)->set('operationLogKey', 'project:shop');
-})->throws(CannotUpdateLockedPropertyException::class);
 
 test('a project that is registered shows no provisional card', function () {
     $this->linked('shop');

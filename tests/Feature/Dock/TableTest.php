@@ -32,19 +32,10 @@ test('a table is a native table named by a hidden caption, with column headers',
         ->and($caption->classList->contains('sr-only'))->toBeTrue()
         ->and($table->getAttribute('wire:key'))->toBe('containers')
         ->and($table->parentElement->classList->contains('mt-4'))->toBeTrue()
-        ->and($table->parentElement->classList->contains('overflow-x-auto'))->toBeTrue()
         ->and($headers->length)->toBe(2)
         ->and($headers->item(0)->getAttribute('scope'))->toBe('col')
-        ->and($headers->item(1)->classList->contains('text-end'))->toBeTrue()
-        ->and($table->querySelector('tbody tr')->getAttribute('wire:key'))->toBe('web');
-
-    $cells = $table->querySelectorAll('td');
-
-    expect($cells->item(0)->classList->contains('text-ink'))->toBeTrue()
-        ->and($cells->item(0)->classList->contains('font-medium'))->toBeTrue()
-        ->and($cells->item(1)->classList->contains('text-muted'))->toBeTrue()
-        ->and($cells->item(1)->classList->contains('text-end'))->toBeTrue()
-        ->and($cells->item(1)->classList->contains('tabular-nums'))->toBeTrue();
+        ->and($table->querySelector('tbody tr')->getAttribute('wire:key'))->toBe('web')
+        ->and($table->querySelectorAll('td')->length)->toBe(2);
 });
 
 test('a table wrapper becomes a named, focusable region only while the table scrolls', function () {
@@ -59,34 +50,6 @@ test('a table wrapper becomes a named, focusable region only while the table scr
         ->and($wrapper->getAttribute('x-bind:role'))->toBe("scrolls ? 'region' : null")
         ->and($wrapper->getAttribute('x-bind:aria-label'))->toBe("scrolls ? 'Puertos' : null");
 });
-
-test('a table lines up its edge cells with the padding of a flush card body', function (string $template, string $start, string $end) {
-    $cell = renderDock($template)->querySelector('td');
-
-    expect($cell->classList->contains($start))->toBeTrue()
-        ->and($cell->classList->contains($end))->toBeTrue();
-})->with([
-    'flush card' => [
-        '<dock:card><dock:card.body flush><dock:table label="T"><dock:table.rows><dock:table.row><dock:table.cell>a</dock:table.cell></dock:table.row></dock:table.rows></dock:table></dock:card.body></dock:card>',
-        'first:ps-6',
-        'last:pe-6',
-    ],
-    'compact flush card' => [
-        '<dock:card density="compact"><dock:card.body flush><dock:table label="T"><dock:table.rows><dock:table.row><dock:table.cell>a</dock:table.cell></dock:table.row></dock:table.rows></dock:table></dock:card.body></dock:card>',
-        'first:ps-5',
-        'last:pe-5',
-    ],
-    'padded card body' => [
-        '<dock:card><dock:card.body><dock:table label="T"><dock:table.rows><dock:table.row><dock:table.cell>a</dock:table.cell></dock:table.row></dock:table.rows></dock:table></dock:card.body></dock:card>',
-        'first:ps-0',
-        'last:pe-0',
-    ],
-    'no card' => [
-        '<dock:table label="T"><dock:table.rows><dock:table.row><dock:table.cell>a</dock:table.cell></dock:table.row></dock:table.rows></dock:table>',
-        'first:ps-0',
-        'last:pe-0',
-    ],
-]);
 
 test('a table part with an unknown alignment or variant fails', function (string $template, string $message) {
     expect(fn () => Blade::render($template))->toThrow(ViewException::class, $message);

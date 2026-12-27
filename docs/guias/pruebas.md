@@ -1,6 +1,6 @@
 # Pruebas
 
-Cómo se ejecuta la suite de Dockyard, dónde va cada test y cómo se escribe uno sin tocar la máquina de quien lo ejecuta. Sirve a quien cambia el código y tiene que dejar los tests en verde, y a quien añade un test nuevo.
+Cómo se ejecuta la suite de Dockyard, qué merece un test, dónde va cada uno y cómo se escribe uno sin tocar la máquina de quien lo ejecuta. Sirve a quien cambia el código y tiene que dejar los tests en verde, y a quien añade un test nuevo.
 
 Preparar el entorno está en [desarrollo.md](desarrollo.md).
 
@@ -46,6 +46,28 @@ Cada equipo graba su propia línea base la primera vez (unos 35 segundos con tod
 - Úsalo para el trabajo diario, nunca como única comprobación: antes de un commit, `composer test`.
 - Tras un cambio grande, `vendor/bin/pest --parallel --tia --fresh` vuelve a grabar desde cero.
 - Pest sigue el PHP que se ejecuta, no los archivos que se leen. Si un test lee un archivo que no es PHP (una plantilla de `stubs/`, de `resources/router/`, la documentación…), añade esa dependencia a `pest()->tia()->watch()` en `tests/Pest.php`, que ya tiene las de hoy.
+
+## Qué merece un test
+
+Un test se queda si puede detectar un fallo que ningún otro detecta. Antes de añadir uno, o de quitar uno, pregunta qué se rompería sin él y nadie lo notaría.
+
+**Se queda** cuando:
+
+- Protege algo que borra o detiene: `down`, `unlink`, detener todo, los volúmenes, `--remove-orphans`, el nombre reservado `dockyard`.
+- Protege la seguridad: las entradas hostiles, lo que el navegador no puede cambiar, lo que no sale de este Mac.
+- Protege la concurrencia y la recuperación: los locks, dos procesos a la vez, una operación que muere a medias.
+- Fija un contrato: el CLI (argumentos, salida y código de salida), las reglas de arquitectura, las traducciones, la documentación.
+- Reproduce un fallo que ya ocurrió.
+
+**Se va** cuando:
+
+- Repite la implementación: una tabla que vuelve a escribir cómo se concatena una ruta, o qué clase de Tailwind lleva cada variante. Cambia con el código y no detecta nada.
+- Prueba el framework: que un cast de Eloquent convierte, que una relación devuelve sus filas, que Livewire rechaza escribir una propiedad `#[Locked]`. Lo que el proyecto decide sí es suyo: una restricción única, qué propiedades están bloqueadas.
+- Duplica otra capa. Se queda el test de la capa más baja, con todos sus casos, y un solo caso de extremo a extremo que demuestra que las capas están conectadas.
+
+**Un test lento se reescribe antes de borrarse.** Casi siempre recorre entero algo que no necesita recorrer: una espera que avanza de 50 en 50 ms hasta su plazo, o un rango de puertos desde el principio. Haz que el reloj salte el plazo en la primera espera simulada, o empieza junto al límite. `vendor/bin/pest --profile` lista los más lentos.
+
+De un componente `<dock:…>` se comprueba lo que significa (el elemento, el rol, los atributos ARIA, el estado), no la lista de clases de cada variante.
 
 ## Dónde va cada test
 

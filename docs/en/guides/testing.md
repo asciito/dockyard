@@ -1,6 +1,6 @@
 # Testing
 
-How Dockyard's suite is run, where each test goes and how to write one without touching the machine of whoever runs it. It is for anyone who changes the code and has to leave the tests green, and for anyone adding a new test.
+How Dockyard's suite is run, what deserves a test, where each one goes and how to write one without touching the machine of whoever runs it. It is for anyone who changes the code and has to leave the tests green, and for anyone adding a new test.
 
 Setting up the environment is in [development.md](development.md).
 
@@ -46,6 +46,28 @@ Each machine records its own baseline the first time (about 35 seconds with the 
 - Use it for day-to-day work, never as the only check: before a commit, `composer test`.
 - After a large change, `vendor/bin/pest --parallel --tia --fresh` records from scratch again.
 - Pest follows the PHP that runs, not the files that are read. If a test reads a file that isn't PHP (a template from `stubs/` or `resources/router/`, the documentation…), add that dependency to `pest()->tia()->watch()` in `tests/Pest.php`, which already has today's.
+
+## What deserves a test
+
+A test stays if it can catch a defect that no other test catches. Before adding one, or removing one, ask what would break without it and go unnoticed.
+
+**It stays** when:
+
+- It guards something that deletes or stops: `down`, `unlink`, stopping everything, volumes, `--remove-orphans`, the reserved name `dockyard`.
+- It guards security: hostile input, what the browser cannot change, what does not leave this Mac.
+- It guards concurrency and recovery: locks, two processes at once, an operation that dies halfway.
+- It fixes a contract: the CLI (arguments, output and exit code), the architecture rules, the translations, the documentation.
+- It reproduces a bug that already happened.
+
+**It goes** when:
+
+- It restates the implementation: a table that writes again how a path is concatenated, or which Tailwind class each variant carries. It changes with the code and catches nothing.
+- It tests the framework: that an Eloquent cast converts, that a relation returns its rows, that Livewire refuses to write a `#[Locked]` property. What the project decides is its own: a unique constraint, which properties are locked.
+- It duplicates another layer. The test of the lowest layer stays, with all its cases, plus a single end-to-end case that proves the layers are connected.
+
+**A slow test is rewritten before it is deleted.** It almost always walks through all of something it does not need to: a wait that advances 50 ms at a time up to its deadline, or a range of ports from the start. Make the clock jump past the deadline on the first faked sleep, or start next to the limit. `vendor/bin/pest --profile` lists the slowest ones.
+
+For a `<dock:…>` component, check what it means (the element, the role, the ARIA attributes, the state), not the list of classes of each variant.
 
 ## Where each test goes
 

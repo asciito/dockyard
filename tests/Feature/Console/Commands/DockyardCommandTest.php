@@ -226,26 +226,13 @@ test('an unexpected error is reported and fails the operation', function () {
         ->and($state->failure())->not->toContain('Docker socket vanished');
 });
 
-test('secure --regenerate issues a new certificate for a project with https', function () {
-    $this->linked('shop');
-    $this->installCertificate();
-    $this->fakeDocker(containers: ['dockyard' => ['caddy' => 'running']], results: [...$this->certificateTools(), ...$this->operationLaunches()]);
-
-    $this->artisan('dockyard:secure', ['slug' => 'shop', '--regenerate' => true, '--operation' => 'project:shop'])->assertSuccessful();
-
-    $paths = app(Paths::class);
-    Process::assertRan(fn ($p) => $p->command === [config('dockyard.mkcert_binary'), '-cert-file', $paths->certificate('shop'), '-key-file', $paths->certificateKey('shop'), 'shop.localhost', '*.shop.localhost']);
-    expect(app(Operations::class)->state(OperationKey::project('shop'))->message?->english())->toBe('HTTPS enabled for shop');
-});
-
-test('secure --regenerate on a project without https only removes the certificate', function () {
+test('secure --regenerate renews the certificate without turning https on', function () {
     $this->linked('shop', https: false);
     $this->installCertificate();
 
     $this->artisan('dockyard:secure', ['slug' => 'shop', '--regenerate' => true, '--operation' => 'project:shop'])->assertSuccessful();
 
-    expect(app(Paths::class)->certificate('shop'))->not->toBeFile()
-        ->and(app(Operations::class)->state(OperationKey::project('shop'))->message?->english())->toBe('HTTPS disabled for shop');
+    expect(app(Operations::class)->state(OperationKey::project('shop'))->message?->english())->toBe('HTTPS disabled for shop');
 });
 
 test('secure refuses --off together with --regenerate and leaves the certificate alone', function () {

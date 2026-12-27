@@ -139,7 +139,8 @@ test('a project that finds the router started while it waited leaves it alone', 
 test('a project gives up when another one still starts the router after the wait', function () {
     $this->fakeDocker();
     $other = FileLock::acquire(app(Paths::class)->routerStartLock());
-    Sleep::fake(syncWithCarbon: true);
+    Sleep::fake();
+    Sleep::whenFakingSleep(fn () => $this->travel(1)->hours());
 
     expect(fn () => app(Router::class)->ensureRunning())
         ->toThrow(DockyardException::class, Operations::busy()->english());
@@ -152,7 +153,8 @@ test('a project that finds the router started after the wait leaves it alone', f
     $running = json_encode(['ID' => '1', 'Names' => 'dockyard-caddy', 'State' => 'running', 'ComposeProject' => 'dockyard', 'ComposeService' => 'caddy']);
     $this->fakeDocker(results: ["*'ps' '-a'*" => Process::sequence()->push(Process::result())->push(Process::result($running))]);
     $other = FileLock::acquire(app(Paths::class)->routerStartLock());
-    Sleep::fake(syncWithCarbon: true);
+    Sleep::fake();
+    Sleep::whenFakingSleep(fn () => $this->travel(1)->hours());
 
     app(Router::class)->ensureRunning();
 
