@@ -315,6 +315,15 @@ final class ComposeReport
     }
 
     /**
+     * Whether $service mounts the folder $path of this Mac, or one that
+     * contains it.
+     */
+    public function mountsFolder(string $service, string $path): bool
+    {
+        return collect($this->bindMounts($service, $path))->contains(fn (BindMount $mount) => $mount->contains($path));
+    }
+
+    /**
      * Compose reads a source that starts with `.`, `/` or `~` as a folder
      * of this Mac; anything else names a volume.
      */

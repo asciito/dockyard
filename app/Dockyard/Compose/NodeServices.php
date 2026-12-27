@@ -12,7 +12,8 @@ namespace App\Dockyard\Compose;
  * runnableAsHost() are the ones Dockyard's override runs with the ids of
  * this Mac's user: only those of a generated compose file that still run a
  * command of its drafts, which is known to work without root. Any other
- * may need it (`apk add`, a global install), so it is left as it is.
+ * may need it (`apk add`, a global install), so it is left as it is, and
+ * rootInFolder() finds it for `dockyard doctor`.
  */
 final class NodeServices
 {
@@ -60,6 +61,22 @@ final class NodeServices
         }
 
         return $services;
+    }
+
+    /**
+     * The services that run as root in the project folder, without the ones
+     * of a profile: `up` does not start those, and a tool of the project
+     * runs with the ids of this Mac's user (ProjectTools).
+     *
+     * @param  array<array-key, mixed>  $customized  as in runnableAsHost()
+     * @return list<string>
+     */
+    public static function rootInFolder(ComposeReport $report, string $projectDirectory, array $customized = []): array
+    {
+        $services = array_filter(self::asRoot($report, $customized), fn (array $definition, string $service) => ! isset($definition['profiles'])
+            && $report->mountsFolder($service, $projectDirectory), ARRAY_FILTER_USE_BOTH);
+
+        return array_keys($services);
     }
 
     /**

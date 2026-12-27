@@ -145,8 +145,9 @@ dockyard doctor --json
 - It gives the mode, the state of the Dockyard machine if you use it and each check with its mark: `✓` passes, `!` warning, `✗` fails, `–` doesn't apply. Like the whole CLI, in English.
 - **It only reads.** If something fails, it ends with “Dockyard lacks something it needs. Open Dockyard to fix it: Settings → Environment.”: installing and creating the machine is only done from the app.
 - **Exit code:** 1 if any check fails; 0 if everything passes or there are only warnings. Useful in a script.
-- `--json` gives the same in JSON: `mode`, `machine`, `ready`, the `checks` list and `edited_stubs`.
+- `--json` gives the same in JSON: `mode`, `machine`, `ready`, the `checks` list, `edited_stubs` and `node_as_root`.
 - If you edited any [container definition](customization.md#the-container-definitions), it says which ones: Dockyard doesn't update them.
+- If a service of your projects runs Node as `root` in the project folder, it says which one: npm and Composer can [lack permission](troubleshooting.md#npm-or-composer-has-no-permission).
 
 More CLI subcommands: [CLI](cli.md#subcommands).
 

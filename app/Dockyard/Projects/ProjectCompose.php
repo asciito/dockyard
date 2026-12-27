@@ -126,6 +126,27 @@ final class ProjectCompose
     }
 
     /**
+     * The services of the project that run Node as root in its folder and
+     * that Dockyard's override leaves like that (NodeServices). The files
+     * are read again, and the reading is not kept.
+     *
+     * @return list<string>
+     */
+    public function nodeAsRoot(Project $project): array
+    {
+        if (! is_dir($project->path)) {
+            return [];
+        }
+
+        $isGenerated = $this->isGenerated($project);
+        $report = $this->readFolder($project->path, $project->composeProjectName(), null, $isGenerated ? $this->composeFile($project) : null);
+        $customized = $this->custom->services($project->slug);
+        $fixed = $isGenerated ? array_keys(NodeServices::runnableAsHost($report, $customized)) : [];
+
+        return array_values(array_diff(NodeServices::rootInFolder($report, $project->path, $customized), $fixed));
+    }
+
+    /**
      * Keep $report as the project's last reading of its compose files. A
      * report Dockyard read without asking Compose (no docker CLI, or YAML
      * not written yet) is not kept: the next reading asks.
